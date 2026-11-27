@@ -12,7 +12,7 @@ build directory with its 68k or PowerPC toolchain file, for example:
 
 ```sh
 cmake -S ReferenceTests/Retro68 -B /tmp/graphite-reference-ppc \
-  -DCMAKE_TOOLCHAIN_FILE=/path/to/Retro68-build/toolchain/powerpc-apple-macos/cmake/retro68.toolchain.cmake
+  -DCMAKE_TOOLCHAIN_FILE=/path/to/Retro68-build/toolchain/powerpc-apple-macos/cmake/retroppc.toolchain.cmake
 cmake --build /tmp/graphite-reference-ppc
 ```
 
