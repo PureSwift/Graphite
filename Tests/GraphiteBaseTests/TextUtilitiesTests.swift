@@ -1,5 +1,6 @@
 import Testing
 import GraphiteBase
+import Foundation
 
 @Suite struct TextUtilitiesTests {
     private func equal(_ a: [UInt8], _ b: [UInt8], _ caseSensitive: Bool, _ diacriticSensitive: Bool) -> Bool {
@@ -62,6 +63,27 @@ import GraphiteBase
                     for second in 0...255 {
                         let expected = representatives[first] == representatives[second]
                         #expect(equal([UInt8(first)], [UInt8(second)], caseSensitive, diacriticSensitive) == expected)
+                    }
+                }
+            }
+        }
+    }
+
+    @Test func capturedClassicMacResults() throws {
+        guard let path = ProcessInfo.processInfo.environment["GRAPHITE_EQUALSTRING_CAPTURE"] else { return }
+        let bytes = [UInt8](try Data(contentsOf: URL(fileURLWithPath: path)))
+        guard bytes.count == 4 + 4 * 256 * 32, Array(bytes.prefix(4)) == Array("GEQ1".utf8) else {
+            Issue.record("Invalid or incomplete EqualString capture")
+            return
+        }
+        for mode in 0..<4 {
+            for first in 0..<256 {
+                for second in 0..<256 {
+                    let offset = 4 + (mode * 256 + first) * 32 + second / 8
+                    let expected = bytes[offset] & (1 << (second % 8)) != 0
+                    let actual = equal([UInt8(first)], [UInt8(second)], mode & 2 != 0, mode & 1 != 0)
+                    if actual != expected {
+                        Issue.record("EqualString mismatch: mode \(mode), bytes \(first), \(second)")
                     }
                 }
             }
