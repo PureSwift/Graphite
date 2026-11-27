@@ -1,5 +1,5 @@
 #include <Files.h>
-#include <TextUtils.h>
+#include <OSUtils.h>
 
 /* A fixed-size, versioned capture; integers are represented as bytes. */
 static const unsigned char header[] = { 'G', 'E', 'Q', '1' };
