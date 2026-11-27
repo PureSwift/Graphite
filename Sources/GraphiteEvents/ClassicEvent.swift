@@ -20,7 +20,7 @@ public struct ClassicEvent: Hashable, Sendable {
 }
 
 /// The classic queue supports EventAvail's peek, GetNextEvent's removal,
-/// and FlushEvents' stop mask. Event masks have one bit per event code.
+/// and FlushEvents' stop mask. High-level events use a special mask bit.
 public final class ClassicEventQueue: Sendable {
     private let events = Mutex<[ClassicEvent]>([])
     public init() {}
@@ -38,7 +38,15 @@ public final class ClassicEventQueue: Sendable {
         }
     }
     private static func matches(_ event: ClassicEvent, _ mask: UInt16) -> Bool {
-        event.what < 16 && (mask & (UInt16(1) << event.what)) != 0
+        let eventMask: UInt16
+        if event.what == 23 {
+            eventMask = 0x0400
+        } else if event.what < 16 {
+            eventMask = UInt16(1) << event.what
+        } else {
+            return false
+        }
+        return mask & eventMask != 0
     }
 }
 
