@@ -1,0 +1,33 @@
+flag 0 -50
+flag 1 0
+flag 2 -50
+flag 3 -50
+flag 4 -50
+flag 5 0
+flag 6 -50
+flag 7 -50
+flag 8 -50
+shared_open 1
+private_after_shared 0 distinct 1
+private_again 0 distinct_from_private 1
+shared_again 0 same_as_shared 0
+private_count 0
+close_private 0
+private_cleared 0
+shared_after_private_close 0
+other_private_after_close 0
+close_shared_first 0
+shared_again_after_first_close 0
+other_private_still 0
+close_shared_second 0
+close_other_private 0
+private_first 0
+shared_after_private_first 0 distinct 1
+1:c0 1:c0
+1:c0 1:c0 1:c0
+1:c0 5:c1 1:c1
+1:c0 5:c1 5:c2 1:c2
+5:c0 1:c1 1:c1
+5:c0 5:c1
+5:c0 1:c1 5:c2 1:c2
+1:c0 5:c1 1:c1 1:c1
