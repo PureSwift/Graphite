@@ -30,3 +30,5 @@ checking other implementations.
 
 On that same host, `GetSharedLibrary` returned -2804 for `carbonlib` (different
 case), and -50 for flags 2 and 99. Flags 1 and 5 succeeded for `CarbonLib`.
+Two flag-1 loads returned the same connection value; closing one left the
+other usable, and the second close succeeded.
