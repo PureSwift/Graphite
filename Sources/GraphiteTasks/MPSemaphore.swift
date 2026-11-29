@@ -1,7 +1,7 @@
 // Multiprocessing Services' counting semaphores, with a maximum count: a
 // signal past it is refused. A binary semaphore has a maximum of one.
 
-import GraphiteBase
+import GraphiteCore
 
 /// An MPSemaphoreID.
 public final class MPSemaphore: @unchecked Sendable {

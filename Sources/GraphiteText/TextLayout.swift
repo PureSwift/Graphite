@@ -3,8 +3,8 @@
 // as QuickDraw draws text in its font, size and face, so the styles a face
 // hasn't look the same in both.
 
-import GraphiteBase
-import GraphiteQuickDraw
+import GraphiteCore
+import Graphite2D
 
 /// A style over a range of a layout's characters (ATSUSetRunStyle).
 public struct TextRun: Hashable, Sendable {

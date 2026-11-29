@@ -2,12 +2,12 @@ import Testing
 import Foundation
 import CacaoHost
 import CacaoRender
-import GraphiteBase
+import GraphiteCore
 import GraphiteDialogs
 import GraphiteControls
 import GraphiteCacaoRenderer
 import GraphiteEvents
-import GraphiteQuickDraw
+import Graphite2D
 import GraphiteWindows
 @testable import GraphiteCacaoHost
 

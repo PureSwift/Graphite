@@ -8,7 +8,7 @@ import protocol Foundation.ContiguousBytes
 import struct Foundation.Data
 import struct Foundation.URL
 import Synchronization
-import GraphiteBase
+import GraphiteCore
 
 /// A font file loaded through swift-freetype. FreeType's faces aren't
 /// thread-safe, so every call goes through one lock. The font's bytes are

@@ -5,7 +5,7 @@
 // built-in face.
 
 import Synchronization
-import GraphiteBase
+import GraphiteCore
 
 public final class FontRegistry: Sendable {
 

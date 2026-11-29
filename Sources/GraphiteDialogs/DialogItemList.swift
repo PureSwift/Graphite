@@ -4,7 +4,7 @@
 // flag in its high bit, and its text or its resource, padded to a word as
 // the resource compiler padded it.
 
-import GraphiteBase
+import GraphiteCore
 import struct Foundation.Data
 import protocol Foundation.ContiguousBytes
 

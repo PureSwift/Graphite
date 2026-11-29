@@ -5,8 +5,8 @@ import Glibc
 import Darwin
 #endif
 import Testing
-import GraphiteBase
-import GraphiteQuickDraw
+import GraphiteCore
+import Graphite2D
 import GraphiteText
 
 /// Needs a font on the machine: the system's, which nothing here checks in.

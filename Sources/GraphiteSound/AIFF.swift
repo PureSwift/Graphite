@@ -24,7 +24,7 @@
 
 import protocol Foundation.ContiguousBytes
 import struct Foundation.Data
-import GraphiteBase
+import GraphiteCore
 
 public extension SampledSound {
 

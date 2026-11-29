@@ -1,4 +1,4 @@
-import GraphiteBase
+import GraphiteCore
 
 /// A Carbon event class and kind.
 public struct EventType: Hashable, Sendable {

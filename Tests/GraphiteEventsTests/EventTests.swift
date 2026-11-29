@@ -1,5 +1,5 @@
 import Testing
-import GraphiteBase
+import GraphiteCore
 import GraphiteEvents
 
 private final class TestHost: EventLoopHost {

@@ -1,7 +1,7 @@
 import Foundation
 import CacaoRender
-import GraphiteBase
-import GraphiteQuickDraw
+import GraphiteCore
+import Graphite2D
 import GraphiteWindows
 import GraphiteControls
 import GraphiteDialogs

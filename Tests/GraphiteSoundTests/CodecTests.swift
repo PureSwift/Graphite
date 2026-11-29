@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-import GraphiteBase
+import GraphiteCore
 import GraphiteSound
 
 @Suite struct CodecTests {

@@ -6,7 +6,7 @@
 // default item, and Escape and Command-period one on the cancel item, and
 // stops at the item hit.
 
-import GraphiteBase
+import GraphiteCore
 
 /// What the host gives the modal loop: an event as it reaches the dialog.
 public enum DialogEvent: Hashable, Sendable {

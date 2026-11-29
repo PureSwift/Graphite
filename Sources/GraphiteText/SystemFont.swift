@@ -2,7 +2,7 @@
 // pixels to other sizes (24 is twice as large, 6 half), for text when no
 // other face is there.
 
-import GraphiteBase
+import GraphiteCore
 
 public final class SystemFont: FontFace {
 

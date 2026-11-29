@@ -1,6 +1,6 @@
 import Foundation
 import CacaoHost
-import GraphiteBase
+import GraphiteCore
 import GraphiteEvents
 import GraphiteWindows
 

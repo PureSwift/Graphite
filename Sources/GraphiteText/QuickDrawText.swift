@@ -5,8 +5,8 @@
 // slanted a pixel in four, underline below the baseline, outline and shadow
 // around the glyph, condense and extend a pixel narrower and wider.
 
-import GraphiteBase
-import GraphiteQuickDraw
+import GraphiteCore
+import Graphite2D
 
 public extension Port {
 

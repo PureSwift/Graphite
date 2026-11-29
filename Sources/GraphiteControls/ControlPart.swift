@@ -5,7 +5,7 @@
 // inCheckBox 11, inUpButton 20, inDownButton 21, inPageUp 22, inPageDown
 // 23, inThumb — the indicator — 129.
 
-import GraphiteBase
+import GraphiteCore
 
 /// A part of a control, as FindControl and TrackControl answer with and
 /// the Control Manager's routines take (ControlPartCode). 0 is no part.

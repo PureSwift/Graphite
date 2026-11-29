@@ -5,7 +5,7 @@
 // a root control that holds the rest, as CreateRootControl made it — the
 // plain list, without the hierarchy, is the classic's own.
 
-import GraphiteBase
+import GraphiteCore
 
 public final class ControlList {
 

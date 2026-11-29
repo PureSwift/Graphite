@@ -5,7 +5,7 @@
 // definition gives its parts' shapes, and the Control Manager keeps the
 // rest.
 
-import GraphiteBase
+import GraphiteCore
 
 #if canImport(Glibc)
 import Glibc
@@ -70,11 +70,11 @@ public final class Control {
     public internal(set) var hilitedPart: ControlPart = .none
 
     /// SetControlCommandID; 0 is none.
-    public var commandID: GraphiteBase.FourCharCode = GraphiteBase.FourCharCode(rawValue: 0)
+    public var commandID: GraphiteCore.FourCharCode = GraphiteCore.FourCharCode(rawValue: 0)
 
     /// SetControlID: the signature and the ID the Control Manager finds a
     /// control by (GetControlByID).
-    public var identifier: (signature: GraphiteBase.FourCharCode, id: Int32)?
+    public var identifier: (signature: GraphiteCore.FourCharCode, id: Int32)?
 
     /// SetControlAction, GetControlAction: the procedure the classic's
     /// TrackControl called over and over as the user held the control —

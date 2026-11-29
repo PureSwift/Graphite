@@ -2,9 +2,9 @@ import Testing
 import Foundation
 import Foundation
 import CacaoHost
-import GraphiteBase
+import GraphiteCore
 import GraphiteDialogs
-import GraphiteQuickDraw
+import Graphite2D
 import GraphiteWindows
 import GraphiteCacaoHost
 

@@ -1,6 +1,6 @@
 import Foundation
 import CacaoHost
-import GraphiteBase
+import GraphiteCore
 
 /// Presents a Graphite dialog scene in a CacaoHost window with system chrome.
 @MainActor

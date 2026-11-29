@@ -3,7 +3,7 @@
 // the first.
 
 import protocol Foundation.ContiguousBytes
-import GraphiteBase
+import GraphiteCore
 
 /// A 'STR#' resource.
 public struct StringList: Hashable, Sendable {

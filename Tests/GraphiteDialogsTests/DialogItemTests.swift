@@ -1,8 +1,8 @@
 import Testing
-import GraphiteBase
+import GraphiteCore
 import GraphiteDialogs
 import GraphiteWindows
-import GraphiteQuickDraw
+import Graphite2D
 import GraphiteFiles
 import GraphiteResources
 

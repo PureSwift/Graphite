@@ -10,7 +10,7 @@ import Musl
 #elseif canImport(Darwin)
 import Darwin
 #endif
-import GraphiteBase
+import GraphiteCore
 
 final class ConditionLock: @unchecked Sendable {
 

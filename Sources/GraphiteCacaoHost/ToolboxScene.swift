@@ -1,7 +1,7 @@
 import Foundation
 import CacaoHost
 import CacaoRender
-import GraphiteBase
+import GraphiteCore
 import GraphiteWindows
 import GraphiteDialogs
 import GraphiteEvents

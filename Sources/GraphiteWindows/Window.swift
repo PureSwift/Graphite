@@ -5,8 +5,8 @@
 // window as it likes; Graphite holds the window, not its pixels on the
 // screen.
 
-import GraphiteBase
-import GraphiteQuickDraw
+import GraphiteCore
+import Graphite2D
 
 public final class Window {
 

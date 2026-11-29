@@ -6,7 +6,7 @@
 // submenu an item has, the mark field keeping the submenu's menu ID with
 // $1B for the key, reads as the classic kept it.
 
-import GraphiteBase
+import GraphiteCore
 import struct Foundation.Data
 import protocol Foundation.ContiguousBytes
 

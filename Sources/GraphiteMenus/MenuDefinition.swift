@@ -4,7 +4,7 @@
 // standard definition is the classic's look. Drawing is the host's; the
 // definition answers mSizeMsg's and mChooseMsg's questions.
 
-import GraphiteBase
+import GraphiteCore
 
 /// A menu definition procedure: the shape of a menu and its items, as the
 /// Menu Manager asked and the host draws. mSizeMsg's width and height are

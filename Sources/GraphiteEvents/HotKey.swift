@@ -1,4 +1,4 @@
-import GraphiteBase
+import GraphiteCore
 
 /// The signature and identifier returned to an application for a hot key.
 public struct HotKeyID: Hashable, Sendable {

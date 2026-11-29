@@ -1,7 +1,7 @@
 // A fork read whole, for the files programs keep in one piece.
 
 import Foundation
-import GraphiteBase
+import GraphiteCore
 import GraphiteFiles
 
 public extension Fork {

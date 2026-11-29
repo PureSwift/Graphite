@@ -1,6 +1,6 @@
 import Testing
 import Synchronization
-import GraphiteBase
+import GraphiteCore
 import GraphiteControls
 
 @Suite struct ControlTests {

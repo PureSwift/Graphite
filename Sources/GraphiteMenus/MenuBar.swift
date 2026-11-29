@@ -7,7 +7,7 @@
 // InvalMenuBar tell it the bar changed — and tracks the choices, which
 // MenuSelect answers as a menu ID and an item's number.
 
-import GraphiteBase
+import GraphiteCore
 
 /// What a menu choice was: the menu's ID and the item chosen, numbered
 /// from 1 as MenuSelect and MenuChoice answered (0 for none).

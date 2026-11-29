@@ -8,7 +8,7 @@ import Musl
 #elseif canImport(Darwin)
 import Darwin
 #endif
-import GraphiteBase
+import GraphiteCore
 #if canImport(System)
 import System
 #else

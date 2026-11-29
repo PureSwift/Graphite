@@ -6,7 +6,7 @@
 // takes — the classic's own use of the settings, which the control keeps
 // as it kept them.
 
-import GraphiteBase
+import GraphiteCore
 import struct Foundation.Data
 import protocol Foundation.ContiguousBytes
 

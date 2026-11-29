@@ -18,7 +18,7 @@
 
 import protocol Foundation.ContiguousBytes
 import struct Foundation.Data
-import GraphiteBase
+import GraphiteCore
 
 /// A resource's attributes.
 public struct ResourceAttributes: OptionSet, Hashable, Sendable {

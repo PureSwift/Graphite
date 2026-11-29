@@ -10,7 +10,7 @@
 // Copyright (c) 2020 Iliyas Jorio. MIT License.
 
 import protocol Foundation.ContiguousBytes
-import GraphiteBase
+import GraphiteCore
 
 /// An AppleDouble or AppleSingle file's entries.
 public struct AppleDouble: Hashable, Sendable {

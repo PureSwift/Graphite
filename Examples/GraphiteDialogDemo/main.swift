@@ -1,6 +1,6 @@
 import CacaoHost
-import GraphiteBase
-import GraphiteQuickDraw
+import GraphiteCore
+import Graphite2D
 import GraphiteWindows
 import GraphiteDialogs
 import GraphiteCacaoHost

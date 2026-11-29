@@ -1,4 +1,4 @@
-import GraphiteBase
+import GraphiteCore
 import Synchronization
 
 /// Input state maintained by a host as it receives native input. The key map

@@ -9,7 +9,7 @@ import Musl
 #elseif canImport(Darwin)
 import Darwin
 #endif
-import GraphiteBase
+import GraphiteCore
 
 public struct CatalogInfo: Hashable, Sendable {
 

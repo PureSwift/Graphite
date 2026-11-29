@@ -2,7 +2,7 @@
 // SndDoImmediate runs at once, and the init bits and synthesizers a channel
 // is made with.
 
-import GraphiteBase
+import GraphiteCore
 
 /// A channel's init bits (SndNewChannel's `init`, and reInitCmd's).
 public struct SoundInit: OptionSet, Hashable, Sendable {

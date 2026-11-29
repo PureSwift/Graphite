@@ -10,7 +10,7 @@ import Musl
 #elseif canImport(Darwin)
 import Darwin
 #endif
-import GraphiteBase
+import GraphiteCore
 
 /// A moment of the monotonic clock, in nanoseconds (AbsoluteTime and
 /// Nanoseconds are the same here).

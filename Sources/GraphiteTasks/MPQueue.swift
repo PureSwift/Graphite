@@ -1,7 +1,7 @@
 // Multiprocessing Services' message queues: messages of three words,
 // waited for in the order they were sent.
 
-import GraphiteBase
+import GraphiteCore
 
 /// An MPQueue.
 public final class MPQueue: @unchecked Sendable {

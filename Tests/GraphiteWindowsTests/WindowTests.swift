@@ -1,6 +1,6 @@
 import Testing
-import GraphiteBase
-import GraphiteQuickDraw
+import GraphiteCore
+import Graphite2D
 import GraphiteWindows
 
 @Suite struct WindowTests {

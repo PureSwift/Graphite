@@ -3,7 +3,7 @@
 // and the rest; the parts FindWindow answers with; the regions
 // GetWindowRegion takes; and the features a window definition reports.
 
-import GraphiteBase
+import GraphiteCore
 
 /// A window's class: how the Window Manager orders it above the others,
 /// when it can be active, and whether it floats above the documents.

@@ -5,8 +5,8 @@
 // as the classic Window Manager kept them. The host shows the windows as
 // it likes; Graphite holds their state.
 
-import GraphiteBase
-import GraphiteQuickDraw
+import GraphiteCore
+import Graphite2D
 
 /// A window the manager keeps a weak hold of, as part of its list.
 private final class WindowBox {
