@@ -10,6 +10,10 @@ SHA-256: `81cfed0c4bc3deb1d4bc2d02f82ef9ecb32e781fefa42344c73b1dcc4af91559`
 
 To reproduce on a 32-bit-capable PowerPC Mac, run
 `/usr/bin/python EqualStringCapture.py > EqualString.bin`. Record the OS build,
-architecture, and Python version with any new capture. Compare with Graphite by
-setting `GRAPHITE_EQUALSTRING_CAPTURE` to the capture's absolute path and
-running `TextUtilitiesTests/capturedClassicMacResults()`.
+architecture, and Python version with any new capture. The Graphite test
+`TextUtilitiesTests/capturedCarbonResults()` uses the checked-in capture by
+default. Set `GRAPHITE_EQUALSTRING_CAPTURE` to compare another capture.
+
+`EqualStringLengths.py` captures the multi-byte and length cases checked by
+`TextUtilitiesTests/carbonLengthReference()`; its output is ordered by the
+cases in that script and the same four sensitivity modes.
