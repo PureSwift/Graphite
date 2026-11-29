@@ -36,6 +36,12 @@ def open_library(name, flag):
 
 status, connection = open_library('GraphiteMissingLibrary', 1)
 print 'missing_library', status
+status, connection = open_library('carbonlib', 1)
+print 'lowercase_library', status
+status, connection = open_library('CarbonLib', 2)
+print 'find_flag', status
+status, connection = open_library('CarbonLib', 99)
+print 'invalid_flag', status
 status, connection = open_library('CarbonLib', 1)
 print 'carbon_library', status
 if status != 0:
