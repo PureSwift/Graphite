@@ -1,5 +1,5 @@
 import Testing
-import GraphiteBase
+import GraphiteCore
 import GraphiteDialogs
 
 @Suite struct DialogResourceTests {

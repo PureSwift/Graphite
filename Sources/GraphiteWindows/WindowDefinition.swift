@@ -5,7 +5,7 @@
 // have theirs built in, the look of Mac OS 8 and 9; the layer that exports
 // Carbon implements this over a guest's WDEF.
 
-import GraphiteBase
+import GraphiteCore
 import GraphiteQuickDraw
 
 /// A window definition procedure: the shape of a window of a kind. The

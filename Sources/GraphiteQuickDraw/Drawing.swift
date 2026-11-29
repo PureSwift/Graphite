@@ -3,7 +3,7 @@
 // port's rectangle, clip region and visible region. A pattern's bits are
 // the foreground color and its clear bits the background color.
 
-import GraphiteBase
+import GraphiteCore
 
 /// What QuickDraw's shape calls do: FrameRect, PaintRect, EraseRect,
 /// InvertRect and FillRect, and their ovals', round rectangles', arcs',

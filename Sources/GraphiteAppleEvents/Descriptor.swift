@@ -4,7 +4,7 @@
 // are in the program's own byte order, as the Apple Event Manager kept
 // them.
 
-import GraphiteBase
+import GraphiteCore
 
 public struct Descriptor: Hashable, Sendable {
 

@@ -6,7 +6,7 @@
 // record with the path alone, as earlier records of the format have and
 // programs may have kept in their preferences, resolves by its path.
 
-import GraphiteBase
+import GraphiteCore
 
 public struct Alias: Hashable, Sendable {
 

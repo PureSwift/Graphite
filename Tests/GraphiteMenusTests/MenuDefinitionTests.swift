@@ -1,5 +1,5 @@
 import Testing
-import GraphiteBase
+import GraphiteCore
 import GraphiteMenus
 
 @Suite struct MenuDefinitionTests {

@@ -3,7 +3,7 @@
 // EndUpdate, which hold a window's drawing to what needs it; and
 // QDFlushPortBuffer, which tells the host what has changed in the buffer.
 
-import GraphiteBase
+import GraphiteCore
 import GraphiteQuickDraw
 
 public extension Window {

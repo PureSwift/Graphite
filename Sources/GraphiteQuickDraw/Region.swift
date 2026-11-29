@@ -6,7 +6,7 @@
 // memory.
 
 import protocol Foundation.ContiguousBytes
-import GraphiteBase
+import GraphiteCore
 
 public struct Region: Hashable, Sendable {
 

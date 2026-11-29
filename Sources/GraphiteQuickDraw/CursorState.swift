@@ -2,7 +2,7 @@
 // ShowCursor, and the cursors it made of its own pixels and set by name.
 // A host reads `current` and `isVisible` to show the cursor.
 
-import GraphiteBase
+import GraphiteCore
 
 public struct CursorState: Hashable, Sendable {
 

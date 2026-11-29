@@ -25,7 +25,7 @@
 // SOFTWARE.
 
 import Synchronization
-import GraphiteBase
+import GraphiteCore
 
 public final class SoundMixer: Sendable {
 

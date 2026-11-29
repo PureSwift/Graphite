@@ -23,7 +23,7 @@ import System
 import SystemPackage
 #endif
 import Synchronization
-import GraphiteBase
+import GraphiteCore
 
 public enum ForkKind: Hashable, Sendable {
     case data

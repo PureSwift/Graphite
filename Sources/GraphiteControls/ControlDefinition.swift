@@ -5,7 +5,7 @@
 // 'CDEF' resources 0, 1 and 63 of the System file, as their variation
 // codes chose.
 
-import GraphiteBase
+import GraphiteCore
 
 /// A control definition function: the shape of a control of a kind, as the
 /// Control Manager asked its CDEFs. Drawing is the host's; the definition

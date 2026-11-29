@@ -2,7 +2,7 @@
 // size as a glyph image of coverage, 0 to 255 a pixel, placed from the pen
 // on the baseline; its metrics are FontInfo's.
 
-import GraphiteBase
+import GraphiteCore
 
 /// FontInfo: a font's ascent and descent above and below the baseline, its
 /// widest character, and the space between lines, in pixels.

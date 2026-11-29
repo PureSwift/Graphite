@@ -1,7 +1,7 @@
 // How a sampled sound's samples are stored: the compression types a 'snd '
 // resource or an AIFF-C file names.
 
-import GraphiteBase
+import GraphiteCore
 
 public enum SoundEncoding: Hashable, Sendable {
 

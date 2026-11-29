@@ -5,7 +5,7 @@
 // its set bits are the port's foreground color and its clear bits its
 // background color.
 
-import GraphiteBase
+import GraphiteCore
 
 public extension Port {
 

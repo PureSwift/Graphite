@@ -1,6 +1,6 @@
 import struct Foundation.Data
 import Testing
-import GraphiteBase
+import GraphiteCore
 
 @Suite struct BigEndianTests {
 

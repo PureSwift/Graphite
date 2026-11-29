@@ -2,7 +2,7 @@
 // from its origin, and the transfer modes that say how what is drawn meets
 // what is there.
 
-import GraphiteBase
+import GraphiteCore
 
 /// Eight rows of eight bits, the high bit leftmost: a set bit is the
 /// foreground color.

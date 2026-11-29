@@ -1,4 +1,4 @@
-import GraphiteBase
+import GraphiteCore
 import GraphiteQuickDraw
 
 /// A port over new 1-bit pixels, white.

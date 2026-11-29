@@ -7,7 +7,7 @@
 
 import protocol Foundation.ContiguousBytes
 import struct Foundation.Data
-import GraphiteBase
+import GraphiteCore
 
 /// Decodes a QuickTime-compressed image in a picture: JPEG, PNG and the
 /// rest, by its codec's type. The host supplies one; without it such

@@ -4,7 +4,7 @@
 // numbers are not kept.
 
 import Foundation
-import GraphiteBase
+import GraphiteCore
 
 public struct InfoPlist: Hashable, Sendable {
 

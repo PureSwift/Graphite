@@ -2,7 +2,7 @@
 // SetEntries, ReserveEntry, ProtectEntry and RestoreDeviceClut, and
 // CTabChanged for any table.
 
-import GraphiteBase
+import GraphiteCore
 
 extension ColorTable {
 

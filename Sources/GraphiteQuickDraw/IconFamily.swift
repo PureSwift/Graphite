@@ -5,7 +5,7 @@
 
 import protocol Foundation.ContiguousBytes
 import struct Foundation.Data
-import GraphiteBase
+import GraphiteCore
 
 /// An icon family's members by their types, and the best image of each
 /// size they make.

@@ -10,39 +10,39 @@ import Musl
 import Darwin
 #endif
 import Synchronization
-import GraphiteBase
+import GraphiteCore
 
 public struct AppleEvent: Hashable, Sendable {
 
     public enum Attribute {
-        public static var eventClass: GraphiteBase.FourCharCode { "evcl" }
-        public static var eventID: GraphiteBase.FourCharCode { "evid" }
-        public static var address: GraphiteBase.FourCharCode { "addr" }
-        public static var returnID: GraphiteBase.FourCharCode { "rtid" }
-        public static var transactionID: GraphiteBase.FourCharCode { "tran" }
-        public static var source: GraphiteBase.FourCharCode { "esrc" }
+        public static var eventClass: GraphiteCore.FourCharCode { "evcl" }
+        public static var eventID: GraphiteCore.FourCharCode { "evid" }
+        public static var address: GraphiteCore.FourCharCode { "addr" }
+        public static var returnID: GraphiteCore.FourCharCode { "rtid" }
+        public static var transactionID: GraphiteCore.FourCharCode { "tran" }
+        public static var source: GraphiteCore.FourCharCode { "esrc" }
     }
 
     public enum Parameter {
         /// keyDirectObject.
-        public static var directObject: GraphiteBase.FourCharCode { "----" }
+        public static var directObject: GraphiteCore.FourCharCode { "----" }
         /// keyErrorNumber, in a reply.
-        public static var errorNumber: GraphiteBase.FourCharCode { "errn" }
+        public static var errorNumber: GraphiteCore.FourCharCode { "errn" }
         /// keyErrorString, in a reply.
-        public static var errorString: GraphiteBase.FourCharCode { "errs" }
+        public static var errorString: GraphiteCore.FourCharCode { "errs" }
     }
 
     /// The required events' class and IDs.
     public enum Core {
         /// kCoreEventClass.
-        public static var eventClass: GraphiteBase.FourCharCode { "aevt" }
-        public static var openApplication: GraphiteBase.FourCharCode { "oapp" }
-        public static var reopenApplication: GraphiteBase.FourCharCode { "rapp" }
-        public static var openDocuments: GraphiteBase.FourCharCode { "odoc" }
-        public static var printDocuments: GraphiteBase.FourCharCode { "pdoc" }
-        public static var quitApplication: GraphiteBase.FourCharCode { "quit" }
+        public static var eventClass: GraphiteCore.FourCharCode { "aevt" }
+        public static var openApplication: GraphiteCore.FourCharCode { "oapp" }
+        public static var reopenApplication: GraphiteCore.FourCharCode { "rapp" }
+        public static var openDocuments: GraphiteCore.FourCharCode { "odoc" }
+        public static var printDocuments: GraphiteCore.FourCharCode { "pdoc" }
+        public static var quitApplication: GraphiteCore.FourCharCode { "quit" }
         /// kAEAnswer: a reply's ID.
-        public static var answer: GraphiteBase.FourCharCode { "ansr" }
+        public static var answer: GraphiteCore.FourCharCode { "ansr" }
     }
 
     /// kAutoGenerateReturnID.
@@ -60,7 +60,7 @@ public struct AppleEvent: Hashable, Sendable {
 
     /// AECreateAppleEvent: an event of a class and ID for a target, with no
     /// parameters. A return ID of kAutoGenerateReturnID gets one of its own.
-    public init(eventClass: GraphiteBase.FourCharCode, eventID: GraphiteBase.FourCharCode, target: Descriptor? = nil,
+    public init(eventClass: GraphiteCore.FourCharCode, eventID: GraphiteCore.FourCharCode, target: Descriptor? = nil,
                 returnID: Int16 = autoGenerateReturnID, transactionID: Int32 = 0) {
         var descriptor = Descriptor(type: DescriptorType.appleEvent, isKeyed: true)
         var id = returnID
@@ -76,13 +76,13 @@ public struct AppleEvent: Hashable, Sendable {
         self.descriptor = descriptor
     }
 
-    public var eventClass: GraphiteBase.FourCharCode { descriptor.attribute(Attribute.eventClass)?.code ?? GraphiteBase.FourCharCode(0) }
+    public var eventClass: GraphiteCore.FourCharCode { descriptor.attribute(Attribute.eventClass)?.code ?? GraphiteCore.FourCharCode(0) }
 
-    public var eventID: GraphiteBase.FourCharCode { descriptor.attribute(Attribute.eventID)?.code ?? GraphiteBase.FourCharCode(0) }
+    public var eventID: GraphiteCore.FourCharCode { descriptor.attribute(Attribute.eventID)?.code ?? GraphiteCore.FourCharCode(0) }
 
     public var address: Descriptor? { descriptor.attribute(Attribute.address) }
 
-    public subscript(parameter keyword: GraphiteBase.FourCharCode) -> Descriptor? {
+    public subscript(parameter keyword: GraphiteCore.FourCharCode) -> Descriptor? {
         get { descriptor[keyword] }
         set { descriptor[keyword] = newValue }
     }

@@ -1,6 +1,6 @@
 import Synchronization
 import Testing
-import GraphiteBase
+import GraphiteCore
 import GraphiteTasks
 
 @Suite struct TimeManagerTests {

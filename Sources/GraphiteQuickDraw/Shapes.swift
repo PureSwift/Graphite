@@ -5,7 +5,7 @@
 // line passes through.
 
 import protocol Foundation.ContiguousBytes
-import GraphiteBase
+import GraphiteCore
 
 /// A polygon: its points in order, closed or not.
 public struct Polygon: Hashable, Sendable {

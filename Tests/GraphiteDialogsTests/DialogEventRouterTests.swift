@@ -1,5 +1,5 @@
 import Testing
-import GraphiteBase
+import GraphiteCore
 import GraphiteDialogs
 import GraphiteEvents
 import GraphiteQuickDraw

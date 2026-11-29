@@ -3,7 +3,7 @@
 // to the first opened; Get1 the current file alone. A file's reference
 // number is its fork's, from the File Manager, as the Toolbox's were.
 
-import GraphiteBase
+import GraphiteCore
 import protocol Foundation.ContiguousBytes
 import GraphiteFiles
 

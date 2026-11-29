@@ -19,7 +19,7 @@ import System
 import SystemPackage
 #endif
 import Synchronization
-import GraphiteBase
+import GraphiteCore
 
 public final class FileSystem: Sendable {
 

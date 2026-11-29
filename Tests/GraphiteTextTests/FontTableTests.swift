@@ -1,6 +1,6 @@
 #if FreeType
 import Testing
-import GraphiteBase
+import GraphiteCore
 import GraphiteText
 
 /// Needs a font on the machine: the system's, which nothing here checks in.

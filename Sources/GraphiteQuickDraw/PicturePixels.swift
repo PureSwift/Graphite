@@ -6,7 +6,7 @@
 // components, alpha first when there are four; 16-bit ones two bytes at a
 // time.
 
-import GraphiteBase
+import GraphiteCore
 
 enum PicturePixels {
 

@@ -3,7 +3,7 @@
 // file's version, 2 the package's it belongs to.
 
 import protocol Foundation.ContiguousBytes
-import GraphiteBase
+import GraphiteCore
 
 public struct VersionResource: Hashable, Sendable {
 

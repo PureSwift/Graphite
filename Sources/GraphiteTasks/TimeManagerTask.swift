@@ -8,7 +8,7 @@
 // delay from when it was due, not from when it ran, so a periodic task
 // doesn't drift.
 
-import GraphiteBase
+import GraphiteCore
 
 /// A Time Manager task (a TMTask record's behavior).
 public final class TimeManagerTask: @unchecked Sendable {

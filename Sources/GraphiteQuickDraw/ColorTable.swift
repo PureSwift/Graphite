@@ -3,7 +3,7 @@
 // standard ones for each depth.
 
 import protocol Foundation.ContiguousBytes
-import GraphiteBase
+import GraphiteCore
 
 /// QuickDraw's RGBColor: 16 bits a component.
 public struct RGBColor: Hashable, Sendable {

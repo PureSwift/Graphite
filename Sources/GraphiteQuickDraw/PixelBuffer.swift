@@ -11,7 +11,7 @@ import Musl
 #elseif canImport(Darwin)
 import Darwin
 #endif
-import GraphiteBase
+import GraphiteCore
 
 /// How a buffer's pixels are kept.
 public enum PixelFormat: Hashable, Sendable {

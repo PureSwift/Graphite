@@ -3,7 +3,7 @@
 // as QuickDraw draws text in its font, size and face, so the styles a face
 // hasn't look the same in both.
 
-import GraphiteBase
+import GraphiteCore
 import GraphiteQuickDraw
 
 /// A style over a range of a layout's characters (ATSUSetRunStyle).

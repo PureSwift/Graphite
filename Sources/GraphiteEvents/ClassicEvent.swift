@@ -1,4 +1,4 @@
-import GraphiteBase
+import GraphiteCore
 import Synchronization
 
 /// The classic EventRecord; the host supplies ticks and global mouse state.

@@ -1,5 +1,5 @@
 import CacaoHost
-import GraphiteBase
+import GraphiteCore
 import GraphiteQuickDraw
 import GraphiteWindows
 import GraphiteDialogs

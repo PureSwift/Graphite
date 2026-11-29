@@ -2,7 +2,7 @@
 // table when the palette is activated, and changing the colors of the ones
 // that asked to be animated.
 
-import GraphiteBase
+import GraphiteCore
 
 extension GraphicsDevice {
 

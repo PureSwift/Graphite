@@ -5,7 +5,7 @@ import Glibc
 import Darwin
 #endif
 import Testing
-import GraphiteBase
+import GraphiteCore
 import GraphiteQuickDraw
 import GraphiteText
 

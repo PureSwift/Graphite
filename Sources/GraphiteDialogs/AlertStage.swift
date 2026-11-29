@@ -4,7 +4,7 @@
 // drawn at all, and how many times its sound plays. GetAlertStage counts
 // the times, and ResetAlertStage starts over.
 
-import GraphiteBase
+import GraphiteCore
 import GraphiteResources
 import struct Foundation.Data
 import protocol Foundation.ContiguousBytes

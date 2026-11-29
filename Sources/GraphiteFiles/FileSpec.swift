@@ -2,7 +2,7 @@
 // the File Manager named items before FSRefs. Names are MacRoman, at most
 // 63 bytes, and HFS parts paths with ':' where POSIX parts them with '/'.
 
-import GraphiteBase
+import GraphiteCore
 
 /// A folder's ID: its inode, except that the root is 2 and the root's
 /// parent 1, as HFS numbers them.

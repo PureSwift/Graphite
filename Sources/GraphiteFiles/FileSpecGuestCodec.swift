@@ -1,4 +1,4 @@
-import GraphiteBase
+import GraphiteCore
 
 /// The 70-byte Classic guest representation of an FSSpec. Numeric fields are
 /// big-endian and the 32-bit parent ID begins at byte 2, not a 4-byte boundary.

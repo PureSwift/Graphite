@@ -1,7 +1,7 @@
 // A sound channel: what a program makes with SndNewChannel to play sounds
 // through, and sends commands to.
 
-import GraphiteBase
+import GraphiteCore
 
 /// SndChannelStatus.
 public struct ChannelStatus: Hashable, Sendable {

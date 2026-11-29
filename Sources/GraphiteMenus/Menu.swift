@@ -5,7 +5,7 @@
 // CreateNewMenu, takes attributes too. The host draws it; the definition
 // gives the sizes.
 
-import GraphiteBase
+import GraphiteCore
 
 public final class Menu {
 

@@ -7,7 +7,7 @@
 // ^3 into it. The host draws the box and its items, and tracks the controls
 // in it.
 
-import GraphiteBase
+import GraphiteCore
 import GraphiteWindows
 import GraphiteControls
 

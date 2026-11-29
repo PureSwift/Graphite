@@ -3,7 +3,7 @@ import PackageDescription
 
 /// Graphite: the Mac Toolbox of the Carbon era, in pure Swift.
 ///
-/// - `GraphiteBase`: the values everything else uses: points and
+/// - `GraphiteCore`: the values everything else uses: points and
 ///   rectangles, four-character codes, errors, Pascal strings and MacRoman,
 ///   Mac dates, fixed-point and extended numbers, big-endian reading and
 ///   writing, the Script Manager's answers and Gestalt's table.
@@ -49,8 +49,8 @@ let package = Package(
             targets: ["Graphite"]
         ),
         .library(
-            name: "GraphiteBase",
-            targets: ["GraphiteBase"]
+            name: "GraphiteCore",
+            targets: ["GraphiteCore"]
         ),
         .library(
             name: "GraphiteTasks",
@@ -111,18 +111,18 @@ let package = Package(
         .package(url: "https://github.com/PureSwift/swift-freetype.git", from: "0.1.1"),
     ],
     targets: [
-        .executableTarget(name: "GraphiteDialogDemo", dependencies: ["GraphiteBase", "GraphiteQuickDraw", "GraphiteWindows", "GraphiteDialogs", "GraphiteCacaoHost", .product(name: "CacaoHost", package: "Cacao")], path: "Examples/GraphiteDialogDemo"),
+        .executableTarget(name: "GraphiteDialogDemo", dependencies: ["GraphiteCore", "GraphiteQuickDraw", "GraphiteWindows", "GraphiteDialogs", "GraphiteCacaoHost", .product(name: "CacaoHost", package: "Cacao")], path: "Examples/GraphiteDialogDemo"),
         .target(
-            name: "GraphiteBase"
+            name: "GraphiteCore"
         ),
         .target(
             name: "GraphiteTasks",
-            dependencies: ["GraphiteBase"]
+            dependencies: ["GraphiteCore"]
         ),
         .target(
             name: "GraphiteFiles",
             dependencies: [
-                "GraphiteBase",
+                "GraphiteCore",
                 // Apple's System on macOS, or one installed with CMake: else
                 // swift-system's package.
                 .product(
@@ -134,53 +134,53 @@ let package = Package(
         ),
         .target(
             name: "GraphiteResources",
-            dependencies: ["GraphiteBase", "GraphiteFiles"]
+            dependencies: ["GraphiteCore", "GraphiteFiles"]
         ),
         .target(
             name: "GraphiteAppleEvents",
-            dependencies: ["GraphiteBase", "GraphiteFiles"]
+            dependencies: ["GraphiteCore", "GraphiteFiles"]
         ),
         .target(
             name: "GraphiteQuickDraw",
-            dependencies: ["GraphiteBase", "GraphiteFiles", "GraphiteResources"]
+            dependencies: ["GraphiteCore", "GraphiteFiles", "GraphiteResources"]
         ),
         .target(
             name: "GraphiteText",
             dependencies: [
-                "GraphiteBase", "GraphiteQuickDraw",
+                "GraphiteCore", "GraphiteQuickDraw",
                 .product(name: "FreeTypeSwift", package: "swift-freetype", condition: .when(traits: ["FreeType"])),
             ]
         ),
         .target(
             name: "GraphiteSound",
-            dependencies: ["GraphiteBase"]
+            dependencies: ["GraphiteCore"]
         ),
         .target(
             name: "GraphiteWindows",
-            dependencies: ["GraphiteBase", "GraphiteQuickDraw"]
+            dependencies: ["GraphiteCore", "GraphiteQuickDraw"]
         ),
         .target(
             name: "GraphiteMenus",
-            dependencies: ["GraphiteBase"]
+            dependencies: ["GraphiteCore"]
         ),
         .target(
             name: "GraphiteControls",
-            dependencies: ["GraphiteBase"]
+            dependencies: ["GraphiteCore"]
         ),
         .target(
             name: "GraphiteDialogs",
-            dependencies: ["GraphiteBase", "GraphiteWindows", "GraphiteControls", "GraphiteResources", "GraphiteEvents"]
+            dependencies: ["GraphiteCore", "GraphiteWindows", "GraphiteControls", "GraphiteResources", "GraphiteEvents"]
         ),
-        .target(name: "GraphiteCacaoHost", dependencies: ["GraphiteBase", "GraphiteWindows", "GraphiteDialogs", "GraphiteEvents", "GraphiteCacaoRenderer", .product(name: "CacaoHost", package: "Cacao"), .product(name: "CacaoRender", package: "Cacao")]),
-        .target(name: "GraphiteCacaoRenderer", dependencies: ["GraphiteBase", "GraphiteQuickDraw", "GraphiteWindows", "GraphiteControls", "GraphiteDialogs", .product(name: "CacaoRender", package: "Cacao")]),
-        .target(name: "GraphiteEvents", dependencies: ["GraphiteBase"]),
+        .target(name: "GraphiteCacaoHost", dependencies: ["GraphiteCore", "GraphiteWindows", "GraphiteDialogs", "GraphiteEvents", "GraphiteCacaoRenderer", .product(name: "CacaoHost", package: "Cacao"), .product(name: "CacaoRender", package: "Cacao")]),
+        .target(name: "GraphiteCacaoRenderer", dependencies: ["GraphiteCore", "GraphiteQuickDraw", "GraphiteWindows", "GraphiteControls", "GraphiteDialogs", .product(name: "CacaoRender", package: "Cacao")]),
+        .target(name: "GraphiteEvents", dependencies: ["GraphiteCore"]),
         .target(
             name: "Graphite",
-            dependencies: ["GraphiteBase", "GraphiteTasks", "GraphiteFiles", "GraphiteResources", "GraphiteAppleEvents", "GraphiteQuickDraw", "GraphiteText", "GraphiteSound", "GraphiteWindows", "GraphiteMenus", "GraphiteControls", "GraphiteDialogs", "GraphiteEvents"]
+            dependencies: ["GraphiteCore", "GraphiteTasks", "GraphiteFiles", "GraphiteResources", "GraphiteAppleEvents", "GraphiteQuickDraw", "GraphiteText", "GraphiteSound", "GraphiteWindows", "GraphiteMenus", "GraphiteControls", "GraphiteDialogs", "GraphiteEvents"]
         ),
         .testTarget(
-            name: "GraphiteBaseTests",
-            dependencies: ["GraphiteBase"]
+            name: "GraphiteCoreTests",
+            dependencies: ["GraphiteCore"]
         ),
         .testTarget(
             name: "GraphiteTasksTests",
@@ -226,7 +226,7 @@ let package = Package(
             name: "GraphiteDialogsTests",
             dependencies: ["GraphiteDialogs"]
         ),
-        .testTarget(name: "GraphiteCacaoHostTests", dependencies: ["GraphiteCacaoHost", "GraphiteBase", "GraphiteDialogs", "GraphiteWindows", "GraphiteQuickDraw", .product(name: "CacaoHost", package: "Cacao")]),
+        .testTarget(name: "GraphiteCacaoHostTests", dependencies: ["GraphiteCacaoHost", "GraphiteCore", "GraphiteDialogs", "GraphiteWindows", "GraphiteQuickDraw", .product(name: "CacaoHost", package: "Cacao")]),
         .testTarget(name: "GraphiteEventsTests", dependencies: ["GraphiteEvents"])
     ]
 )

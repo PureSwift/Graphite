@@ -6,7 +6,7 @@
 // routines that act on them, as the Dialog Manager numbered them, and from
 // 0 by FindDialogItem alone.
 
-import GraphiteBase
+import GraphiteCore
 
 /// The kind of a dialog item, as the item list's type byte keeps it
 /// (DialogItemType): the low seven bits.

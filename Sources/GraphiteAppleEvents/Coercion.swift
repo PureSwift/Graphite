@@ -5,7 +5,7 @@
 // AEInstallCoercionHandler.
 
 import Synchronization
-import GraphiteBase
+import GraphiteCore
 import GraphiteFiles
 
 /// The standard coercions, which need no table.

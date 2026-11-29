@@ -4,7 +4,7 @@
 // running would.
 
 import Synchronization
-import GraphiteBase
+import GraphiteCore
 
 public final class AppleEventDispatcher: Sendable {
 

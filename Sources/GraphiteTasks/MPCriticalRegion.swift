@@ -1,7 +1,7 @@
 // Multiprocessing Services' critical regions: locks a task may enter again
 // while it holds them, leaving as many times as it entered.
 
-import GraphiteBase
+import GraphiteCore
 
 /// An MPCriticalRegionID.
 public final class MPCriticalRegion: @unchecked Sendable {

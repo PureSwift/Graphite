@@ -3,7 +3,7 @@
 // fork, a bundle's CFBundleIconFile, or the .icns file itself. Icons from
 // a file's type and creator, and the system's generic ones, are not here.
 
-import GraphiteBase
+import GraphiteCore
 import GraphiteFiles
 import GraphiteResources
 

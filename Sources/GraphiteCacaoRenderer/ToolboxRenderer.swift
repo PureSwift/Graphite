@@ -1,6 +1,6 @@
 import Foundation
 import CacaoRender
-import GraphiteBase
+import GraphiteCore
 import GraphiteQuickDraw
 import GraphiteWindows
 import GraphiteControls

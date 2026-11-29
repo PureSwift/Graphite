@@ -4,7 +4,7 @@
 // — and a submenu, kept by its menu's ID, as the classic kept it, for the
 // menu list to resolve.
 
-import GraphiteBase
+import GraphiteCore
 
 /// The style bits of an item's text, as QuickDraw's are: bold 1, italic 2,
 /// underline 4, outline 8, shadow 16, condensed 32, extended 64. The

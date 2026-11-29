@@ -25,7 +25,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import GraphiteBase
+import GraphiteCore
 
 /// A sound decoded and checked, so that playing it can't fail.
 struct PreparedSound {

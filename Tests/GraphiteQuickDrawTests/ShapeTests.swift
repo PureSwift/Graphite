@@ -1,5 +1,5 @@
 import Testing
-import GraphiteBase
+import GraphiteCore
 import GraphiteQuickDraw
 
 /// Shapes drawn in 1-bit ports, against snapshots of Graphite's own output

@@ -3,7 +3,7 @@
 // has a close box, its reference constant, its item list's resource ID, its
 // title with an alignment byte after it, and where it is positioned.
 
-import GraphiteBase
+import GraphiteCore
 import GraphiteResources
 import GraphiteControls
 import struct Foundation.Data

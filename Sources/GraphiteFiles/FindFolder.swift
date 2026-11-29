@@ -10,39 +10,39 @@ import Musl
 #elseif canImport(Darwin)
 import Darwin
 #endif
-import GraphiteBase
+import GraphiteCore
 
 /// FindFolder's folder types.
 public enum FolderType {
-    public static var preferences: GraphiteBase.FourCharCode { "pref" }
-    public static var applicationSupport: GraphiteBase.FourCharCode { "asup" }
-    public static var caches: GraphiteBase.FourCharCode { "cach" }
-    public static var domainLibrary: GraphiteBase.FourCharCode { "dlib" }
-    public static var documents: GraphiteBase.FourCharCode { "docs" }
-    public static var desktop: GraphiteBase.FourCharCode { "desk" }
-    public static var trash: GraphiteBase.FourCharCode { "trsh" }
-    public static var applications: GraphiteBase.FourCharCode { "apps" }
-    public static var fonts: GraphiteBase.FourCharCode { "font" }
-    public static var fontCollections: GraphiteBase.FourCharCode { "fnts" }
-    public static var frameworks: GraphiteBase.FourCharCode { "fram" }
-    public static var logs: GraphiteBase.FourCharCode { "logs" }
-    public static var systemSounds: GraphiteBase.FourCharCode { "ssnd" }
-    public static var currentUser: GraphiteBase.FourCharCode { "cusr" }
-    public static var temporary: GraphiteBase.FourCharCode { "temp" }
-    public static var chewableItems: GraphiteBase.FourCharCode { "chew" }
-    public static var music: GraphiteBase.FourCharCode { "µdoc" }
-    public static var pictures: GraphiteBase.FourCharCode { "pdoc" }
-    public static var movies: GraphiteBase.FourCharCode { "mdoc" }
-    public static var downloads: GraphiteBase.FourCharCode { "down" }
+    public static var preferences: GraphiteCore.FourCharCode { "pref" }
+    public static var applicationSupport: GraphiteCore.FourCharCode { "asup" }
+    public static var caches: GraphiteCore.FourCharCode { "cach" }
+    public static var domainLibrary: GraphiteCore.FourCharCode { "dlib" }
+    public static var documents: GraphiteCore.FourCharCode { "docs" }
+    public static var desktop: GraphiteCore.FourCharCode { "desk" }
+    public static var trash: GraphiteCore.FourCharCode { "trsh" }
+    public static var applications: GraphiteCore.FourCharCode { "apps" }
+    public static var fonts: GraphiteCore.FourCharCode { "font" }
+    public static var fontCollections: GraphiteCore.FourCharCode { "fnts" }
+    public static var frameworks: GraphiteCore.FourCharCode { "fram" }
+    public static var logs: GraphiteCore.FourCharCode { "logs" }
+    public static var systemSounds: GraphiteCore.FourCharCode { "ssnd" }
+    public static var currentUser: GraphiteCore.FourCharCode { "cusr" }
+    public static var temporary: GraphiteCore.FourCharCode { "temp" }
+    public static var chewableItems: GraphiteCore.FourCharCode { "chew" }
+    public static var music: GraphiteCore.FourCharCode { "µdoc" }
+    public static var pictures: GraphiteCore.FourCharCode { "pdoc" }
+    public static var movies: GraphiteCore.FourCharCode { "mdoc" }
+    public static var downloads: GraphiteCore.FourCharCode { "down" }
 }
 
 /// Where each special folder is.
 public struct FolderLocations: Sendable {
 
     /// A folder type's path, or nil for one there is none of.
-    public var path: @Sendable (GraphiteBase.FourCharCode) -> String?
+    public var path: @Sendable (GraphiteCore.FourCharCode) -> String?
 
-    public init(path: @escaping @Sendable (GraphiteBase.FourCharCode) -> String?) {
+    public init(path: @escaping @Sendable (GraphiteCore.FourCharCode) -> String?) {
         self.path = path
     }
 
@@ -127,7 +127,7 @@ public extension FileSystem {
 
     /// FindFolder: a special folder's path, made first if it isn't there
     /// and `create` asks for it.
-    func findFolder(_ type: GraphiteBase.FourCharCode, create: Bool) throws(MacError) -> String {
+    func findFolder(_ type: GraphiteCore.FourCharCode, create: Bool) throws(MacError) -> String {
         guard let path = state.withLock({ $0.folders }).path(type) else { throw .fileNotFound }
         if ItemStatus(path: path)?.isDirectory != true {
             guard create else { throw .fileNotFound }

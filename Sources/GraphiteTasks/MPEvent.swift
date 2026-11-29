@@ -1,7 +1,7 @@
 // Multiprocessing Services' event groups: 32 flags that senders set and a
 // waiter takes, all at once, clearing them.
 
-import GraphiteBase
+import GraphiteCore
 
 /// An MPEventID.
 public final class MPEvent: @unchecked Sendable {

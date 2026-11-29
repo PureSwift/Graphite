@@ -1,5 +1,5 @@
 import Testing
-import GraphiteBase
+import GraphiteCore
 import GraphiteQuickDraw
 
 /// Builds a version 2 picture's bytes: header, opcodes, end.

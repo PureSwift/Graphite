@@ -2,7 +2,7 @@
 // the way it wants to be given them. A palette is a handle in Carbon, so
 // it is a class here; two references to it see the same changes.
 
-import GraphiteBase
+import GraphiteCore
 
 /// The usage an entry asks for (pmCourteous, pmDithered, pmTolerant,
 /// pmAnimated, pmExplicit and the rest). Courteous, the default, is the

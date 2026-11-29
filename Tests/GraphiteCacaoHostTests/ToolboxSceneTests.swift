@@ -2,7 +2,7 @@ import Testing
 import Foundation
 import CacaoHost
 import CacaoRender
-import GraphiteBase
+import GraphiteCore
 import GraphiteDialogs
 import GraphiteControls
 import GraphiteCacaoRenderer

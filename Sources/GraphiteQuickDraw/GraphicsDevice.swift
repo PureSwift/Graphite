@@ -3,7 +3,7 @@
 // offscreen port with its pixels and device (NewGWorld, NewGWorldFromPtr),
 // which programs draw into and copy from.
 
-import GraphiteBase
+import GraphiteCore
 
 /// A screen's display mode, as the host reports it.
 public struct DisplayMode: Hashable, Sendable {

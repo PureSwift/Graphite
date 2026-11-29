@@ -3,7 +3,7 @@
 // SetOrigin moves; global coordinates are the device's, where a window's
 // port sits.
 
-import GraphiteBase
+import GraphiteCore
 
 /// The pen: where it is, its size, mode and pattern, and whether it draws.
 public struct PenState: Hashable, Sendable {

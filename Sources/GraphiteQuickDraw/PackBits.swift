@@ -5,7 +5,7 @@
 // time.
 
 import protocol Foundation.ContiguousBytes
-import GraphiteBase
+import GraphiteCore
 
 public enum PackBits {
 

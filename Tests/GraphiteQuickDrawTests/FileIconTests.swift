@@ -1,7 +1,7 @@
 import struct Foundation.Data
 import class Foundation.PropertyListSerialization
 import Testing
-import GraphiteBase
+import GraphiteCore
 import GraphiteFiles
 import GraphiteResources
 import GraphiteQuickDraw

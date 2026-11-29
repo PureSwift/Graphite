@@ -13,7 +13,7 @@ import Musl
 #elseif canImport(Darwin)
 import Darwin
 #endif
-import GraphiteBase
+import GraphiteCore
 import Synchronization
 
 /// MPTaskID: a task's, or any thread's, identity.

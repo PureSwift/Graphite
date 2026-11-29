@@ -25,7 +25,7 @@ memory, handles, `OSErr` returns and Darwin's structure layouts are the job of
 the layer that exports Carbon.
 Any UI it shows will be drawn with [Cacao](https://github.com/PureSwift/Cacao).
 
-> **Status:** early development. `GraphiteBase`, `GraphiteTasks`,
+> **Status:** early development. `GraphiteCore`, `GraphiteTasks`,
 > `GraphiteFiles`, `GraphiteResources`, `GraphiteAppleEvents`,
 > `GraphiteQuickDraw`, `GraphiteText`, `GraphiteSound`, `GraphiteWindows`,
 > `GraphiteMenus` and `GraphiteControls` are in place, apart from the MACE
@@ -35,7 +35,7 @@ Any UI it shows will be drawn with [Cacao](https://github.com/PureSwift/Cacao).
 
 | Module | |
 |---|---|
-| `GraphiteBase` | Points and rectangles, four-character codes, result codes, Pascal strings and MacRoman, Mac dates and clocks, `Fixed`, `Fract`, 80-bit extended and SANE decimal numbers, QuickDraw's `Random`, big-endian reading and writing, the Script Manager's answers and Gestalt's table. |
+| `GraphiteCore` | Points and rectangles, four-character codes, result codes, Pascal strings and MacRoman, Mac dates and clocks, `Fixed`, `Fract`, 80-bit extended and SANE decimal numbers, QuickDraw's `Random`, big-endian reading and writing, the Script Manager's answers and Gestalt's table. |
 | `GraphiteTasks` | The Time Manager, Multiprocessing Services (tasks, queues, events, semaphores, critical regions, aligned memory), `AbsoluteTime` and durations, and atomic operations on a program's memory. |
 | `GraphiteFiles` | The File Manager over a POSIX file system: FSSpecs and colon paths, folder IDs, names in any case, forks by reference number, resource forks and Finder info in AppleDouble files (`._name`) or `name.rsrc`, catalog information, aliases that follow moved items, and FindFolder's folders. |
 | `GraphiteResources` | The Resource Manager: resource maps read with every offset checked and written back, resource files changed in memory and updated, the chain of open files with `Get` and `Get1` searches, and `STR#`, `STR ` and `vers` resources. |
