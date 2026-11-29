@@ -163,4 +163,76 @@ import GraphiteBase
         #expect(throws: MacError(-2801)) { try registry.completePreparation(ticket, fragment: fragment) }
         try registry.cancelPreparation(ticket)
     }
+
+    @Test func dependenciesOutliveTheirExternalReferences() throws {
+        var registry = Registry()
+        let library = Registry.PreparedFragment(libraryName: "Library", architecture: "pwpc",
+                                                 terminator: 11, exports: [])
+        guard case .ready(let libraryID) = try registry.register(library) else {
+            Issue.record("Expected ready library")
+            return
+        }
+        let plugin = Registry.PreparedFragment(libraryName: "Plugin", architecture: "pwpc",
+                                               terminator: 22, exports: [], dependencies: [libraryID])
+        guard case .ready(let pluginID) = try registry.register(plugin) else {
+            Issue.record("Expected ready plugin")
+            return
+        }
+        #expect(try registry.close(libraryID) == nil)
+        #expect(try registry.countSymbols(libraryID) == 0)
+        #expect(throws: MacError(-2801)) { try registry.close(libraryID) }
+        guard case .terminate(let first, let target) = try registry.close(pluginID) else {
+            Issue.record("Expected plugin termination")
+            return
+        }
+        #expect(first == pluginID && target == 22)
+        #expect(try registry.countSymbols(libraryID) == 0)
+        try registry.completeTermination(pluginID)
+        #expect(throws: MacError(-2812)) { try registry.completeTermination(libraryID) }
+        guard case .terminate(let second, let secondTarget) = registry.nextTermination() else {
+            Issue.record("Expected dependency termination")
+            return
+        }
+        #expect(second == libraryID && secondTarget == 11)
+        try registry.completeTermination(libraryID)
+        #expect(throws: MacError(-2801)) { try registry.countSymbols(libraryID) }
+    }
+
+    @Test func failedInitializationReleasesDependencies() throws {
+        var registry = Registry()
+        let library = Registry.PreparedFragment(libraryName: "Library", architecture: "pwpc",
+                                                 terminator: 11, exports: [])
+        guard case .ready(let libraryID) = try registry.register(library) else {
+            Issue.record("Expected ready library")
+            return
+        }
+        let plugin = Registry.PreparedFragment(libraryName: "Plugin", architecture: "pwpc",
+                                               initializer: 22, exports: [], dependencies: [libraryID])
+        guard case .execute(.initialize(let pluginID, _)) = try registry.register(plugin) else {
+            Issue.record("Expected initialization")
+            return
+        }
+        #expect(try registry.close(libraryID) == nil)
+        #expect(throws: MacError(-2821)) { try registry.completeInitialization(pluginID, result: -1) }
+        guard case .terminate(let terminated, _) = registry.nextTermination() else {
+            Issue.record("Expected dependency termination after failed initialization")
+            return
+        }
+        #expect(terminated == libraryID)
+        try registry.completeTermination(libraryID)
+    }
+
+    @Test func rejectsInvalidDependenciesWithoutChangingReferences() throws {
+        var registry = Registry()
+        let library = Registry.PreparedFragment(libraryName: "Library", architecture: "pwpc", exports: [])
+        guard case .ready(let id) = try registry.register(library) else { return }
+        let duplicate = Registry.PreparedFragment(libraryName: "Plugin", architecture: "pwpc", exports: [],
+                                                   dependencies: [id, id])
+        #expect(throws: MacError(-50)) { try registry.register(duplicate) }
+        let stale = Registry.PreparedFragment(libraryName: "Plugin", architecture: "pwpc", exports: [],
+                                               dependencies: [id, .init(rawValue: 999)])
+        #expect(throws: MacError(-2801)) { try registry.register(stale) }
+        #expect(try registry.close(id) == nil)
+        #expect(throws: MacError(-2801)) { try registry.countSymbols(id) }
+    }
 }
