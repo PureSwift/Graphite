@@ -1,7 +1,7 @@
 import Testing
 import GraphiteCore
 import GraphiteFiles
-import GraphiteAppleEvents
+import GraphiteAutomation
 
 @Suite struct DescriptorTests {
 

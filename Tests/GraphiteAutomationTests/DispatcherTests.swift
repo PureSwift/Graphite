@@ -1,7 +1,7 @@
 import Synchronization
 import Testing
 import GraphiteCore
-import GraphiteAppleEvents
+import GraphiteAutomation
 
 @Suite struct DispatcherTests {
 

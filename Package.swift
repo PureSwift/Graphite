@@ -14,7 +14,7 @@ import PackageDescription
 ///   files, catalog information, aliases and special folders.
 /// - `GraphiteResources`: resource maps, resource files written back, the
 ///   chain of open files, and the typed resources read so far.
-/// - `GraphiteAppleEvents`: descriptors, lists, records and Apple events,
+/// - `GraphiteAutomation`: descriptors, lists, records and Apple events,
 ///   coercions, and the application's handlers.
 /// - `Graphite2D`: QuickDraw's pixels, colors, regions, patterns and
 ///   transfer modes, ports, devices and offscreen worlds.
@@ -65,8 +65,8 @@ let package = Package(
             targets: ["GraphiteResources"]
         ),
         .library(
-            name: "GraphiteAppleEvents",
-            targets: ["GraphiteAppleEvents"]
+            name: "GraphiteAutomation",
+            targets: ["GraphiteAutomation"]
         ),
         .library(
             name: "Graphite2D",
@@ -137,7 +137,7 @@ let package = Package(
             dependencies: ["GraphiteCore", "GraphiteFiles"]
         ),
         .target(
-            name: "GraphiteAppleEvents",
+            name: "GraphiteAutomation",
             dependencies: ["GraphiteCore", "GraphiteFiles"]
         ),
         .target(
@@ -176,7 +176,7 @@ let package = Package(
         .target(name: "GraphiteEvents", dependencies: ["GraphiteCore"]),
         .target(
             name: "Graphite",
-            dependencies: ["GraphiteCore", "GraphiteTasks", "GraphiteFiles", "GraphiteResources", "GraphiteAppleEvents", "Graphite2D", "GraphiteText", "GraphiteSound", "GraphiteWindows", "GraphiteMenus", "GraphiteControls", "GraphiteDialogs", "GraphiteEvents"]
+            dependencies: ["GraphiteCore", "GraphiteTasks", "GraphiteFiles", "GraphiteResources", "GraphiteAutomation", "Graphite2D", "GraphiteText", "GraphiteSound", "GraphiteWindows", "GraphiteMenus", "GraphiteControls", "GraphiteDialogs", "GraphiteEvents"]
         ),
         .testTarget(
             name: "GraphiteCoreTests",
@@ -195,8 +195,8 @@ let package = Package(
             dependencies: ["GraphiteResources"]
         ),
         .testTarget(
-            name: "GraphiteAppleEventsTests",
-            dependencies: ["GraphiteAppleEvents"]
+            name: "GraphiteAutomationTests",
+            dependencies: ["GraphiteAutomation"]
         ),
         .testTarget(
             name: "Graphite2DTests",
