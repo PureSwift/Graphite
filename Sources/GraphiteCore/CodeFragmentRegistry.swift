@@ -46,6 +46,13 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
         }
     }
 
+    /// A strong import the host could not resolve. CFM fails a load with a
+    /// missing library differently from a missing symbol in a present library.
+    public enum UnresolvedImport: Sendable {
+        case library
+        case symbol
+    }
+
     public struct PreparedFragment: Sendable {
         public let libraryName: PascalString
         public let architecture: FourCharCode
@@ -53,13 +60,15 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
         public let initializer: Address?
         public let terminator: Address?
         public let exports: [FragmentSymbol<Address>]
-        public let hasUnresolvedStrongImports: Bool
+        /// The first strong import that could not be resolved, if any. Weak
+        /// imports that are missing do not belong here.
+        public let unresolvedStrongImport: UnresolvedImport?
         /// Already initialized connections required by this fragment.
         public let dependencies: [ConnectionID]
 
         public init(libraryName: PascalString, architecture: FourCharCode, main: Address? = nil,
                     initializer: Address? = nil, terminator: Address? = nil,
-                    exports: [FragmentSymbol<Address>], hasUnresolvedStrongImports: Bool = false,
+                    exports: [FragmentSymbol<Address>], unresolvedStrongImport: UnresolvedImport? = nil,
                     dependencies: [ConnectionID] = []) {
             self.libraryName = libraryName
             self.architecture = architecture
@@ -67,7 +76,7 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
             self.initializer = initializer
             self.terminator = terminator
             self.exports = exports
-            self.hasUnresolvedStrongImports = hasUnresolvedStrongImports
+            self.unresolvedStrongImport = unresolvedStrongImport
             self.dependencies = dependencies
         }
     }
@@ -141,7 +150,14 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
     public mutating func register(_ fragment: PreparedFragment,
                                   visibility: Visibility = .shared) throws(MacError) -> Registration {
         guard !fragment.libraryName.isEmpty, fragment.libraryName.count <= 63 else { throw .parameter }
-        guard !fragment.hasUnresolvedStrongImports else { throw MacError(-2807) }
+        if let unresolved = fragment.unresolvedStrongImport {
+            // Mac OS X 10.5 CarbonCore: -2804 for a missing library, -2807 for a
+            // missing symbol in a present library.
+            switch unresolved {
+            case .library: throw MacError(-2804)
+            case .symbol: throw MacError(-2807)
+            }
+        }
         guard Set(fragment.dependencies).count == fragment.dependencies.count else { throw .parameter }
         for dependency in fragment.dependencies {
             let connection = try readyConnection(dependency)
