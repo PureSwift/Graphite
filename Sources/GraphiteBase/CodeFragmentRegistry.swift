@@ -1,0 +1,171 @@
+/// Symbol metadata supplied by a fragment loader. Addresses are opaque to CFM.
+public struct FragmentSymbol<Address: Hashable & Sendable>: Hashable, Sendable {
+    public enum Kind: UInt8, Sendable {
+        case code = 0, data = 1, transitionVector = 2, toc = 3, glue = 4
+    }
+
+    public let name: PascalString
+    public let address: Address
+    public let kind: Kind
+
+    public init(name: PascalString, address: Address, kind: Kind) {
+        self.name = name
+        self.address = address
+        self.kind = kind
+    }
+}
+
+/// CFM bookkeeping for fragments whose sections have been prepared by a host.
+/// PEF loading, relocation, and execution remain the host's responsibility.
+public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
+    public struct ConnectionID: Hashable, Sendable {
+        public let rawValue: UInt64
+        public init(rawValue: UInt64) { self.rawValue = rawValue }
+    }
+
+    public struct PreparedFragment: Sendable {
+        public let libraryName: PascalString
+        public let architecture: FourCharCode
+        public let main: Address?
+        public let initializer: Address?
+        public let terminator: Address?
+        public let exports: [FragmentSymbol<Address>]
+        public let hasUnresolvedStrongImports: Bool
+
+        public init(libraryName: PascalString, architecture: FourCharCode, main: Address? = nil,
+                    initializer: Address? = nil, terminator: Address? = nil,
+                    exports: [FragmentSymbol<Address>], hasUnresolvedStrongImports: Bool = false) {
+            self.libraryName = libraryName
+            self.architecture = architecture
+            self.main = main
+            self.initializer = initializer
+            self.terminator = terminator
+            self.exports = exports
+            self.hasUnresolvedStrongImports = hasUnresolvedStrongImports
+        }
+    }
+
+    public enum ExecutionRequest: Sendable {
+        case initialize(ConnectionID, Address)
+        case terminate(ConnectionID, Address)
+    }
+
+    public enum Registration: Sendable {
+        case ready(ConnectionID)
+        case execute(ExecutionRequest)
+    }
+
+    private enum State: Sendable { case initializing, ready, terminating }
+    private struct Connection: Sendable {
+        let fragment: PreparedFragment
+        var state: State
+        var references: Int
+    }
+
+    private var connections: [ConnectionID: Connection] = [:]
+    private var nextID: UInt64 = 1
+    public init() {}
+
+    /// Registers a prepared shared-library connection. Initialization is not
+    /// committed until `completeInitialization` reports successful execution.
+    public mutating func register(_ fragment: PreparedFragment) throws(MacError) -> Registration {
+        guard !fragment.libraryName.isEmpty, fragment.libraryName.count <= 63 else { throw .parameter }
+        guard !fragment.hasUnresolvedStrongImports else { throw MacError(-2807) }
+        guard !connections.values.contains(where: { $0.fragment.libraryName.bytes == fragment.libraryName.bytes &&
+            $0.fragment.architecture == fragment.architecture }) else { throw MacError(-2805) }
+        guard nextID != 0 else { throw MacError(-2811) }
+        let id = ConnectionID(rawValue: nextID)
+        nextID &+= 1
+        let state: State = fragment.initializer == nil ? .ready : .initializing
+        connections[id] = Connection(fragment: fragment, state: state, references: 1)
+        if let initializer = fragment.initializer { return .execute(.initialize(id, initializer)) }
+        return .ready(id)
+    }
+
+    public mutating func completeInitialization(_ id: ConnectionID, result: Int16) throws(MacError) {
+        guard var connection = connections[id] else { throw MacError(-2801) }
+        guard case .initializing = connection.state else { throw MacError(-2812) }
+        guard result == 0 else {
+            connections.removeValue(forKey: id)
+            throw MacError(-2821)
+        }
+        connection.state = .ready
+        connections[id] = connection
+    }
+
+    /// Finds a registered, initialized library. `retain` models an owning
+    /// reference; a non-owning find does not extend its lifetime.
+    public mutating func sharedLibrary(name: PascalString, architecture: FourCharCode,
+                                       retain: Bool) throws(MacError) -> (ConnectionID, Address?) {
+        guard let entry = connections.first(where: {
+            $0.value.fragment.libraryName.bytes == name.bytes && $0.value.fragment.architecture == architecture
+        }), case .ready = entry.value.state else { throw MacError(-2804) }
+        if retain {
+            guard entry.value.references < Int.max else { throw MacError(-2809) }
+            connections[entry.key]?.references += 1
+        }
+        return (entry.key, entry.value.fragment.main)
+    }
+
+    /// GetSharedLibrary's Mac OS X PowerPC surface for registered libraries.
+    /// Private copies require the host to prepare distinct sections and are
+    /// explicitly unsupported until that preparation protocol is available.
+    public mutating func getSharedLibrary(name: PascalString, architecture: FourCharCode,
+                                         loadFlags: UInt32) throws(MacError) -> (ConnectionID, Address?) {
+        guard architecture == "pwpc" else { throw .parameter }
+        switch loadFlags {
+        case 1:
+            return try sharedLibrary(name: name, architecture: architecture, retain: true)
+        case 5:
+            throw .unimplemented
+        default:
+            throw .parameter
+        }
+    }
+
+    public func countSymbols(_ id: ConnectionID) throws(MacError) -> Int {
+        try readyConnection(id).fragment.exports.count
+    }
+
+    /// Mac OS X 10.5 CarbonCore uses zero-based indices for GetIndSymbol.
+    public func symbol(_ id: ConnectionID, index: Int) throws(MacError) -> FragmentSymbol<Address> {
+        let exports = try readyConnection(id).fragment.exports
+        guard exports.indices.contains(index) else { throw MacError(-2802) }
+        return exports[index]
+    }
+
+    public func findSymbol(_ id: ConnectionID, name: PascalString) throws(MacError) -> FragmentSymbol<Address> {
+        guard let symbol = try readyConnection(id).fragment.exports.first(where: { $0.name.bytes == name.bytes })
+        else { throw MacError(-2802) }
+        return symbol
+    }
+
+    /// Releases an owning reference. A final close returns a guest termination
+    /// request when needed; the connection is invalidated after completion.
+    public mutating func close(_ id: ConnectionID) throws(MacError) -> ExecutionRequest? {
+        var connection = try readyConnection(id)
+        connection.references -= 1
+        if connection.references > 0 {
+            connections[id] = connection
+            return nil
+        }
+        if let terminator = connection.fragment.terminator {
+            connection.state = .terminating
+            connections[id] = connection
+            return .terminate(id, terminator)
+        }
+        connections.removeValue(forKey: id)
+        return nil
+    }
+
+    public mutating func completeTermination(_ id: ConnectionID) throws(MacError) {
+        guard let connection = connections[id] else { throw MacError(-2801) }
+        guard case .terminating = connection.state else { throw MacError(-2812) }
+        connections.removeValue(forKey: id)
+    }
+
+    private func readyConnection(_ id: ConnectionID) throws(MacError) -> Connection {
+        guard let connection = connections[id], case .ready = connection.state else { throw MacError(-2801) }
+        return connection
+    }
+}
