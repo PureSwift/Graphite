@@ -50,12 +50,16 @@ import GraphiteBase
         var registry = Registry()
         let fragment = Registry.PreparedFragment(libraryName: "Example", architecture: "pwpc",
                                                   initializer: 7, exports: [])
+        try registry.registerAvailable(.init(identity: .init(rawValue: 1), name: "Example", architecture: "pwpc"))
         guard case .execute(.initialize(let failed, let address)) = try registry.register(fragment) else {
             Issue.record("Expected initialization request")
             return
         }
         #expect(address == 7)
         #expect(throws: MacError(-2801)) { try registry.countSymbols(failed) }
+        #expect(throws: MacError(-2812)) {
+            try registry.getSharedLibrary(name: "Example", architecture: "pwpc", loadFlags: 1)
+        }
         #expect(throws: MacError(-2821)) { try registry.completeInitialization(failed, result: -1) }
         #expect(throws: MacError(-2801)) { try registry.countSymbols(failed) }
         guard case .execute(.initialize(let id, _)) = try registry.register(fragment) else {
@@ -95,5 +99,45 @@ import GraphiteBase
         }
         #expect(try registry.countSymbols(privateID) == 0)
         try registry.close(privateID)
+    }
+
+    @Test func availableLibraryNeedsHostPreparation() throws {
+        var registry = Registry()
+        let candidate = Registry.AvailableLibrary(identity: .init(rawValue: 17),
+                                                  name: "Example", architecture: "pwpc")
+        try registry.registerAvailable(candidate)
+        #expect(throws: MacError(-2805)) { try registry.registerAvailable(candidate) }
+        guard case .prepareLibrary(let requested, .shared) = try registry.getSharedLibrary(
+            name: "Example", architecture: "pwpc", loadFlags: 1) else {
+            Issue.record("Expected shared preparation request")
+            return
+        }
+        #expect(requested == candidate)
+        guard case .prepareLibrary(_, .privateCopy) = try registry.getSharedLibrary(
+            name: "Example", architecture: "pwpc", loadFlags: 5) else {
+            Issue.record("Expected private preparation request")
+            return
+        }
+        #expect(throws: MacError(-2804)) {
+            try registry.sharedLibrary(name: "Example", architecture: "pwpc", retain: false)
+        }
+        let prepared = Registry.PreparedFragment(libraryName: "Example", architecture: "pwpc", exports: [])
+        guard case .ready(let id) = try registry.register(prepared) else {
+            Issue.record("Expected ready connection")
+            return
+        }
+        guard case .connected(let found, _) = try registry.getSharedLibrary(
+            name: "Example", architecture: "pwpc", loadFlags: 1) else {
+            Issue.record("Expected connected library")
+            return
+        }
+        #expect(found == id)
+        try registry.unregisterAvailable(candidate.identity)
+        #expect(throws: MacError(-2804)) { try registry.unregisterAvailable(candidate.identity) }
+        try registry.close(id)
+        try registry.close(id)
+        #expect(throws: MacError(-2804)) {
+            try registry.getSharedLibrary(name: "Example", architecture: "pwpc", loadFlags: 1)
+        }
     }
 }
