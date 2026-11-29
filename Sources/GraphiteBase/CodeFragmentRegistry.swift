@@ -116,6 +116,7 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
     private var preparations: [PreparationID: PendingPreparation] = [:]
     private var nextPreparationID: UInt64 = 1
     private var terminationRequests: [ExecutionRequest] = []
+    private var releasedConnections: [ConnectionID] = []
     public init() {}
 
     /// Registers a host-provided loadable candidate without claiming that it
@@ -171,6 +172,7 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
         guard case .initializing = connection.state else { throw MacError(-2812) }
         guard result == 0 else {
             connections.removeValue(forKey: id)
+            releasedConnections.append(id)
             releaseDependencies(connection.fragment.dependencies)
             throw MacError(-2821)
         }
@@ -282,6 +284,7 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
         guard let connection = connections[id] else { throw MacError(-2801) }
         guard case .terminating = connection.state else { throw MacError(-2812) }
         connections.removeValue(forKey: id)
+        releasedConnections.append(id)
         releaseDependencies(connection.fragment.dependencies)
     }
 
@@ -294,6 +297,14 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
             connections[id]?.state = .terminating
         }
         return request
+    }
+
+    /// Returns a connection whose guest resources the host can release.
+    /// A connection with a terminator is reported only after that request is
+    /// completed. A failed initializer is reported without a terminator call.
+    public mutating func nextReleasedConnection() -> ConnectionID? {
+        guard !releasedConnections.isEmpty else { return nil }
+        return releasedConnections.removeFirst()
     }
 
     private mutating func releaseDependencies(_ dependencies: [ConnectionID]) {
@@ -310,6 +321,7 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
                 terminationRequests.append(.terminate(id, terminator))
             } else {
                 connections.removeValue(forKey: id)
+                releasedConnections.append(id)
                 work.append(contentsOf: connection.fragment.dependencies)
             }
         }
