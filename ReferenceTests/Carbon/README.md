@@ -17,3 +17,13 @@ default. Set `GRAPHITE_EQUALSTRING_CAPTURE` to compare another capture.
 `EqualStringLengths.py` captures the multi-byte and length cases checked by
 `TextUtilitiesTests/carbonLengthReference()`; its output is ordered by the
 cases in that script and the same four sensitivity modes.
+
+`CodeFragmentsCapture.py` probes the Code Fragment Manager using `CarbonLib`.
+On the same Mac OS X 10.5.8 iBook, opening a missing library returned -2804;
+opening `CarbonLib` and counting its symbols succeeded. Indexed lookup at zero
+and one succeeded; lookup at the count and at count plus one returned -2802.
+`FindSymbol` found `EqualString`, but rejected `equalstring` and a missing name
+with -2802. `CloseConnection` returned zero and left its input value nonzero.
+These observations apply to this Carbon baseline; they differ from the older
+Classic documentation's one-based indexing and must not be generalized without
+checking other implementations.
