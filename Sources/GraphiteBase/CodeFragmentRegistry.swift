@@ -29,6 +29,11 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
         public init(rawValue: UInt64) { self.rawValue = rawValue }
     }
 
+    public struct PreparationID: Hashable, Sendable {
+        public let rawValue: UInt64
+        public init(rawValue: UInt64) { self.rawValue = rawValue }
+    }
+
     public struct AvailableLibrary: Hashable, Sendable {
         public let identity: LibraryIdentity
         public let name: PascalString
@@ -81,9 +86,9 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
     public enum LibraryRequest: Sendable {
         case connected(ConnectionID, Address?)
         /// The host must prepare a new instance and register it as private.
-        case preparePrivateCopy(ConnectionID)
+        case preparePrivateCopy(PreparationID, ConnectionID)
         /// The host must load and prepare the candidate before it can succeed.
-        case prepareLibrary(AvailableLibrary, Visibility)
+        case prepareLibrary(PreparationID, AvailableLibrary, Visibility)
     }
 
     private enum State: Sendable { case initializing, ready, terminating }
@@ -93,10 +98,18 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
         var state: State
         var references: Int
     }
+    private struct PendingPreparation: Sendable {
+        let name: PascalString
+        let architecture: FourCharCode
+        let visibility: Visibility
+        let source: ConnectionID?
+    }
 
     private var connections: [ConnectionID: Connection] = [:]
     private var availableLibraries: [AvailableLibrary] = []
     private var nextID: UInt64 = 1
+    private var preparations: [PreparationID: PendingPreparation] = [:]
+    private var nextPreparationID: UInt64 = 1
     public init() {}
 
     /// Registers a host-provided loadable candidate without claiming that it
@@ -182,22 +195,43 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
             guard let candidate = availableLibraries.first(where: {
                 $0.name.bytes == name.bytes && $0.architecture == architecture
             }) else { throw MacError(-2804) }
-            return .prepareLibrary(candidate, .shared)
+            let ticket = try beginPreparation(name: name, architecture: architecture, visibility: .shared)
+            return .prepareLibrary(ticket, candidate, .shared)
         case 5:
             do {
                 let (id, _) = try sharedLibrary(name: name, architecture: architecture, retain: false)
-                return .preparePrivateCopy(id)
+                let ticket = try beginPreparation(name: name, architecture: architecture,
+                                                  visibility: .privateCopy, source: id)
+                return .preparePrivateCopy(ticket, id)
             } catch {
                 guard error.code == -2804 else { throw error }
             }
-            try checkNoPendingSharedConnection(name: name, architecture: architecture)
             guard let candidate = availableLibraries.first(where: {
                 $0.name.bytes == name.bytes && $0.architecture == architecture
             }) else { throw MacError(-2804) }
-            return .prepareLibrary(candidate, .privateCopy)
+            let ticket = try beginPreparation(name: name, architecture: architecture, visibility: .privateCopy)
+            return .prepareLibrary(ticket, candidate, .privateCopy)
         default:
             throw .parameter
         }
+    }
+
+    /// Completes a host preparation exactly once. Failed validation leaves the
+    /// request pending so the host can correct it or explicitly cancel it.
+    public mutating func completePreparation(_ id: PreparationID,
+                                             fragment: PreparedFragment) throws(MacError) -> Registration {
+        guard let pending = preparations[id] else { throw .parameter }
+        guard fragment.libraryName.bytes == pending.name.bytes,
+              fragment.architecture == pending.architecture else { throw .parameter }
+        if let source = pending.source { _ = try readyConnection(source) }
+        let registration = try register(fragment, visibility: pending.visibility)
+        preparations.removeValue(forKey: id)
+        return registration
+    }
+
+    /// Abandons a preparation after a loader error or cancellation.
+    public mutating func cancelPreparation(_ id: PreparationID) throws(MacError) {
+        guard preparations.removeValue(forKey: id) != nil else { throw .parameter }
     }
 
     public func countSymbols(_ id: ConnectionID) throws(MacError) -> Int {
@@ -251,5 +285,19 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
             if case .privateCopy = $0.visibility { return false }
             return $0.fragment.libraryName.bytes == name.bytes && $0.fragment.architecture == architecture
         }) { throw MacError(-2812) }
+        if preparations.values.contains(where: {
+            if case .privateCopy = $0.visibility { return false }
+            return $0.name.bytes == name.bytes && $0.architecture == architecture
+        }) { throw MacError(-2812) }
+    }
+
+    private mutating func beginPreparation(name: PascalString, architecture: FourCharCode,
+                                           visibility: Visibility, source: ConnectionID? = nil) throws(MacError) -> PreparationID {
+        guard nextPreparationID != 0 else { throw MacError(-2809) }
+        let id = PreparationID(rawValue: nextPreparationID)
+        nextPreparationID &+= 1
+        preparations[id] = PendingPreparation(name: name, architecture: architecture,
+                                              visibility: visibility, source: source)
+        return id
     }
 }
