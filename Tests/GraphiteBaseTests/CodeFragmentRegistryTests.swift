@@ -27,12 +27,13 @@ import GraphiteBase
         #expect(throws: MacError(-50)) {
             try registry.getSharedLibrary(name: "Example", architecture: "m68k", loadFlags: 1)
         }
-        guard case .preparePrivateCopy(let source) = try registry.getSharedLibrary(
+        guard case .preparePrivateCopy(let ticket, let source) = try registry.getSharedLibrary(
             name: "Example", architecture: "pwpc", loadFlags: 5) else {
             Issue.record("Expected a private preparation request")
             return
         }
         #expect(source == id)
+        try registry.cancelPreparation(ticket)
         let (found, main) = try registry.sharedLibrary(name: "Example", architecture: "pwpc", retain: true)
         #expect(found == id && main == 42)
         #expect(try registry.close(id) == nil)
@@ -107,25 +108,33 @@ import GraphiteBase
                                                   name: "Example", architecture: "pwpc")
         try registry.registerAvailable(candidate)
         #expect(throws: MacError(-2805)) { try registry.registerAvailable(candidate) }
-        guard case .prepareLibrary(let requested, .shared) = try registry.getSharedLibrary(
+        guard case .prepareLibrary(let ticket, let requested, .shared) = try registry.getSharedLibrary(
             name: "Example", architecture: "pwpc", loadFlags: 1) else {
             Issue.record("Expected shared preparation request")
             return
         }
         #expect(requested == candidate)
-        guard case .prepareLibrary(_, .privateCopy) = try registry.getSharedLibrary(
+        #expect(throws: MacError(-2812)) {
+            try registry.getSharedLibrary(name: "Example", architecture: "pwpc", loadFlags: 1)
+        }
+        guard case .prepareLibrary(let privateTicket, _, .privateCopy) = try registry.getSharedLibrary(
             name: "Example", architecture: "pwpc", loadFlags: 5) else {
             Issue.record("Expected private preparation request")
             return
         }
+        try registry.cancelPreparation(privateTicket)
+        #expect(throws: MacError(-50)) { try registry.cancelPreparation(privateTicket) }
         #expect(throws: MacError(-2804)) {
             try registry.sharedLibrary(name: "Example", architecture: "pwpc", retain: false)
         }
         let prepared = Registry.PreparedFragment(libraryName: "Example", architecture: "pwpc", exports: [])
-        guard case .ready(let id) = try registry.register(prepared) else {
+        let wrong = Registry.PreparedFragment(libraryName: "Other", architecture: "pwpc", exports: [])
+        #expect(throws: MacError(-50)) { try registry.completePreparation(ticket, fragment: wrong) }
+        guard case .ready(let id) = try registry.completePreparation(ticket, fragment: prepared) else {
             Issue.record("Expected ready connection")
             return
         }
+        #expect(throws: MacError(-50)) { try registry.completePreparation(ticket, fragment: prepared) }
         guard case .connected(let found, _) = try registry.getSharedLibrary(
             name: "Example", architecture: "pwpc", loadFlags: 1) else {
             Issue.record("Expected connected library")
@@ -139,5 +148,19 @@ import GraphiteBase
         #expect(throws: MacError(-2804)) {
             try registry.getSharedLibrary(name: "Example", architecture: "pwpc", loadFlags: 1)
         }
+    }
+
+    @Test func privatePreparationRejectsStaleSource() throws {
+        var registry = Registry()
+        let fragment = Registry.PreparedFragment(libraryName: "Example", architecture: "pwpc", exports: [])
+        guard case .ready(let id) = try registry.register(fragment),
+              case .preparePrivateCopy(let ticket, _) = try registry.getSharedLibrary(
+                name: "Example", architecture: "pwpc", loadFlags: 5) else {
+            Issue.record("Expected private preparation request")
+            return
+        }
+        try registry.close(id)
+        #expect(throws: MacError(-2801)) { try registry.completePreparation(ticket, fragment: fragment) }
+        try registry.cancelPreparation(ticket)
     }
 }
