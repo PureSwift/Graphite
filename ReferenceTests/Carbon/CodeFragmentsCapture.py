@@ -58,5 +58,10 @@ for symbol in ('EqualString', 'equalstring', 'GraphiteMissingSymbol'):
     address, symbol_class = ptr(), ubyte()
     status = find(connection, pascal(symbol), ctypes.byref(address), ctypes.byref(symbol_class))
     print 'find_' + symbol, status
+second_status, second_connection = open_library('CarbonLib', 1)
+print 'second_reference', second_status
+print 'same_connection', int(connection.value == second_connection.value)
 print 'close', close(ctypes.byref(connection))
 print 'close_cleared', int(not connection.value)
+print 'second_still_valid', count_symbols(second_connection, ctypes.byref(count))
+print 'close_second', close(ctypes.byref(second_connection))
