@@ -76,11 +76,20 @@ import GraphiteCore
         #expect(throws: MacError(-2805)) { try registry.register(fragment) }
     }
 
-    @Test func unresolvedStrongImportsPreventRegistration() {
+    @Test func unresolvedStrongImportsPreventRegistration() throws {
         var registry = Registry()
-        let fragment = Registry.PreparedFragment(libraryName: "Broken", architecture: "pwpc",
-                                                  exports: [], hasUnresolvedStrongImports: true)
-        #expect(throws: MacError(-2807)) { try registry.register(fragment) }
+        let missingSymbol = Registry.PreparedFragment(libraryName: "Broken", architecture: "pwpc",
+                                                      exports: [], unresolvedStrongImport: .symbol)
+        #expect(throws: MacError(-2807)) { try registry.register(missingSymbol) }
+        let missingLibrary = Registry.PreparedFragment(libraryName: "Broken", architecture: "pwpc",
+                                                       exports: [], unresolvedStrongImport: .library)
+        #expect(throws: MacError(-2804)) { try registry.register(missingLibrary) }
+        // A rejected fragment leaves nothing registered under its name.
+        let resolved = Registry.PreparedFragment(libraryName: "Broken", architecture: "pwpc", exports: [])
+        guard case .ready = try registry.register(resolved) else {
+            Issue.record("Expected a ready connection")
+            return
+        }
     }
 
     @Test func privateCopiesHaveIndependentLifetimeAndAreNotDiscoverable() throws {
