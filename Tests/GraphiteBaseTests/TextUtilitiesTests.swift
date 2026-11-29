@@ -31,6 +31,24 @@ import Foundation
         #expect(!equal(Array(repeating: 65, count: 255), Array(repeating: 65, count: 254), false, true))
     }
 
+    @Test func carbonLengthReference() {
+        // Captured from CarbonCore on the PowerPC Mac OS X 10.5.8 iBook.
+        let cases: [([UInt8], [UInt8], String)] = [
+            ([], [], "1111"), ([], [0], "0000"),
+            ([65, 0, 66], [65, 0, 67], "0000"), ([65, 0, 66], [97, 0, 98], "1100"),
+            ([0, 65], [0, 97], "1100"), ([0, 65], [0], "0000"),
+            ([0xAE], [65, 69], "0000"), ([0xA7], [115, 115], "0000"),
+            (Array(repeating: 65, count: 255), Array(repeating: 97, count: 255), "1100"),
+            (Array(repeating: 65, count: 255), Array(repeating: 65, count: 254), "0000"),
+            (Array(repeating: 65, count: 254) + [0], Array(repeating: 65, count: 254) + [1], "0000"),
+            (Array(repeating: 0, count: 255), Array(repeating: 0, count: 255), "1111")
+        ]
+        for (first, second, expected) in cases {
+            let actual = (0..<4).map { equal(first, second, $0 & 2 != 0, $0 & 1 != 0) ? "1" : "0" }.joined()
+            #expect(actual == expected)
+        }
+    }
+
     @Test func allRomanBytePairs() {
         let caseGroups: [[UInt8]] = [
             [0x80, 0x8A], [0x81, 0x8C], [0x82, 0x8D], [0x83, 0x8E],
@@ -69,9 +87,12 @@ import Foundation
         }
     }
 
-    @Test func capturedClassicMacResults() throws {
-        guard let path = ProcessInfo.processInfo.environment["GRAPHITE_EQUALSTRING_CAPTURE"] else { return }
-        let bytes = [UInt8](try Data(contentsOf: URL(fileURLWithPath: path)))
+    @Test func capturedCarbonResults() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let fixture = root.appendingPathComponent("ReferenceTests/Carbon/EqualString-macos-10.5.8-ppc.bin")
+        let path = ProcessInfo.processInfo.environment["GRAPHITE_EQUALSTRING_CAPTURE"]
+        let bytes = [UInt8](try Data(contentsOf: path.map { URL(fileURLWithPath: $0) } ?? fixture))
         guard bytes.count == 4 + 4 * 256 * 32, Array(bytes.prefix(4)) == Array("GEQ1".utf8) else {
             Issue.record("Invalid or incomplete EqualString capture")
             return
