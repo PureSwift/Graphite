@@ -27,3 +27,6 @@ with -2802. `CloseConnection` returned zero and left its input value nonzero.
 These observations apply to this Carbon baseline; they differ from the older
 Classic documentation's one-based indexing and must not be generalized without
 checking other implementations.
+
+On that same host, `GetSharedLibrary` returned -2804 for `carbonlib` (different
+case), and -50 for flags 2 and 99. Flags 1 and 5 succeeded for `CarbonLib`.
