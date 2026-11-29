@@ -32,3 +32,27 @@ On that same host, `GetSharedLibrary` returned -2804 for `carbonlib` (different
 case), and -50 for flags 2 and 99. Flags 1 and 5 succeeded for `CarbonLib`.
 Two flag-1 loads returned the same connection value; closing one left the
 other usable, and the second close succeeded.
+
+`PEFFragmentsCapture.py` assembles small PEF containers (no compiler needed) and
+loads them with `GetMemFragment`, or `GetDiskFragment` when run with `disk`. Its
+output on the same Mac OS X 10.5.8 iBook is `PEFFragments-macos-10.5.8-ppc.txt`.
+The container must declare two instantiated sections (code and data); with only
+one, CFM ignores the transition vectors in the data section, so main, the
+initializer and imports silently do nothing. Observed results:
+
+- An initializer returning any nonzero value, including -1, fails the load with
+  -2821 (not the initializer's own value). An initializer that traps kills the
+  process, so initializers do run. Run `init_trap` by name to see this.
+- A strong import of a missing symbol from a present library fails with -2807
+  and the error message names the library and symbol. A strong import from a
+  missing library fails with -2804. Weak libraries and weak symbols that are
+  missing load successfully. A present symbol resolves.
+- A bad first tag fails with -2806. An `m68k` architecture tag in the container
+  was not rejected by `GetMemFragment`; a real `cfrg` was not involved.
+- `GetIndSymbol` returns exports in loader export-table order (hash order), and
+  exported symbols report class 2 for a Retro68-built library's functions.
+- Loading the same memory fragment twice, even under one name, produces two
+  distinct connections; memory fragments are not shared by name.
+- Real Retro68 output imports `InterfaceLib`, which does not exist on OS X, so
+  such libraries fail with -2804 here. The Retro68 `MakePEF` writes no
+  initializer or terminator, only exports and a main entry.
