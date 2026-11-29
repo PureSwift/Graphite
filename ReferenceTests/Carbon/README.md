@@ -56,3 +56,20 @@ initializer and imports silently do nothing. Observed results:
 - Real Retro68 output imports `InterfaceLib`, which does not exist on OS X, so
   such libraries fail with -2804 here. The Retro68 `MakePEF` writes no
   initializer or terminator, only exports and a main entry.
+
+`CodeFragmentsLifetimeCapture.py` (output in
+`CodeFragmentsLifetime-macos-10.5.8-ppc.txt`) probes load flags and private
+copies of `CarbonLib` on the same host:
+
+- `GetSharedLibrary` succeeds only for flags 1 and 5. Flags 0, 2, 3, 4 and 6
+  through 8 return -50.
+- A flag-5 load returns a connection distinct from the shared one and from
+  other private copies. Each closes independently, in any order.
+- A flag-1 load after a private copy returns the most recently loaded
+  connection for that name, including the private copy: loading 1, 5, 1 yields
+  connections c0, c1, c1, and 1, 5, 5, 1 yields c0, c1, c2, c2. Repeated flag-1
+  loads with no private copy in between return the same connection.
+- Passing a closed connection to `CountSymbols` kills the process, so stale
+  connection handling cannot be observed as a result code. A null connection
+  returns -50; a garbage value kills the process. Run `stale` or `garbage` by
+  name to see this.
