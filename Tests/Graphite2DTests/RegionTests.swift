@@ -1,6 +1,6 @@
 import Testing
 import GraphiteCore
-import GraphiteQuickDraw
+import Graphite2D
 
 @Suite struct RegionTests {
 

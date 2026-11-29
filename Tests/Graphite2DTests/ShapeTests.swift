@@ -1,6 +1,6 @@
 import Testing
 import GraphiteCore
-import GraphiteQuickDraw
+import Graphite2D
 
 /// Shapes drawn in 1-bit ports, against snapshots of Graphite's own output
 /// checked by eye. They stand in for references from a Mac until there are

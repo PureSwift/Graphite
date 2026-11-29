@@ -1,5 +1,5 @@
 import GraphiteCore
-import GraphiteQuickDraw
+import Graphite2D
 
 /// A port over new 1-bit pixels, white.
 func bitmapPort(width: Int16, height: Int16) -> Port {

@@ -4,7 +4,7 @@ import Foundation
 import CacaoHost
 import GraphiteCore
 import GraphiteDialogs
-import GraphiteQuickDraw
+import Graphite2D
 import GraphiteWindows
 import GraphiteCacaoHost
 

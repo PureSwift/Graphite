@@ -6,7 +6,7 @@
 @_exported import GraphiteFiles
 @_exported import GraphiteResources
 @_exported import GraphiteAppleEvents
-@_exported import GraphiteQuickDraw
+@_exported import Graphite2D
 @_exported import GraphiteText
 @_exported import GraphiteSound
 @_exported import GraphiteWindows

@@ -6,7 +6,7 @@
 // it likes; Graphite holds their state.
 
 import GraphiteCore
-import GraphiteQuickDraw
+import Graphite2D
 
 /// A window the manager keeps a weak hold of, as part of its list.
 private final class WindowBox {

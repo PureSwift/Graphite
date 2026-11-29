@@ -7,7 +7,7 @@ import GraphiteDialogs
 import GraphiteControls
 import GraphiteCacaoRenderer
 import GraphiteEvents
-import GraphiteQuickDraw
+import Graphite2D
 import GraphiteWindows
 @testable import GraphiteCacaoHost
 

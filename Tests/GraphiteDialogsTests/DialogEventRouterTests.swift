@@ -2,7 +2,7 @@ import Testing
 import GraphiteCore
 import GraphiteDialogs
 import GraphiteEvents
-import GraphiteQuickDraw
+import Graphite2D
 import GraphiteWindows
 
 @Suite struct DialogEventRouterTests {

@@ -6,7 +6,7 @@
 // Carbon implements this over a guest's WDEF.
 
 import GraphiteCore
-import GraphiteQuickDraw
+import Graphite2D
 
 /// A window definition procedure: the shape of a window of a kind. The
 /// Window Manager asks it for everything the frame decides and nothing the

@@ -1,6 +1,6 @@
 import Testing
 import GraphiteCore
-import GraphiteQuickDraw
+import Graphite2D
 
 /// Builds a version 2 picture's bytes: header, opcodes, end.
 private struct PictureWriter {

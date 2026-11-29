@@ -6,7 +6,7 @@
 // screen.
 
 import GraphiteCore
-import GraphiteQuickDraw
+import Graphite2D
 
 public final class Window {
 

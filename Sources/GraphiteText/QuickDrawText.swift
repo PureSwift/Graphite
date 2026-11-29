@@ -6,7 +6,7 @@
 // around the glyph, condense and extend a pixel narrower and wider.
 
 import GraphiteCore
-import GraphiteQuickDraw
+import Graphite2D
 
 public extension Port {
 

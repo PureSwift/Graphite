@@ -4,7 +4,7 @@
 // hasn't look the same in both.
 
 import GraphiteCore
-import GraphiteQuickDraw
+import Graphite2D
 
 /// A style over a range of a layout's characters (ATSUSetRunStyle).
 public struct TextRun: Hashable, Sendable {

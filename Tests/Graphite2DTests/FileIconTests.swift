@@ -4,7 +4,7 @@ import Testing
 import GraphiteCore
 import GraphiteFiles
 import GraphiteResources
-import GraphiteQuickDraw
+import Graphite2D
 
 @Suite struct FileIconTests {
 

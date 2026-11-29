@@ -16,7 +16,7 @@ import PackageDescription
 ///   chain of open files, and the typed resources read so far.
 /// - `GraphiteAppleEvents`: descriptors, lists, records and Apple events,
 ///   coercions, and the application's handlers.
-/// - `GraphiteQuickDraw`: QuickDraw's pixels, colors, regions, patterns and
+/// - `Graphite2D`: QuickDraw's pixels, colors, regions, patterns and
 ///   transfer modes, ports, devices and offscreen worlds.
 /// - `GraphiteText`: fonts, the Font Manager's families, the built-in
 ///   system font, and QuickDraw's text.
@@ -69,8 +69,8 @@ let package = Package(
             targets: ["GraphiteAppleEvents"]
         ),
         .library(
-            name: "GraphiteQuickDraw",
-            targets: ["GraphiteQuickDraw"]
+            name: "Graphite2D",
+            targets: ["Graphite2D"]
         ),
         .library(
             name: "GraphiteText",
@@ -111,7 +111,7 @@ let package = Package(
         .package(url: "https://github.com/PureSwift/swift-freetype.git", from: "0.1.1"),
     ],
     targets: [
-        .executableTarget(name: "GraphiteDialogDemo", dependencies: ["GraphiteCore", "GraphiteQuickDraw", "GraphiteWindows", "GraphiteDialogs", "GraphiteCacaoHost", .product(name: "CacaoHost", package: "Cacao")], path: "Examples/GraphiteDialogDemo"),
+        .executableTarget(name: "GraphiteDialogDemo", dependencies: ["GraphiteCore", "Graphite2D", "GraphiteWindows", "GraphiteDialogs", "GraphiteCacaoHost", .product(name: "CacaoHost", package: "Cacao")], path: "Examples/GraphiteDialogDemo"),
         .target(
             name: "GraphiteCore"
         ),
@@ -141,13 +141,13 @@ let package = Package(
             dependencies: ["GraphiteCore", "GraphiteFiles"]
         ),
         .target(
-            name: "GraphiteQuickDraw",
+            name: "Graphite2D",
             dependencies: ["GraphiteCore", "GraphiteFiles", "GraphiteResources"]
         ),
         .target(
             name: "GraphiteText",
             dependencies: [
-                "GraphiteCore", "GraphiteQuickDraw",
+                "GraphiteCore", "Graphite2D",
                 .product(name: "FreeTypeSwift", package: "swift-freetype", condition: .when(traits: ["FreeType"])),
             ]
         ),
@@ -157,7 +157,7 @@ let package = Package(
         ),
         .target(
             name: "GraphiteWindows",
-            dependencies: ["GraphiteCore", "GraphiteQuickDraw"]
+            dependencies: ["GraphiteCore", "Graphite2D"]
         ),
         .target(
             name: "GraphiteMenus",
@@ -172,11 +172,11 @@ let package = Package(
             dependencies: ["GraphiteCore", "GraphiteWindows", "GraphiteControls", "GraphiteResources", "GraphiteEvents"]
         ),
         .target(name: "GraphiteCacaoHost", dependencies: ["GraphiteCore", "GraphiteWindows", "GraphiteDialogs", "GraphiteEvents", "GraphiteCacaoRenderer", .product(name: "CacaoHost", package: "Cacao"), .product(name: "CacaoRender", package: "Cacao")]),
-        .target(name: "GraphiteCacaoRenderer", dependencies: ["GraphiteCore", "GraphiteQuickDraw", "GraphiteWindows", "GraphiteControls", "GraphiteDialogs", .product(name: "CacaoRender", package: "Cacao")]),
+        .target(name: "GraphiteCacaoRenderer", dependencies: ["GraphiteCore", "Graphite2D", "GraphiteWindows", "GraphiteControls", "GraphiteDialogs", .product(name: "CacaoRender", package: "Cacao")]),
         .target(name: "GraphiteEvents", dependencies: ["GraphiteCore"]),
         .target(
             name: "Graphite",
-            dependencies: ["GraphiteCore", "GraphiteTasks", "GraphiteFiles", "GraphiteResources", "GraphiteAppleEvents", "GraphiteQuickDraw", "GraphiteText", "GraphiteSound", "GraphiteWindows", "GraphiteMenus", "GraphiteControls", "GraphiteDialogs", "GraphiteEvents"]
+            dependencies: ["GraphiteCore", "GraphiteTasks", "GraphiteFiles", "GraphiteResources", "GraphiteAppleEvents", "Graphite2D", "GraphiteText", "GraphiteSound", "GraphiteWindows", "GraphiteMenus", "GraphiteControls", "GraphiteDialogs", "GraphiteEvents"]
         ),
         .testTarget(
             name: "GraphiteCoreTests",
@@ -199,8 +199,8 @@ let package = Package(
             dependencies: ["GraphiteAppleEvents"]
         ),
         .testTarget(
-            name: "GraphiteQuickDrawTests",
-            dependencies: ["GraphiteQuickDraw", "GraphiteFiles", "GraphiteResources"]
+            name: "Graphite2DTests",
+            dependencies: ["Graphite2D", "GraphiteFiles", "GraphiteResources"]
         ),
         .testTarget(
             name: "GraphiteTextTests",
@@ -212,7 +212,7 @@ let package = Package(
         ),
         .testTarget(
             name: "GraphiteWindowsTests",
-            dependencies: ["GraphiteWindows", "GraphiteQuickDraw"]
+            dependencies: ["GraphiteWindows", "Graphite2D"]
         ),
         .testTarget(
             name: "GraphiteMenusTests",
@@ -226,7 +226,7 @@ let package = Package(
             name: "GraphiteDialogsTests",
             dependencies: ["GraphiteDialogs"]
         ),
-        .testTarget(name: "GraphiteCacaoHostTests", dependencies: ["GraphiteCacaoHost", "GraphiteCore", "GraphiteDialogs", "GraphiteWindows", "GraphiteQuickDraw", .product(name: "CacaoHost", package: "Cacao")]),
+        .testTarget(name: "GraphiteCacaoHostTests", dependencies: ["GraphiteCacaoHost", "GraphiteCore", "GraphiteDialogs", "GraphiteWindows", "Graphite2D", .product(name: "CacaoHost", package: "Cacao")]),
         .testTarget(name: "GraphiteEventsTests", dependencies: ["GraphiteEvents"])
     ]
 )

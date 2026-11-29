@@ -4,7 +4,7 @@
 // QDFlushPortBuffer, which tells the host what has changed in the buffer.
 
 import GraphiteCore
-import GraphiteQuickDraw
+import Graphite2D
 
 public extension Window {
 
