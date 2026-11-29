@@ -14,6 +14,66 @@ import GraphiteFiles
         try bytes.withUnsafeBytes { _ = try fork.write($0, at: position) }
     }
 
+    @Test func snapshotForkReferences() throws {
+        let files = FileSystem(defaultFolder: TemporaryFolder().path)
+        let first = try files.openSnapshot([1, 2, 3], fork: .data)
+        let second = try files.openSnapshot([4, 5], fork: .resource, permission: .current)
+        #expect(files.fork(first.reference) === first.fork)
+        #expect(try read(first.fork, 2) == [1, 2])
+        #expect(second.fork.position == 0)
+        #expect(try read(second.fork, 4) == [4, 5])
+        #expect(throws: MacError.writePermission) { try write(first.fork, [9]) }
+        #expect(throws: MacError.permission) { try files.openSnapshot([], fork: .data, permission: .write) }
+        try files.close(first.reference)
+        let replacement = try files.openSnapshot([], fork: .data)
+        #expect(replacement.reference == first.reference)
+        try files.close(replacement.reference)
+        try files.close(second.reference)
+    }
+
+    @Test func preparedReadsCommitOnlyWhenCurrent() throws {
+        let fork = try Fork(snapshot: [10, 20, 30], kind: .data)
+        let abandoned = try fork.prepareRead(count: 2)
+        #expect(abandoned.bytes == [10, 20])
+        #expect(fork.position == 0)
+        let partial = try fork.prepareRead(count: 5, from: .start(1))
+        #expect(partial.bytes == [20, 30])
+        #expect(partial.reachedEOF)
+        try fork.commitRead(partial)
+        #expect(fork.position == 3)
+        #expect(throws: MacError.parameter) { try fork.commitRead(abandoned) }
+        #expect(throws: MacError.parameter) { try fork.commitRead(partial) }
+        let empty = try fork.prepareRead(count: 0)
+        #expect(!empty.reachedEOF)
+        try fork.commitRead(empty)
+        let pastEnd = try fork.prepareRead(count: 1, from: .start(8))
+        #expect(pastEnd.bytes.isEmpty && pastEnd.reachedEOF)
+        try fork.commitRead(pastEnd)
+        #expect(fork.position == 8)
+        #expect(throws: MacError.position) { try fork.prepareRead(count: 1, from: .mark(Int64.max)) }
+        #expect(throws: MacError.parameter) { try fork.prepareRead(count: -1) }
+        let other = try Fork(snapshot: [], kind: .data)
+        let pending = try fork.prepareRead(count: 1)
+        #expect(throws: MacError.parameter) { try other.commitRead(pending) }
+        try fork.close()
+        #expect(throws: MacError.fileNotOpen) { try fork.commitRead(pending) }
+    }
+
+    @Test func preparedDescriptorReadDoesNotAdvanceUntilCommit() throws {
+        let folder = TemporaryFolder()
+        folder.write("File", [1, 2, 3, 4])
+        let fork = try Fork(path: folder.path("File"), kind: .data, permission: .readWrite)
+        let pending = try fork.prepareRead(count: 3, from: .start(1))
+        #expect(pending.bytes == [2, 3, 4])
+        #expect(fork.position == 0)
+        try fork.seek(.start(1))
+        #expect(throws: MacError.parameter) { try fork.commitRead(pending) }
+        let current = try fork.prepareRead(count: 2)
+        try fork.commitRead(current)
+        #expect(fork.position == 3)
+        try fork.close()
+    }
+
     @Test func dataForks() throws {
         let folder = TemporaryFolder()
         folder.write("File", Array(0 ..< 10))

@@ -62,6 +62,24 @@ private final class WaitingHost: EventLoopHost, ClassicEventHost {
         #expect(queue.next(mask: 0xffff)?.what == 1)
     }
 
+    @Test func classicHighLevelEventMask() {
+        let queue = ClassicEventQueue()
+        queue.post(ClassicEvent(what: 23, message: 42))
+        #expect(queue.next(mask: 0x0002) == nil)
+        #expect(queue.next(mask: 0x0400, remove: false)?.message == 42)
+        #expect(queue.next(mask: 0xffff)?.message == 42)
+
+        queue.post(ClassicEvent(what: 1))
+        queue.post(ClassicEvent(what: 23))
+        queue.post(ClassicEvent(what: 1))
+        queue.flush(mask: 0x0002, stopMask: 0x0400)
+        #expect(queue.next(mask: 0x0400)?.what == 23)
+        #expect(queue.next(mask: 0x0002)?.what == 1)
+
+        queue.post(ClassicEvent(what: 15))
+        #expect(queue.next(mask: 0x8000)?.what == 15)
+    }
+
     @Test func handlerChainsAndChanges() {
         let target = EventTarget()
         var order: [Int] = []
