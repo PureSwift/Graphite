@@ -27,9 +27,12 @@ import GraphiteBase
         #expect(throws: MacError(-50)) {
             try registry.getSharedLibrary(name: "Example", architecture: "m68k", loadFlags: 1)
         }
-        #expect(throws: MacError(-4)) {
-            try registry.getSharedLibrary(name: "Example", architecture: "pwpc", loadFlags: 5)
+        guard case .preparePrivateCopy(let source) = try registry.getSharedLibrary(
+            name: "Example", architecture: "pwpc", loadFlags: 5) else {
+            Issue.record("Expected a private preparation request")
+            return
         }
+        #expect(source == id)
         let (found, main) = try registry.sharedLibrary(name: "Example", architecture: "pwpc", retain: true)
         #expect(found == id && main == 42)
         #expect(try registry.close(id) == nil)
@@ -73,5 +76,24 @@ import GraphiteBase
         let fragment = Registry.PreparedFragment(libraryName: "Broken", architecture: "pwpc",
                                                   exports: [], hasUnresolvedStrongImports: true)
         #expect(throws: MacError(-2807)) { try registry.register(fragment) }
+    }
+
+    @Test func privateCopiesHaveIndependentLifetimeAndAreNotDiscoverable() throws {
+        var registry = Registry()
+        let shared = Registry.PreparedFragment(libraryName: "Example", architecture: "pwpc", main: 1, exports: [])
+        let copy = Registry.PreparedFragment(libraryName: "Example", architecture: "pwpc", main: 2, exports: [])
+        guard case .ready(let sharedID) = try registry.register(shared),
+              case .ready(let privateID) = try registry.register(copy, visibility: .privateCopy) else {
+            Issue.record("Expected two ready connections")
+            return
+        }
+        let (found, main) = try registry.sharedLibrary(name: "Example", architecture: "pwpc", retain: false)
+        #expect(found == sharedID && main == 1 && privateID != sharedID)
+        try registry.close(sharedID)
+        #expect(throws: MacError(-2804)) {
+            try registry.sharedLibrary(name: "Example", architecture: "pwpc", retain: false)
+        }
+        #expect(try registry.countSymbols(privateID) == 0)
+        try registry.close(privateID)
     }
 }
