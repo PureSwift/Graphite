@@ -33,17 +33,17 @@ OS 9 and a 68k system when available.
 ## Compare EqualString
 
 Set `GRAPHITE_EQUALSTRING_CAPTURE` to the absolute path of the captured data
-fork and run `TextUtilitiesTests/capturedClassicMacResults()` in Xcode, or:
+fork and run `TextUtilitiesTests/capturedCarbonResults()` in Xcode, or:
 
 ```sh
-GRAPHITE_EQUALSTRING_CAPTURE=/absolute/path/EqualString.bin swift test --filter capturedClassicMacResults
+GRAPHITE_EQUALSTRING_CAPTURE=/absolute/path/EqualString.bin swift test --filter capturedCarbonResults
 ```
 
 The test rejects truncated or unknown files and reports each differing byte
-pair. Without the environment variable it does not perform a reference check.
+pair. Without the environment variable it uses the checked-in Carbon capture.
 The capture covers all one-byte pairs, including NUL, with each combination of
-case and diacritic sensitivity. Multi-byte length behavior has local tests but
-still needs an independently captured reference.
+case and diacritic sensitivity. Multi-byte length behavior is also checked
+against the PowerPC Mac OS X Carbon reference.
 
 Format `GEQ1` is four ASCII magic bytes followed by four matrices in mode order
 `caseSensitive * 2 + diacriticSensitive`. Each matrix contains 256 rows in
