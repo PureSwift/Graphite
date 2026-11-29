@@ -55,9 +55,21 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
         case execute(ExecutionRequest)
     }
 
+    public enum Visibility: Sendable {
+        case shared
+        case privateCopy
+    }
+
+    public enum LibraryRequest: Sendable {
+        case connected(ConnectionID, Address?)
+        /// The host must prepare a new instance and register it as private.
+        case preparePrivateCopy(ConnectionID)
+    }
+
     private enum State: Sendable { case initializing, ready, terminating }
     private struct Connection: Sendable {
         let fragment: PreparedFragment
+        let visibility: Visibility
         var state: State
         var references: Int
     }
@@ -68,16 +80,22 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
 
     /// Registers a prepared shared-library connection. Initialization is not
     /// committed until `completeInitialization` reports successful execution.
-    public mutating func register(_ fragment: PreparedFragment) throws(MacError) -> Registration {
+    public mutating func register(_ fragment: PreparedFragment,
+                                  visibility: Visibility = .shared) throws(MacError) -> Registration {
         guard !fragment.libraryName.isEmpty, fragment.libraryName.count <= 63 else { throw .parameter }
         guard !fragment.hasUnresolvedStrongImports else { throw MacError(-2807) }
-        guard !connections.values.contains(where: { $0.fragment.libraryName.bytes == fragment.libraryName.bytes &&
-            $0.fragment.architecture == fragment.architecture }) else { throw MacError(-2805) }
+        if case .shared = visibility {
+            guard !connections.values.contains(where: {
+                if case .privateCopy = $0.visibility { return false }
+                return $0.fragment.libraryName.bytes == fragment.libraryName.bytes &&
+                    $0.fragment.architecture == fragment.architecture
+            }) else { throw MacError(-2805) }
+        }
         guard nextID != 0 else { throw MacError(-2811) }
         let id = ConnectionID(rawValue: nextID)
         nextID &+= 1
         let state: State = fragment.initializer == nil ? .ready : .initializing
-        connections[id] = Connection(fragment: fragment, state: state, references: 1)
+        connections[id] = Connection(fragment: fragment, visibility: visibility, state: state, references: 1)
         if let initializer = fragment.initializer { return .execute(.initialize(id, initializer)) }
         return .ready(id)
     }
@@ -98,7 +116,8 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
     public mutating func sharedLibrary(name: PascalString, architecture: FourCharCode,
                                        retain: Bool) throws(MacError) -> (ConnectionID, Address?) {
         guard let entry = connections.first(where: {
-            $0.value.fragment.libraryName.bytes == name.bytes && $0.value.fragment.architecture == architecture
+            if case .privateCopy = $0.value.visibility { return false }
+            return $0.value.fragment.libraryName.bytes == name.bytes && $0.value.fragment.architecture == architecture
         }), case .ready = entry.value.state else { throw MacError(-2804) }
         if retain {
             guard entry.value.references < Int.max else { throw MacError(-2809) }
@@ -108,16 +127,18 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
     }
 
     /// GetSharedLibrary's Mac OS X PowerPC surface for registered libraries.
-    /// Private copies require the host to prepare distinct sections and are
-    /// explicitly unsupported until that preparation protocol is available.
+    /// A private copy request is not a connection until the host prepares and
+    /// registers the distinct instance, including its own writable sections.
     public mutating func getSharedLibrary(name: PascalString, architecture: FourCharCode,
-                                         loadFlags: UInt32) throws(MacError) -> (ConnectionID, Address?) {
+                                         loadFlags: UInt32) throws(MacError) -> LibraryRequest {
         guard architecture == "pwpc" else { throw .parameter }
         switch loadFlags {
         case 1:
-            return try sharedLibrary(name: name, architecture: architecture, retain: true)
+            let (id, main) = try sharedLibrary(name: name, architecture: architecture, retain: true)
+            return .connected(id, main)
         case 5:
-            throw .unimplemented
+            let (id, _) = try sharedLibrary(name: name, architecture: architecture, retain: false)
+            return .preparePrivateCopy(id)
         default:
             throw .parameter
         }
