@@ -235,4 +235,56 @@ import GraphiteBase
         #expect(try registry.close(id) == nil)
         #expect(throws: MacError(-2801)) { try registry.countSymbols(id) }
     }
+
+    @Test func hostReceivesReleaseNotificationsAfterTermination() throws {
+        var registry = Registry()
+        let dep1 = Registry.PreparedFragment(libraryName: "One", architecture: "pwpc", terminator: 1, exports: [])
+        let dep2 = Registry.PreparedFragment(libraryName: "Two", architecture: "pwpc", terminator: 2, exports: [])
+        guard case .ready(let id1) = try registry.register(dep1),
+              case .ready(let id2) = try registry.register(dep2) else {
+            Issue.record("Expected ready dependencies")
+            return
+        }
+        let owner = Registry.PreparedFragment(libraryName: "Owner", architecture: "pwpc", exports: [],
+                                               dependencies: [id1, id2])
+        guard case .ready(let ownerID) = try registry.register(owner) else {
+            Issue.record("Expected ready owner")
+            return
+        }
+        #expect(try registry.close(id1) == nil)
+        #expect(try registry.close(id2) == nil)
+        #expect(registry.nextReleasedConnection() == nil)
+        guard case .terminate(let first, _) = try registry.close(ownerID) else {
+            Issue.record("Expected dependency termination")
+            return
+        }
+        #expect(registry.nextReleasedConnection() == ownerID)
+        #expect(registry.nextReleasedConnection() == nil)
+        guard case .terminate(let second, _) = registry.nextTermination() else {
+            Issue.record("Expected second dependency termination")
+            return
+        }
+        #expect(Set([first, second]) == Set([id1, id2]))
+        try registry.completeTermination(first)
+        #expect(registry.nextReleasedConnection() == first)
+        #expect(registry.nextReleasedConnection() == nil)
+        try registry.completeTermination(second)
+        #expect(registry.nextReleasedConnection() == second)
+        #expect(registry.nextReleasedConnection() == nil)
+    }
+
+    @Test func failedInitializerReleasesHostResourcesWithoutTerminating() throws {
+        var registry = Registry()
+        let fragment = Registry.PreparedFragment(libraryName: "Broken", architecture: "pwpc",
+                                                  initializer: 1, terminator: 2, exports: [])
+        guard case .execute(.initialize(let id, _)) = try registry.register(fragment) else {
+            Issue.record("Expected initialization request")
+            return
+        }
+        #expect(registry.nextReleasedConnection() == nil)
+        #expect(throws: MacError(-2821)) { try registry.completeInitialization(id, result: -1) }
+        #expect(registry.nextReleasedConnection() == id)
+        #expect(registry.nextReleasedConnection() == nil)
+        #expect(registry.nextTermination() == nil)
+    }
 }
