@@ -82,6 +82,7 @@ public final class Fork: Sendable {
     private enum Storage {
         case descriptor(FileDescriptor)
         case memory(ResourceForkStore)
+        case snapshot([UInt8])
     }
 
     private struct State {
@@ -89,6 +90,7 @@ public final class Fork: Sendable {
         var mark: Int64 = 0
         var dirty = false
         var closed = false
+        var revision: UInt64 = 0
     }
 
     private let state: Mutex<State>
@@ -129,6 +131,17 @@ public final class Fork: Sendable {
         self.canWrite = canWrite
     }
 
+    /// Opens an immutable byte snapshot. Each open fork has its own mark.
+    public init(snapshot: [UInt8], kind: ForkKind, permission: ForkPermission = .read,
+                path: String = "") throws(MacError) {
+        guard permission == .read || permission == .current else { throw .permission }
+        self.path = path
+        self.kind = kind
+        self.canRead = true
+        self.canWrite = false
+        self.state = Mutex(State(storage: .snapshot(snapshot)))
+    }
+
     deinit {
         try? close()
     }
@@ -142,6 +155,7 @@ public final class Fork: Sendable {
             switch state.storage {
             case .descriptor(let file): return ItemStatus(descriptor: file.rawValue)?.size ?? 0
             case .memory(let store): return Int64(store.bytes.count)
+            case .snapshot(let bytes): return Int64(bytes.count)
             }
         }
     }
@@ -152,14 +166,22 @@ public final class Fork: Sendable {
     public func seek(_ position: ForkPosition) throws(MacError) -> Int64 {
         let size = self.size
         return try state.withLock { state throws(MacError) in
+            guard !state.closed else { throw .fileNotOpen }
             let mark: Int64
             switch position {
             case .start(let offset): mark = offset
-            case .end(let offset): mark = size + offset
-            case .mark(let offset): mark = state.mark + offset
+            case .end(let offset):
+                let (value, overflow) = size.addingReportingOverflow(offset)
+                guard !overflow else { throw .position }
+                mark = value
+            case .mark(let offset):
+                let (value, overflow) = state.mark.addingReportingOverflow(offset)
+                guard !overflow else { throw .position }
+                mark = value
             }
             guard mark >= 0 else { throw .position }
             state.mark = mark
+            state.revision &+= 1
             return mark
         }
     }
@@ -182,6 +204,7 @@ public final class Fork: Sendable {
                         read = try file.read(fromAbsoluteOffset: state.mark + Int64(count), into: slice, retryOnInterrupt: true)
                     } catch {
                         state.mark += Int64(count)
+                        state.revision &+= 1
                         throw .io
                     }
                     if read == 0 { break }
@@ -193,9 +216,107 @@ public final class Fork: Sendable {
                 if count > 0 {
                     store.bytes.withUnsafeBytes { buffer.baseAddress!.copyMemory(from: $0.baseAddress! + start, byteCount: count) }
                 }
+            case .snapshot(let bytes):
+                let start = Int(clamping: min(state.mark, Int64(bytes.count)))
+                count = min(buffer.count, bytes.count - start)
+                if count > 0 {
+                    bytes.withUnsafeBytes { source in
+                        if let destination = buffer.baseAddress, let base = source.baseAddress {
+                            destination.copyMemory(from: base + start, byteCount: count)
+                        }
+                    }
+                }
             }
             state.mark += Int64(count)
+            state.revision &+= 1
             return count
+        }
+    }
+
+    /// A read whose mark change has not yet been committed. A host may discard
+    /// it if copying the bytes into guest memory fails.
+    public struct PreparedRead: Sendable {
+        public let bytes: [UInt8]
+        public let requestedCount: Int
+        public var reachedEOF: Bool { bytes.count < requestedCount }
+        fileprivate let owner: Fork
+        fileprivate let revision: UInt64
+        fileprivate let newMark: Int64
+
+        fileprivate init(bytes: [UInt8], requestedCount: Int, owner: Fork, revision: UInt64, newMark: Int64) {
+            self.bytes = bytes
+            self.requestedCount = requestedCount
+            self.owner = owner
+            self.revision = revision
+            self.newMark = newMark
+        }
+    }
+
+    /// Reads without changing the mark. Commit succeeds only if no other
+    /// operation has changed the fork's state since this read was prepared.
+    public func prepareRead(count: Int, from position: ForkPosition? = nil) throws(MacError) -> PreparedRead {
+        guard canRead else { throw .permission }
+        guard count >= 0 else { throw .parameter }
+        return try state.withLock { state throws(MacError) in
+            guard !state.closed else { throw .fileNotOpen }
+            let size: Int64
+            switch state.storage {
+            case .descriptor(let file):
+                guard let status = ItemStatus(descriptor: file.rawValue) else { throw .io }
+                size = status.size
+            case .memory(let store): size = Int64(store.bytes.count)
+            case .snapshot(let bytes): size = Int64(bytes.count)
+            }
+            let start: Int64
+            switch position {
+            case nil: start = state.mark
+            case .start(let offset): start = offset
+            case .end(let offset):
+                let (value, overflow) = size.addingReportingOverflow(offset)
+                guard !overflow else { throw .position }
+                start = value
+            case .mark(let offset):
+                let (value, overflow) = state.mark.addingReportingOverflow(offset)
+                guard !overflow else { throw .position }
+                start = value
+            }
+            guard start >= 0 else { throw .position }
+            let available = max(0, size - min(start, size))
+            let length = min(count, Int(clamping: available))
+            var bytes = [UInt8](repeating: 0, count: length)
+            var actual = 0
+            switch state.storage {
+            case .descriptor(let file):
+                while actual < length {
+                    let read: Int
+                    do {
+                        read = try bytes.withUnsafeMutableBytes { buffer in
+                            try file.read(fromAbsoluteOffset: start + Int64(actual),
+                                          into: UnsafeMutableRawBufferPointer(rebasing: buffer[actual...]),
+                                          retryOnInterrupt: true)
+                        }
+                    } catch { throw .io }
+                    if read == 0 { break }
+                    actual += read
+                }
+                bytes.removeLast(length - actual)
+            case .memory(let store):
+                if length > 0 { bytes = Array(store.bytes[Int(start)..<Int(start) + length]) }
+            case .snapshot(let snapshot):
+                if length > 0 { bytes = Array(snapshot[Int(start)..<Int(start) + length]) }
+            }
+            return PreparedRead(bytes: bytes, requestedCount: count, owner: self,
+                                revision: state.revision, newMark: start + Int64(bytes.count))
+        }
+    }
+
+    public func commitRead(_ read: PreparedRead) throws(MacError) {
+        guard read.owner === self else { throw .parameter }
+        try state.withLock { state throws(MacError) in
+            guard !state.closed else { throw .fileNotOpen }
+            guard state.revision == read.revision else { throw .parameter }
+            state.mark = read.newMark
+            state.revision &+= 1
         }
     }
 
@@ -217,6 +338,7 @@ public final class Fork: Sendable {
                         )
                     } catch let error as Errno {
                         state.mark += Int64(count)
+                        state.revision &+= 1
                         throw MacError(error)
                     } catch {
                         throw .io
@@ -230,8 +352,11 @@ public final class Fork: Sendable {
                 store.bytes.withUnsafeMutableBytes { $0.baseAddress!.advanced(by: start).copyMemory(from: bytes.baseAddress!, byteCount: bytes.count) }
                 state.storage = .memory(store)
                 state.dirty = true
+            case .snapshot:
+                throw .writePermission
             }
             state.mark += Int64(bytes.count)
+            state.revision &+= 1
             return bytes.count
         }
     }
@@ -241,6 +366,7 @@ public final class Fork: Sendable {
         guard canWrite else { throw .writePermission }
         guard size >= 0 else { throw .position }
         try state.withLock { state throws(MacError) in
+            guard !state.closed else { throw .fileNotOpen }
             switch state.storage {
             case .descriptor(let file):
                 guard ftruncate(file.rawValue, off_t(truncatingIfNeeded: size)) == 0 else { throw MacError(errno: errno) }
@@ -253,7 +379,10 @@ public final class Fork: Sendable {
                 }
                 state.storage = .memory(store)
                 state.dirty = true
+            case .snapshot:
+                throw .writePermission
             }
+            state.revision &+= 1
         }
     }
 
@@ -274,6 +403,8 @@ public final class Fork: Sendable {
                 guard state.dirty else { return }
                 try store.write()
                 state.dirty = false
+            case .snapshot:
+                break
             }
         }
     }
@@ -283,6 +414,7 @@ public final class Fork: Sendable {
         let storage: Storage? = state.withLock { state in
             guard !state.closed else { return nil }
             state.closed = true
+            state.revision &+= 1
             return state.storage
         }
         switch storage {
@@ -290,6 +422,8 @@ public final class Fork: Sendable {
             try? file.close()
         case .memory(let store):
             if state.withLock({ $0.dirty }) { try store.write() }
+        case .snapshot:
+            break
         case nil:
             break
         }
@@ -392,6 +526,16 @@ public extension FileSystem {
     /// Manager's are small positive numbers.
     func open(_ path: String, fork kind: ForkKind, permission: ForkPermission) throws(MacError) -> (reference: Int16, fork: Fork) {
         let fork = try Fork(path: path, kind: kind, permission: permission)
+        return try registerOpenFork(fork)
+    }
+
+    /// Opens immutable host-provided fork contents with an independent mark.
+    func openSnapshot(_ bytes: [UInt8], fork kind: ForkKind, permission: ForkPermission = .read, path: String = "") throws(MacError) -> (reference: Int16, fork: Fork) {
+        let fork = try Fork(snapshot: bytes, kind: kind, permission: permission, path: path)
+        return try registerOpenFork(fork)
+    }
+
+    private func registerOpenFork(_ fork: Fork) throws(MacError) -> (reference: Int16, fork: Fork) {
         let reference: Int16? = state.withLock { state in
             for number in 2 ..< Int16(Self.maximumOpenForks) where state.forks[number] == nil {
                 state.forks[number] = OpenFork(fork: fork)
