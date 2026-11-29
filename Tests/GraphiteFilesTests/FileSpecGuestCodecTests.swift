@@ -10,7 +10,7 @@ import GraphiteFiles
         #expect(bytes.count == 70)
         #expect(Array(bytes.prefix(10)) == [0xFF, 0x9C, 0x12, 0x34, 0x56, 0x78, 3, 0x41, 0, 0x8E])
         #expect(bytes.dropFirst(10).allSatisfy { $0 == 0 })
-        #expect(try FileSpecGuestCodec.decode([0xFF] + bytes + [0xFF].dropFirst()) != spec)
+        #expect(try FileSpecGuestCodec.decode(([0xFF] + bytes).dropFirst()) == spec)
         #expect(try FileSpecGuestCodec.decode(bytes + [0xFF]) == spec)
     }
 
