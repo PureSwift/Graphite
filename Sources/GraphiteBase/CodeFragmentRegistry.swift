@@ -54,10 +54,13 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
         public let terminator: Address?
         public let exports: [FragmentSymbol<Address>]
         public let hasUnresolvedStrongImports: Bool
+        /// Already initialized connections required by this fragment.
+        public let dependencies: [ConnectionID]
 
         public init(libraryName: PascalString, architecture: FourCharCode, main: Address? = nil,
                     initializer: Address? = nil, terminator: Address? = nil,
-                    exports: [FragmentSymbol<Address>], hasUnresolvedStrongImports: Bool = false) {
+                    exports: [FragmentSymbol<Address>], hasUnresolvedStrongImports: Bool = false,
+                    dependencies: [ConnectionID] = []) {
             self.libraryName = libraryName
             self.architecture = architecture
             self.main = main
@@ -65,6 +68,7 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
             self.terminator = terminator
             self.exports = exports
             self.hasUnresolvedStrongImports = hasUnresolvedStrongImports
+            self.dependencies = dependencies
         }
     }
 
@@ -91,12 +95,13 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
         case prepareLibrary(PreparationID, AvailableLibrary, Visibility)
     }
 
-    private enum State: Sendable { case initializing, ready, terminating }
+    private enum State: Sendable { case initializing, ready, terminationQueued, terminating }
     private struct Connection: Sendable {
         let fragment: PreparedFragment
         let visibility: Visibility
         var state: State
         var references: Int
+        var externalReferences: Int
     }
     private struct PendingPreparation: Sendable {
         let name: PascalString
@@ -110,6 +115,7 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
     private var nextID: UInt64 = 1
     private var preparations: [PreparationID: PendingPreparation] = [:]
     private var nextPreparationID: UInt64 = 1
+    private var terminationRequests: [ExecutionRequest] = []
     public init() {}
 
     /// Registers a host-provided loadable candidate without claiming that it
@@ -135,6 +141,11 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
                                   visibility: Visibility = .shared) throws(MacError) -> Registration {
         guard !fragment.libraryName.isEmpty, fragment.libraryName.count <= 63 else { throw .parameter }
         guard !fragment.hasUnresolvedStrongImports else { throw MacError(-2807) }
+        guard Set(fragment.dependencies).count == fragment.dependencies.count else { throw .parameter }
+        for dependency in fragment.dependencies {
+            let connection = try readyConnection(dependency)
+            guard connection.references < Int.max else { throw MacError(-2809) }
+        }
         if case .shared = visibility {
             guard !connections.values.contains(where: {
                 if case .privateCopy = $0.visibility { return false }
@@ -146,7 +157,11 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
         let id = ConnectionID(rawValue: nextID)
         nextID &+= 1
         let state: State = fragment.initializer == nil ? .ready : .initializing
-        connections[id] = Connection(fragment: fragment, visibility: visibility, state: state, references: 1)
+        connections[id] = Connection(fragment: fragment, visibility: visibility, state: state,
+                                     references: 1, externalReferences: 1)
+        for dependency in fragment.dependencies {
+            connections[dependency]?.references += 1
+        }
         if let initializer = fragment.initializer { return .execute(.initialize(id, initializer)) }
         return .ready(id)
     }
@@ -156,6 +171,7 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
         guard case .initializing = connection.state else { throw MacError(-2812) }
         guard result == 0 else {
             connections.removeValue(forKey: id)
+            releaseDependencies(connection.fragment.dependencies)
             throw MacError(-2821)
         }
         connection.state = .ready
@@ -173,6 +189,7 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
         if retain {
             guard entry.value.references < Int.max else { throw MacError(-2809) }
             connections[entry.key]?.references += 1
+            connections[entry.key]?.externalReferences += 1
         }
         return (entry.key, entry.value.fragment.main)
     }
@@ -251,28 +268,51 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
         return symbol
     }
 
-    /// Releases an owning reference. A final close returns a guest termination
-    /// request when needed; the connection is invalidated after completion.
+    /// Releases an owning reference. Termination requests produced by this or
+    /// another completed termination can be retrieved with `nextTermination`.
     public mutating func close(_ id: ConnectionID) throws(MacError) -> ExecutionRequest? {
-        var connection = try readyConnection(id)
-        connection.references -= 1
-        if connection.references > 0 {
-            connections[id] = connection
-            return nil
-        }
-        if let terminator = connection.fragment.terminator {
-            connection.state = .terminating
-            connections[id] = connection
-            return .terminate(id, terminator)
-        }
-        connections.removeValue(forKey: id)
-        return nil
+        let connection = try readyConnection(id)
+        guard connection.externalReferences > 0 else { throw MacError(-2801) }
+        connections[id]?.externalReferences -= 1
+        releaseDependencies([id])
+        return nextTermination()
     }
 
     public mutating func completeTermination(_ id: ConnectionID) throws(MacError) {
         guard let connection = connections[id] else { throw MacError(-2801) }
         guard case .terminating = connection.state else { throw MacError(-2812) }
         connections.removeValue(forKey: id)
+        releaseDependencies(connection.fragment.dependencies)
+    }
+
+    /// Returns the next guest termination request, if any. Complete each
+    /// request before releasing the resources belonging to its connection.
+    public mutating func nextTermination() -> ExecutionRequest? {
+        guard !terminationRequests.isEmpty else { return nil }
+        let request = terminationRequests.removeFirst()
+        if case .terminate(let id, _) = request {
+            connections[id]?.state = .terminating
+        }
+        return request
+    }
+
+    private mutating func releaseDependencies(_ dependencies: [ConnectionID]) {
+        var work = dependencies
+        while let id = work.popLast() {
+            // These references were validated and retained at registration.
+            guard var connection = connections[id], case .ready = connection.state else { continue }
+            connection.references -= 1
+            if connection.references > 0 {
+                connections[id] = connection
+            } else if let terminator = connection.fragment.terminator {
+                connection.state = .terminationQueued
+                connections[id] = connection
+                terminationRequests.append(.terminate(id, terminator))
+            } else {
+                connections.removeValue(forKey: id)
+                work.append(contentsOf: connection.fragment.dependencies)
+            }
+        }
     }
 
     private func readyConnection(_ id: ConnectionID) throws(MacError) -> Connection {
