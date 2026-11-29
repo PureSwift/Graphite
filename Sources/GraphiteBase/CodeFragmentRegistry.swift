@@ -23,6 +23,24 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
         public init(rawValue: UInt64) { self.rawValue = rawValue }
     }
 
+    /// An identity assigned by the host to a loadable library, not an address.
+    public struct LibraryIdentity: Hashable, Sendable {
+        public let rawValue: UInt64
+        public init(rawValue: UInt64) { self.rawValue = rawValue }
+    }
+
+    public struct AvailableLibrary: Hashable, Sendable {
+        public let identity: LibraryIdentity
+        public let name: PascalString
+        public let architecture: FourCharCode
+
+        public init(identity: LibraryIdentity, name: PascalString, architecture: FourCharCode) {
+            self.identity = identity
+            self.name = name
+            self.architecture = architecture
+        }
+    }
+
     public struct PreparedFragment: Sendable {
         public let libraryName: PascalString
         public let architecture: FourCharCode
@@ -64,6 +82,8 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
         case connected(ConnectionID, Address?)
         /// The host must prepare a new instance and register it as private.
         case preparePrivateCopy(ConnectionID)
+        /// The host must load and prepare the candidate before it can succeed.
+        case prepareLibrary(AvailableLibrary, Visibility)
     }
 
     private enum State: Sendable { case initializing, ready, terminating }
@@ -75,8 +95,26 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
     }
 
     private var connections: [ConnectionID: Connection] = [:]
+    private var availableLibraries: [AvailableLibrary] = []
     private var nextID: UInt64 = 1
     public init() {}
+
+    /// Registers a host-provided loadable candidate without claiming that it
+    /// has been loaded, resolved, or initialized.
+    public mutating func registerAvailable(_ library: AvailableLibrary) throws(MacError) {
+        guard !library.name.isEmpty, library.name.count <= 63 else { throw .parameter }
+        guard !availableLibraries.contains(where: {
+            $0.identity == library.identity || ($0.name.bytes == library.name.bytes &&
+                                                $0.architecture == library.architecture)
+        }) else { throw MacError(-2805) }
+        availableLibraries.append(library)
+    }
+
+    public mutating func unregisterAvailable(_ identity: LibraryIdentity) throws(MacError) {
+        guard let index = availableLibraries.firstIndex(where: { $0.identity == identity })
+        else { throw MacError(-2804) }
+        availableLibraries.remove(at: index)
+    }
 
     /// Registers a prepared shared-library connection. Initialization is not
     /// committed until `completeInitialization` reports successful execution.
@@ -134,11 +172,29 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
         guard architecture == "pwpc" else { throw .parameter }
         switch loadFlags {
         case 1:
-            let (id, main) = try sharedLibrary(name: name, architecture: architecture, retain: true)
-            return .connected(id, main)
+            do {
+                let (id, main) = try sharedLibrary(name: name, architecture: architecture, retain: true)
+                return .connected(id, main)
+            } catch {
+                guard error.code == -2804 else { throw error }
+            }
+            try checkNoPendingSharedConnection(name: name, architecture: architecture)
+            guard let candidate = availableLibraries.first(where: {
+                $0.name.bytes == name.bytes && $0.architecture == architecture
+            }) else { throw MacError(-2804) }
+            return .prepareLibrary(candidate, .shared)
         case 5:
-            let (id, _) = try sharedLibrary(name: name, architecture: architecture, retain: false)
-            return .preparePrivateCopy(id)
+            do {
+                let (id, _) = try sharedLibrary(name: name, architecture: architecture, retain: false)
+                return .preparePrivateCopy(id)
+            } catch {
+                guard error.code == -2804 else { throw error }
+            }
+            try checkNoPendingSharedConnection(name: name, architecture: architecture)
+            guard let candidate = availableLibraries.first(where: {
+                $0.name.bytes == name.bytes && $0.architecture == architecture
+            }) else { throw MacError(-2804) }
+            return .prepareLibrary(candidate, .privateCopy)
         default:
             throw .parameter
         }
@@ -188,5 +244,12 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
     private func readyConnection(_ id: ConnectionID) throws(MacError) -> Connection {
         guard let connection = connections[id], case .ready = connection.state else { throw MacError(-2801) }
         return connection
+    }
+
+    private func checkNoPendingSharedConnection(name: PascalString, architecture: FourCharCode) throws(MacError) {
+        if connections.values.contains(where: {
+            if case .privateCopy = $0.visibility { return false }
+            return $0.fragment.libraryName.bytes == name.bytes && $0.fragment.architecture == architecture
+        }) { throw MacError(-2812) }
     }
 }
