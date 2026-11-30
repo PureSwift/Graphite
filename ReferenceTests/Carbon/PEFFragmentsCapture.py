@@ -186,6 +186,8 @@ def probe():
     indexed = function('GetIndSymbol', [ptr, long, ptr, ctypes.POINTER(ptr), ctypes.POINTER(ubyte)])
     find = function('FindSymbol', [ptr, ctypes.c_char_p, ctypes.POINTER(ptr), ctypes.POINTER(ubyte)])
     close = function('CloseConnection', [ctypes.POINTER(ptr)])
+    shared = function('GetSharedLibrary', [ctypes.c_char_p, ctypes.c_uint32, ctypes.c_uint32,
+                                          ctypes.POINTER(ptr), ctypes.POINTER(ptr), ctypes.c_char_p])
     keep = []
     disk = 'disk' in sys.argv[1:]
     if disk:
@@ -259,6 +261,7 @@ def probe():
             result = find(conn, pascal(symbol), ctypes.byref(address), ctypes.byref(klass))
             print label, 'find', symbol, result
         if label == 'ok':
+            original = keep[-1]  # the buffer (or disk path) `conn` was loaded from
             status2, conn2, main2, message2 = open_fragment(blob)
             print label, 'duplicate_load', status2
             if status2 == 0:
@@ -269,6 +272,25 @@ def probe():
             if status3 == 0:
                 print label, 'second_name_same_connection', int(conn.value == conn3.value)
                 print label, 'second_name_close', close(ctypes.byref(conn3))
+            if not disk:
+                # The same buffer again, rather than a copy of its bytes.
+                same, main4 = ptr(), ptr()
+                message4 = ctypes.create_string_buffer(256)
+                status4 = load(ctypes.addressof(original), len(blob), pascal('GraphiteProbe'), 1,
+                               ctypes.byref(same), ctypes.byref(main4), message4)
+                print label, 'same_buffer_load', status4
+                if status4 == 0:
+                    print label, 'same_buffer_same_connection', int(conn.value == same.value)
+                    print label, 'same_buffer_close', close(ctypes.byref(same))
+            # Whether a loaded fragment's name is visible to GetSharedLibrary.
+            found, main5 = ptr(), ptr()
+            message5 = ctypes.create_string_buffer(256)
+            status5 = shared(pascal('GraphiteProbe'), 0x70777063, 1,
+                             ctypes.byref(found), ctypes.byref(main5), message5)
+            print label, 'shared_lookup', status5
+            if status5 == 0:
+                print label, 'shared_lookup_same_connection', int(conn.value == found.value)
+                print label, 'shared_lookup_close', close(ctypes.byref(found))
         print label, 'close', close(ctypes.byref(conn))
         print label, 'close_cleared', int(not conn.value)
 
