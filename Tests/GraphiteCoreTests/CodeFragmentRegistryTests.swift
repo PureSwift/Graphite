@@ -156,6 +156,36 @@ import GraphiteCore
         #expect(registry.nextReleasedConnection() == nil)
     }
 
+    /// CarbonCore's `original_closed_*` capture: once the shared connection a
+    /// private copy was made under closes, a flag-1 load no longer returns the
+    /// still-open copy.
+    @Test func privateCopyIsNotReturnedAfterItsOriginalCloses() throws {
+        var registry = Registry()
+        try registry.registerAvailable(.init(identity: .init(rawValue: 1), name: "CarbonLib", architecture: "pwpc"))
+        let fragment = Registry.PreparedFragment(libraryName: "CarbonLib", architecture: "pwpc", exports: [])
+        guard case .prepareLibrary(let sharedTicket, _, .shared) = try registry.getSharedLibrary(
+                name: "CarbonLib", architecture: "pwpc", loadFlags: 1),
+              case .ready(let original) = try registry.completePreparation(sharedTicket, fragment: fragment),
+              case .preparePrivateCopy(let copyTicket, original) = try registry.getSharedLibrary(
+                name: "CarbonLib", architecture: "pwpc", loadFlags: 5),
+              case .ready(let copy) = try registry.completePreparation(copyTicket, fragment: fragment) else {
+            Issue.record("Expected a shared connection and a private copy of it")
+            return
+        }
+        try registry.close(original)
+        #expect(registry.nextReleasedConnection() == original)
+        #expect(try registry.countSymbols(copy) == 0)
+        guard case .prepareLibrary(let againTicket, _, .shared) = try registry.getSharedLibrary(
+                name: "CarbonLib", architecture: "pwpc", loadFlags: 1),
+              case .ready(let again) = try registry.completePreparation(againTicket, fragment: fragment) else {
+            Issue.record("Expected a new shared preparation, not the private copy")
+            return
+        }
+        #expect(again != copy && again != original)
+        try registry.close(again)
+        try registry.close(copy)
+    }
+
     @Test func availableLibraryNeedsHostPreparation() throws {
         var registry = Registry()
         let candidate = Registry.AvailableLibrary(identity: .init(rawValue: 17),
