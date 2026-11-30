@@ -96,6 +96,12 @@ import GraphiteFiles
         #expect(try make(.rootParent, "APP DISK") == (root, true))
         // A missing leaf in a folder that is there keeps the name as given.
         #expect(try make(support, "New File") == (FileSpec(volume: -101, parent: support, name: "New File"), false))
+        // As on Mac OS 9.2.2, a trailing colon on the last name changes
+        // nothing: a file is still named, and a missing item still has a spec.
+        let bbedit = FileSpec(volume: -101, parent: .root, name: "BBEdit")
+        #expect(try make(.root, ":bbedit:") == (bbedit, true))
+        #expect(try make(.root, ":Nowhere:") == (FileSpec(volume: -101, parent: .root, name: "Nowhere"), false))
+        #expect(try make(.rootParent, "Other") == (FileSpec(volume: -101, parent: .rootParent, name: "Other"), false))
     }
 
     @Test func makeSpecErrors() throws {
@@ -107,11 +113,9 @@ import GraphiteFiles
         #expect(throws: MacError.directoryNotFound) { try catalog.makeSpec(volume: -101, directory: .root, name: ":BBEdit:x") }
         #expect(throws: MacError.directoryNotFound) { try catalog.makeSpec(volume: -101, directory: .root, name: ":Nowhere:x") }
         #expect(throws: MacError.directoryNotFound) { try catalog.makeSpec(volume: -101, directory: .root, name: "::x") }
-        #expect(throws: MacError.directoryNotFound) { try catalog.makeSpec(volume: -101, directory: .root, name: ":BBEdit:") }
         #expect(throws: MacError.badName) {
             try catalog.makeSpec(volume: -101, directory: .root, name: PascalString(bytes: [UInt8](repeating: 0x41, count: 32)))
         }
-        #expect(throws: MacError.fileNotFound) { try catalog.makeSpec(volume: -101, directory: .rootParent, name: "Other") }
     }
 
     @Test func forksOpenReadOnlyWithIndependentMarks() throws {
