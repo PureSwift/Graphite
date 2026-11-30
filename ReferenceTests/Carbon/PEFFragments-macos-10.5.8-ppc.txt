@@ -16,6 +16,10 @@ ok duplicate_close 0
 ok second_name_load 0
 ok second_name_same_connection 0
 ok second_name_close 0
+ok same_buffer_load 0
+ok same_buffer_same_connection 1
+ok same_buffer_close 0
+ok shared_lookup -2804
 ok close 0
 ok close_cleared 0
 no_init 0 message ''
