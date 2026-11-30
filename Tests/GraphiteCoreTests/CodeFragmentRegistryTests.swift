@@ -92,7 +92,7 @@ import GraphiteCore
         }
     }
 
-    @Test func privateCopiesHaveIndependentLifetimeAndAreNotDiscoverable() throws {
+    @Test func registeredPrivateCopiesHaveIndependentLifetimeAndAreNotDiscoverable() throws {
         var registry = Registry()
         let shared = Registry.PreparedFragment(libraryName: "Example", architecture: "pwpc", main: 1, exports: [])
         let copy = Registry.PreparedFragment(libraryName: "Example", architecture: "pwpc", main: 2, exports: [])
@@ -109,6 +109,51 @@ import GraphiteCore
         }
         #expect(try registry.countSymbols(privateID) == 0)
         try registry.close(privateID)
+    }
+
+    /// Replays GetSharedLibrary load-flag sequences captured from Mac OS X 10.5.8
+    /// CarbonCore (`CodeFragmentsLifetime-macos-10.5.8-ppc.txt`), labelling
+    /// connections in order of first appearance as the probe does.
+    @Test(arguments: [
+        ([1, 1], "1:c0 1:c0"),
+        ([1, 1, 1], "1:c0 1:c0 1:c0"),
+        ([1, 5, 1], "1:c0 5:c1 1:c1"),
+        ([1, 5, 5, 1], "1:c0 5:c1 5:c2 1:c2"),
+        ([5, 1, 1], "5:c0 1:c1 1:c1"),
+        ([5, 5], "5:c0 5:c1"),
+        ([5, 1, 5, 1], "5:c0 1:c1 5:c2 1:c2"),
+        ([1, 5, 1, 1], "1:c0 5:c1 1:c1 1:c1"),
+    ])
+    func loadFlagSequencesMatchCarbonCore(flags: [UInt32], expected: String) throws {
+        var registry = Registry()
+        try registry.registerAvailable(.init(identity: .init(rawValue: 1), name: "CarbonLib", architecture: "pwpc"))
+        let fragment = Registry.PreparedFragment(libraryName: "CarbonLib", architecture: "pwpc", exports: [])
+        var held: [Registry.ConnectionID] = []
+        var labels: [Registry.ConnectionID: Int] = [:]
+        var output: [String] = []
+        for flag in flags {
+            let id: Registry.ConnectionID
+            switch try registry.getSharedLibrary(name: "CarbonLib", architecture: "pwpc", loadFlags: flag) {
+            case .connected(let found, _):
+                id = found
+            case .preparePrivateCopy(let ticket, _), .prepareLibrary(let ticket, _, _):
+                guard case .ready(let prepared) = try registry.completePreparation(ticket, fragment: fragment) else {
+                    Issue.record("Expected ready connection")
+                    return
+                }
+                id = prepared
+            }
+            let label = labels[id] ?? labels.count
+            labels[id] = label
+            output.append("\(flag):c\(label)")
+            held.append(id)
+        }
+        #expect(output.joined(separator: " ") == expected)
+        // Every load is an owning reference, including a flag-1 load that
+        // returned a private copy, so each closes once.
+        for id in held { try registry.close(id) }
+        for _ in labels { #expect(registry.nextReleasedConnection() != nil) }
+        #expect(registry.nextReleasedConnection() == nil)
     }
 
     @Test func availableLibraryNeedsHostPreparation() throws {
