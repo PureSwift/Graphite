@@ -21,8 +21,9 @@ public enum TextUtilities {
     // The original Macintosh character set stops at 0xD8. Executor's
     // osutil.c records comparison tables measured on a Macintosh:
     // https://github.com/ctm/executor/blob/master/src/osutil.c
-    // CarbonCore on Mac OS X 10.5.8 confirms the grave accent is distinct;
-    // Executor's 0x60 case-fold entry appears to be a transcription error.
+    // Mac OS 9.2.2 and CarbonCore on Mac OS X 10.5.8 confirm the grave accent
+    // is distinct; Executor's 0x60 case-fold entry appears to be a
+    // transcription error.
     private static func folded(_ byte: UInt8, caseSensitive: Bool, diacriticSensitive: Bool) -> UInt8 {
         var value = byte
         if !diacriticSensitive {
