@@ -51,8 +51,11 @@ initializer and imports silently do nothing. Observed results:
   was not rejected by `GetMemFragment`; a real `cfrg` was not involved.
 - `GetIndSymbol` returns exports in loader export-table order (hash order), and
   exported symbols report class 2 for a Retro68-built library's functions.
-- Loading the same memory fragment twice, even under one name, produces two
-  distinct connections; memory fragments are not shared by name.
+- Loading the same fragment bytes again from a new buffer, under the same or
+  a different name, produces a distinct connection. The capture does not show
+  a second load of the same buffer, or whether `GetSharedLibrary` can find a
+  memory fragment by its name; the probe now prints these as `same_buffer_*`
+  and `shared_lookup_*`, which the checked-in capture predates.
 - Real Retro68 output imports `InterfaceLib`, which does not exist on OS X, so
   such libraries fail with -2804 here. The Retro68 `MakePEF` writes no
   initializer or terminator, only exports and a main entry.
@@ -68,8 +71,21 @@ copies of `CarbonLib` on the same host:
 - A flag-1 load after a private copy returns the most recently loaded
   connection for that name, including the private copy: loading 1, 5, 1 yields
   connections c0, c1, c1, and 1, 5, 5, 1 yields c0, c1, c2, c2. Repeated flag-1
-  loads with no private copy in between return the same connection.
+  loads with no private copy in between return the same connection. A private
+  copy loaded before any shared connection is not returned: 5, 1, 1 yields c0,
+  c1, c1. A flag-1 load that returns a private copy is an owning reference, so
+  that connection closes once per load.
 - Passing a closed connection to `CountSymbols` kills the process, so stale
   connection handling cannot be observed as a result code. A null connection
   returns -50; a garbage value kills the process. Run `stale` or `garbage` by
   name to see this.
+- The probe's `original_closed_*` lines, which the checked-in capture predates,
+  show what a flag-1 load returns after the shared connection a private copy
+  was made from has closed while the copy is still open.
+
+Graphite's `CodeFragmentRegistry` replays the captured load sequences in its
+tests. Where the reference system crashes, Graphite returns a result code
+instead: a closed or unknown connection fails with -2801 (`cfragNoConnectionErr`),
+as Graphite cannot kill the guest process at that point and a result code is
+safer for the host. Until `original_closed_*` is captured, Graphite returns the
+open private copy in that case.
