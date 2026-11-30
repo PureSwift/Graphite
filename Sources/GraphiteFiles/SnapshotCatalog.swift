@@ -172,6 +172,7 @@ public struct SnapshotCatalog: Sendable {
     /// - Throws: nsvErr for another volume or a full pathname naming one,
     ///   dirNFErr for a folder that is not there (or a path through a file
     ///   or above the root), bdNamErr for a name longer than HFS allows.
+    ///   Checked against Mac OS 9.2.2 (`ReferenceTests/Retro68`).
     public func makeSpec(volume: Int16, directory: DirectoryID,
                          name: PascalString) throws(MacError) -> (spec: FileSpec, exists: Bool) {
         guard volume == self.volume else { throw .noSuchVolume }
@@ -179,7 +180,9 @@ public struct SnapshotCatalog: Sendable {
         if folder == .rootParent, !name.bytes.contains(UInt8(ascii: ":")) {
             // The root's parent holds only the root, named as the volume.
             guard !name.isEmpty else { throw .directoryNotFound }
-            guard Self.sameName(name, volumeName) else { throw .fileNotFound }
+            guard Self.sameName(name, volumeName) else {
+                return (FileSpec(volume: volume, parent: .rootParent, name: name), false)
+            }
             return (FileSpec(volume: volume, parent: .rootParent, name: volumeName), true)
         }
         var bytes = name.bytes[...]
@@ -206,13 +209,13 @@ public struct SnapshotCatalog: Sendable {
             }
             guard part.count <= Self.nameLength else { throw .badName }
             let partName = PascalString(bytes: Array(part))
+            // Mac OS 9.2.2 treats a trailing colon on the last name like none:
+            // ":File:" names the file, and ":Missing:" is fnfErr with a spec.
             let trailingColon = index == parts.count - 2 && parts[parts.count - 1].isEmpty
             if isLast || trailingColon {
                 guard let id = child(named: partName, in: folder) else {
-                    if trailingColon { throw .directoryNotFound }
                     return (FileSpec(volume: volume, parent: folder, name: partName), false)
                 }
-                if trailingColon, nodes[id]!.file != nil { throw .directoryNotFound }
                 return (FileSpec(volume: volume, parent: folder, name: nodes[id]!.name), true)
             }
             guard let id = child(named: partName, in: folder), nodes[id]!.file == nil else {
