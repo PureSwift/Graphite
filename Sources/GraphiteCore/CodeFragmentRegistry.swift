@@ -108,6 +108,9 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
     private struct Connection: Sendable {
         let fragment: PreparedFragment
         let visibility: Visibility
+        /// Whether a flag-1 load can return this connection. Shared connections
+        /// are; a private copy is only when made while the name was loaded.
+        let discoverable: Bool
         var state: State
         var references: Int
         var externalReferences: Int
@@ -147,8 +150,15 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
 
     /// Registers a prepared shared-library connection. Initialization is not
     /// committed until `completeInitialization` reports successful execution.
+    /// A private copy registered here is never returned by a flag-1 load; one
+    /// prepared from an existing connection by `getSharedLibrary` can be.
     public mutating func register(_ fragment: PreparedFragment,
                                   visibility: Visibility = .shared) throws(MacError) -> Registration {
+        try register(fragment, visibility: visibility, discoverable: visibility == .shared)
+    }
+
+    private mutating func register(_ fragment: PreparedFragment, visibility: Visibility,
+                                   discoverable: Bool) throws(MacError) -> Registration {
         guard !fragment.libraryName.isEmpty, fragment.libraryName.count <= 63 else { throw .parameter }
         if let unresolved = fragment.unresolvedStrongImport {
             // Mac OS X 10.5 CarbonCore: -2804 for a missing library, -2807 for a
@@ -174,7 +184,8 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
         let id = ConnectionID(rawValue: nextID)
         nextID &+= 1
         let state: State = fragment.initializer == nil ? .ready : .initializing
-        connections[id] = Connection(fragment: fragment, visibility: visibility, state: state,
+        connections[id] = Connection(fragment: fragment, visibility: visibility,
+                                     discoverable: discoverable, state: state,
                                      references: 1, externalReferences: 1)
         for dependency in fragment.dependencies {
             connections[dependency]?.references += 1
@@ -198,12 +209,18 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
 
     /// Finds a registered, initialized library. `retain` models an owning
     /// reference; a non-owning find does not extend its lifetime.
+    ///
+    /// Mac OS X 10.5 CarbonCore returns the most recently loaded connection for
+    /// the name, including a private copy made while the name was already
+    /// loaded (loads 1, 5, 1 yield c0, c1, c1). A private copy loaded first is
+    /// not returned (5, 1 yields c0, c1).
     public mutating func sharedLibrary(name: PascalString, architecture: FourCharCode,
                                        retain: Bool) throws(MacError) -> (ConnectionID, Address?) {
-        guard let entry = connections.first(where: {
-            if case .privateCopy = $0.value.visibility { return false }
-            return $0.value.fragment.libraryName.bytes == name.bytes && $0.value.fragment.architecture == architecture
-        }), case .ready = entry.value.state else { throw MacError(-2804) }
+        guard let entry = connections.filter({
+            $0.value.discoverable && $0.value.fragment.libraryName.bytes == name.bytes &&
+                $0.value.fragment.architecture == architecture
+        }).max(by: { $0.key.rawValue < $1.key.rawValue }),
+              case .ready = entry.value.state else { throw MacError(-2804) }
         if retain {
             guard entry.value.references < Int.max else { throw MacError(-2809) }
             connections[entry.key]?.references += 1
@@ -259,7 +276,8 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
         guard fragment.libraryName.bytes == pending.name.bytes,
               fragment.architecture == pending.architecture else { throw .parameter }
         if let source = pending.source { _ = try readyConnection(source) }
-        let registration = try register(fragment, visibility: pending.visibility)
+        let registration = try register(fragment, visibility: pending.visibility,
+                                        discoverable: pending.visibility == .shared || pending.source != nil)
         preparations.removeValue(forKey: id)
         return registration
     }
