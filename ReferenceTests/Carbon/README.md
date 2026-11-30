@@ -35,7 +35,8 @@ other usable, and the second close succeeded.
 
 `PEFFragmentsCapture.py` assembles small PEF containers (no compiler needed) and
 loads them with `GetMemFragment`, or `GetDiskFragment` when run with `disk`. Its
-output on the same Mac OS X 10.5.8 iBook is `PEFFragments-macos-10.5.8-ppc.txt`.
+output on the same Mac OS X 10.5.8 iBook is `PEFFragments-macos-10.5.8-ppc.txt`,
+and with `disk` it is `PEFFragmentsDisk-macos-10.5.8-ppc.txt`.
 The container must declare two instantiated sections (code and data); with only
 one, CFM ignores the transition vectors in the data section, so main, the
 initializer and imports silently do nothing. Observed results:
@@ -51,11 +52,13 @@ initializer and imports silently do nothing. Observed results:
   was not rejected by `GetMemFragment`; a real `cfrg` was not involved.
 - `GetIndSymbol` returns exports in loader export-table order (hash order), and
   exported symbols report class 2 for a Retro68-built library's functions.
-- Loading the same fragment bytes again from a new buffer, under the same or
-  a different name, produces a distinct connection. The capture does not show
-  a second load of the same buffer, or whether `GetSharedLibrary` can find a
-  memory fragment by its name; the probe now prints these as `same_buffer_*`
-  and `shared_lookup_*`, which the checked-in capture predates.
+- Loading the same fragment bytes again from a new buffer (or a new file with
+  `disk`), under the same or a different name, produces a distinct
+  connection. Loading the same buffer again returns the same connection, and
+  each load is closed separately (`same_buffer_*`), so memory fragments are
+  shared by their container, not their name.
+- `GetSharedLibrary` with flag 1 does not find a loaded memory or disk
+  fragment by its name; it returns -2804 (`shared_lookup`).
 - Real Retro68 output imports `InterfaceLib`, which does not exist on OS X, so
   such libraries fail with -2804 here. The Retro68 `MakePEF` writes no
   initializer or terminator, only exports and a main entry.
@@ -79,13 +82,11 @@ copies of `CarbonLib` on the same host:
   connection handling cannot be observed as a result code. A null connection
   returns -50; a garbage value kills the process. Run `stale` or `garbage` by
   name to see this.
-- The probe's `original_closed_*` lines, which the checked-in capture predates,
-  show what a flag-1 load returns after the shared connection a private copy
-  was made from has closed while the copy is still open.
+- After the shared connection a private copy was made under closes, a flag-1
+  load succeeds but does not return the still-open copy (`original_closed_*`).
 
 Graphite's `CodeFragmentRegistry` replays the captured load sequences in its
 tests. Where the reference system crashes, Graphite returns a result code
 instead: a closed or unknown connection fails with -2801 (`cfragNoConnectionErr`),
 as Graphite cannot kill the guest process at that point and a result code is
-safer for the host. Until `original_closed_*` is captured, Graphite returns the
-open private copy in that case.
+safer for the host.
