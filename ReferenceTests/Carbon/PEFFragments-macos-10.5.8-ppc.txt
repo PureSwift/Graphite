@@ -1,0 +1,100 @@
+ok 0 message ''
+ok main_null 1
+ok count 0 3
+ok index 0 0 'Alpha' 1
+ok index 1 0 'Zeta' 1
+ok index 2 0 'Mid' 1
+ok find Zeta 0
+ok find Alpha 0
+ok find Mid 0
+ok find Only -2802
+ok find alpha -2802
+ok find Function -2802
+ok duplicate_load 0
+ok duplicate_same_connection 0
+ok duplicate_close 0
+ok second_name_load 0
+ok second_name_same_connection 0
+ok second_name_close 0
+ok same_buffer_load 0
+ok same_buffer_same_connection 1
+ok same_buffer_close 0
+ok shared_lookup -2804
+ok close 0
+ok close_cleared 0
+no_init 0 message ''
+no_init main_null 1
+no_init count 0 1
+no_init index 0 0 'Only' 1
+no_init find Zeta -2802
+no_init find Alpha -2802
+no_init find Mid -2802
+no_init find Only 0
+no_init find alpha -2802
+no_init find Function -2802
+no_init close 0
+no_init close_cleared 0
+init_nonzero -2821 message '<GraphiteProbe><GraphiteProbe><><>'
+init_negative -2821 message '<GraphiteProbe><GraphiteProbe><><>'
+strong_missing_library -2804 message '<GraphiteProbe><GraphiteProbe><GraphiteNoSuchLibrary><>'
+strong_missing_symbol -2807 message '<GraphiteProbe><GraphiteProbe><CarbonLib><GraphiteMissingSymbol>'
+strong_present_symbol 0 message ''
+strong_present_symbol main_null 1
+strong_present_symbol count 0 0
+strong_present_symbol find Zeta -2802
+strong_present_symbol find Alpha -2802
+strong_present_symbol find Mid -2802
+strong_present_symbol find Only -2802
+strong_present_symbol find alpha -2802
+strong_present_symbol find Function -2802
+strong_present_symbol close 0
+strong_present_symbol close_cleared 0
+weak_missing_library 0 message ''
+weak_missing_library main_null 1
+weak_missing_library count 0 0
+weak_missing_library find Zeta -2802
+weak_missing_library find Alpha -2802
+weak_missing_library find Mid -2802
+weak_missing_library find Only -2802
+weak_missing_library find alpha -2802
+weak_missing_library find Function -2802
+weak_missing_library close 0
+weak_missing_library close_cleared 0
+weak_missing_symbol 0 message ''
+weak_missing_symbol main_null 1
+weak_missing_symbol count 0 0
+weak_missing_symbol find Zeta -2802
+weak_missing_symbol find Alpha -2802
+weak_missing_symbol find Mid -2802
+weak_missing_symbol find Only -2802
+weak_missing_symbol find alpha -2802
+weak_missing_symbol find Function -2802
+weak_missing_symbol close 0
+weak_missing_symbol close_cleared 0
+missing_symbol_data_class -2807 message '<GraphiteProbe><GraphiteProbe><CarbonLib><GraphiteMissingSymbol>'
+missing_symbol_interfacelib -2804 message '<GraphiteProbe><GraphiteProbe><InterfaceLib><>'
+missing_symbol_system -2804 message '<GraphiteProbe><GraphiteProbe><System><>'
+with_main 0 message ''
+with_main main_null 0
+with_main count 0 1
+with_main index 0 0 'Only' 1
+with_main find Zeta -2802
+with_main find Alpha -2802
+with_main find Mid -2802
+with_main find Only 0
+with_main find alpha -2802
+with_main find Function -2802
+with_main close 0
+with_main close_cleared 0
+bad_architecture 0 message ''
+bad_architecture main_null 1
+bad_architecture count 0 0
+bad_architecture find Zeta -2802
+bad_architecture find Alpha -2802
+bad_architecture find Mid -2802
+bad_architecture find Only -2802
+bad_architecture find alpha -2802
+bad_architecture find Function -2802
+bad_architecture close 0
+bad_architecture close_cleared 0
+bad_tag -2806 message '<GraphiteProbe>'
