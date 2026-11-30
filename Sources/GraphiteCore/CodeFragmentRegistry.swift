@@ -108,9 +108,10 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
     private struct Connection: Sendable {
         let fragment: PreparedFragment
         let visibility: Visibility
-        /// Whether a flag-1 load can return this connection. Shared connections
-        /// are; a private copy is only when made while the name was loaded.
-        let discoverable: Bool
+        /// For a private copy made while the name was loaded, the shared
+        /// connection it was made under. A flag-1 load can return the copy
+        /// only while that connection is open.
+        let original: ConnectionID?
         var state: State
         var references: Int
         var externalReferences: Int
@@ -120,6 +121,7 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
         let architecture: FourCharCode
         let visibility: Visibility
         let source: ConnectionID?
+        let original: ConnectionID?
     }
 
     private var connections: [ConnectionID: Connection] = [:]
@@ -154,11 +156,11 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
     /// prepared from an existing connection by `getSharedLibrary` can be.
     public mutating func register(_ fragment: PreparedFragment,
                                   visibility: Visibility = .shared) throws(MacError) -> Registration {
-        try register(fragment, visibility: visibility, discoverable: visibility == .shared)
+        try register(fragment, visibility: visibility, original: nil)
     }
 
     private mutating func register(_ fragment: PreparedFragment, visibility: Visibility,
-                                   discoverable: Bool) throws(MacError) -> Registration {
+                                   original: ConnectionID?) throws(MacError) -> Registration {
         guard !fragment.libraryName.isEmpty, fragment.libraryName.count <= 63 else { throw .parameter }
         if let unresolved = fragment.unresolvedStrongImport {
             // Mac OS X 10.5 CarbonCore: -2804 for a missing library, -2807 for a
@@ -185,7 +187,7 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
         nextID &+= 1
         let state: State = fragment.initializer == nil ? .ready : .initializing
         connections[id] = Connection(fragment: fragment, visibility: visibility,
-                                     discoverable: discoverable, state: state,
+                                     original: original, state: state,
                                      references: 1, externalReferences: 1)
         for dependency in fragment.dependencies {
             connections[dependency]?.references += 1
@@ -213,11 +215,12 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
     /// Mac OS X 10.5 CarbonCore returns the most recently loaded connection for
     /// the name, including a private copy made while the name was already
     /// loaded (loads 1, 5, 1 yield c0, c1, c1). A private copy loaded first is
-    /// not returned (5, 1 yields c0, c1).
+    /// not returned (5, 1 yields c0, c1), and neither is a copy whose shared
+    /// original has closed.
     public mutating func sharedLibrary(name: PascalString, architecture: FourCharCode,
                                        retain: Bool) throws(MacError) -> (ConnectionID, Address?) {
         guard let entry = connections.filter({
-            $0.value.discoverable && $0.value.fragment.libraryName.bytes == name.bytes &&
+            isDiscoverable($0.value) && $0.value.fragment.libraryName.bytes == name.bytes &&
                 $0.value.fragment.architecture == architecture
         }).max(by: { $0.key.rawValue < $1.key.rawValue }),
               case .ready = entry.value.state else { throw MacError(-2804) }
@@ -252,8 +255,12 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
         case 5:
             do {
                 let (id, _) = try sharedLibrary(name: name, architecture: architecture, retain: false)
+                let original = connections.first(where: {
+                    $0.value.visibility == .shared && $0.value.fragment.libraryName.bytes == name.bytes &&
+                        $0.value.fragment.architecture == architecture
+                })?.key
                 let ticket = try beginPreparation(name: name, architecture: architecture,
-                                                  visibility: .privateCopy, source: id)
+                                                  visibility: .privateCopy, source: id, original: original)
                 return .preparePrivateCopy(ticket, id)
             } catch {
                 guard error.code == -2804 else { throw error }
@@ -276,8 +283,7 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
         guard fragment.libraryName.bytes == pending.name.bytes,
               fragment.architecture == pending.architecture else { throw .parameter }
         if let source = pending.source { _ = try readyConnection(source) }
-        let registration = try register(fragment, visibility: pending.visibility,
-                                        discoverable: pending.visibility == .shared || pending.source != nil)
+        let registration = try register(fragment, visibility: pending.visibility, original: pending.original)
         preparations.removeValue(forKey: id)
         return registration
     }
@@ -361,6 +367,13 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
         }
     }
 
+    private func isDiscoverable(_ connection: Connection) -> Bool {
+        if case .shared = connection.visibility { return true }
+        guard let original = connection.original, let shared = connections[original],
+              case .ready = shared.state else { return false }
+        return true
+    }
+
     private func readyConnection(_ id: ConnectionID) throws(MacError) -> Connection {
         guard let connection = connections[id], case .ready = connection.state else { throw MacError(-2801) }
         return connection
@@ -378,12 +391,13 @@ public struct CodeFragmentRegistry<Address: Hashable & Sendable>: Sendable {
     }
 
     private mutating func beginPreparation(name: PascalString, architecture: FourCharCode,
-                                           visibility: Visibility, source: ConnectionID? = nil) throws(MacError) -> PreparationID {
+                                           visibility: Visibility, source: ConnectionID? = nil,
+                                           original: ConnectionID? = nil) throws(MacError) -> PreparationID {
         guard nextPreparationID != 0 else { throw MacError(-2809) }
         let id = PreparationID(rawValue: nextPreparationID)
         nextPreparationID &+= 1
         preparations[id] = PendingPreparation(name: name, architecture: architecture,
-                                              visibility: visibility, source: source)
+                                              visibility: visibility, source: source, original: original)
         return id
     }
 }
