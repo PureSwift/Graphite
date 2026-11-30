@@ -49,3 +49,50 @@ Format `GEQ1` is four ASCII magic bytes followed by four matrices in mode order
 `caseSensitive * 2 + diacriticSensitive`. Each matrix contains 256 rows in
 first-byte order, each row 32 bytes. The bit `secondByte % 8` in byte
 `secondByte / 8` is one when EqualString returned true.
+
+## Mac OS 9 under UTM
+
+Captured on Mac OS 9.2.2 in UTM (QEMU `mac99`, PowerPC), with File Sharing
+on. Mac OS 9 there did not mount disk images attached as USB drives, and it
+does not mount an IDE disk without driver partitions. `MakeIDEDisk.py` copies
+the partition map and drivers from the VM's own system disk, adds an HFS
+partition and copies the applications onto it:
+
+```sh
+export PATH=/path/to/Retro68-build/toolchain/bin:$PATH
+python3 ReferenceTests/Retro68/MakeIDEDisk.py "/path/to/Mac OS 9.2.2.utm/Data/SYSTEM.qcow2" \
+  Graphite-Capture.img GraphiteCapture /tmp/graphite-reference-ppc/FileManagerCapture.bin
+```
+
+The `mac99` machine has two IDE buses; UTM's empty CD drive holds the second,
+so replace it with the image (in `config.plist`, or UTM's settings) while the
+VM is shut down. Launch the application from the mounted volume, shut down
+from the Special menu, then read the result back:
+
+```sh
+hmount Graphite-Capture.img 1 && hcopy -r :FileManager.txt FileManager.txt; humount
+```
+
+## File Manager
+
+`FileManagerCapture.c` makes a folder `GFMProbe`, records how `FSMakeFSSpec`
+resolves names and partial pathnames and how a locked file's forks open, then
+removes the folder. Its output on Mac OS 9.2.2 is
+`FileManager-macos-9.2.2-ppc.txt`, unmodified (CR line endings). Graphite's
+`SnapshotCatalog` follows it:
+
+- An item that exists comes back with the catalog's spelling; a missing one
+  is fnfErr with the name as given.
+- A name with a colon that does not start with one is a full pathname
+  (`Sub:` is nsvErr). A trailing colon on the last name changes nothing: a
+  file is still named, and a missing item is still fnfErr with a spec.
+- A path through a file, a missing folder, `::` above the root, folder 1 with
+  an empty name, and an unknown folder ID are dirNFErr. Folder 1 with another
+  name than the volume's is fnfErr with a spec in folder 1.
+- A 32-byte name is bdNamErr; 31 bytes is accepted.
+- Two read-only opens of a fork get distinct reference numbers. A number just
+  closed was not given to the next open.
+- A locked file opens for reading with fsCurPerm and fsRdPerm, and a write
+  then fails with wrPermErr (-61). Opening it for writing returned -5000
+  (afpAccessDenied) because File Sharing was on; without it the File Manager
+  documents permErr (-54), which Graphite returns.
