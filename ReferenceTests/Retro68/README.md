@@ -32,6 +32,11 @@ OS 9 and a 68k system when available.
 
 ## Compare EqualString
 
+`EqualString-macos-9.2.2-ppc.bin` is the capture from Mac OS 9.2.2 under UTM
+(see below). It is byte-identical to the Mac OS X 10.5.8 CarbonCore capture,
+`../Carbon/EqualString-macos-10.5.8-ppc.bin`, and Graphite passes against it.
+SHA-256: `81cfed0c4bc3deb1d4bc2d02f82ef9ecb32e781fefa42344c73b1dcc4af91559`
+
 Set `GRAPHITE_EQUALSTRING_CAPTURE` to the absolute path of the captured data
 fork and run `TextUtilitiesTests/capturedCarbonResults()` in Xcode, or:
 
