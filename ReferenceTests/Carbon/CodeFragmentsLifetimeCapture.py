@@ -101,3 +101,20 @@ def ids(sequence):
 
 for seq in ([1, 1], [1, 1, 1], [1, 5, 1], [1, 5, 5, 1], [5, 1, 1], [5, 5], [5, 1, 5, 1], [1, 5, 1, 1]):
     ids(seq)
+
+
+def shared_after_original_closed():
+    """A flag-1 load after the shared connection that a private copy was made
+    from has closed, while that copy is still open."""
+    shared = open_library('CarbonLib', 1)[1]
+    status, copy = open_library('CarbonLib', 5)
+    copy_value = copy.value
+    print 'original_closed_copy', status
+    print 'original_closed_close', release(shared)
+    status, again = open_library('CarbonLib', 1)
+    print 'original_closed_shared', status, 'same_as_copy', int(again.value == copy_value)
+    if status == 0:
+        release(again)
+    release(copy)
+
+shared_after_original_closed()
