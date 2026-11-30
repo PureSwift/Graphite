@@ -4,7 +4,8 @@
 Mac OS X 10.5.8 (build 9L31a), using the system's 32-bit Python 2.5.1 and
 CarbonCore's `EqualString` through ctypes. It contains the `GEQ1` matrix
 described in the [Retro68 reference workflow](../Retro68/README.md). It is an
-OS X Carbon reference, not a capture from Classic Mac OS 9.
+OS X Carbon reference, not a capture from Classic Mac OS 9; the Mac OS 9.2.2
+capture in `../Retro68` is byte-identical to it.
 
 SHA-256: `81cfed0c4bc3deb1d4bc2d02f82ef9ecb32e781fefa42344c73b1dcc4af91559`
 
