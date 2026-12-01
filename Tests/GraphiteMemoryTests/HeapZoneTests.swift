@@ -191,3 +191,149 @@ import GraphiteMemory
         #expect(try zone.pointerSize(zone.newPointer(0)) == 0)
     }
 }
+
+/// Guest memory that refuses the writes a test picks, as a host's checked memory can.
+private final class RefusingMemory: GuestMemory {
+    let bytes: ByteGuestMemory
+    var refuses: (UInt32, [UInt8]) -> Bool = { _, _ in false }
+
+    init(base: UInt32, count: Int) { bytes = ByteGuestMemory(base: base, count: count) }
+
+    func read(_ address: UInt32, count: Int) throws(MacError) -> [UInt8] {
+        try bytes.read(address, count: count)
+    }
+
+    func write(_ data: [UInt8], at address: UInt32) throws(MacError) {
+        guard !refuses(address, data) else { throw .memoryAddress }
+        try bytes.write(data, at: address)
+    }
+}
+
+/// A write the host refuses leaves the zone as it was: no block or master pointer lost, and
+/// memAdrErr for the call.
+@Suite struct HeapZoneFaultTests {
+
+    private func zone() -> (HeapZone, RefusingMemory) {
+        let memory = RefusingMemory(base: 0x1000, count: 4096)
+        return (HeapZone(memory: memory, range: 0x1000 ..< 0x2000), memory)
+    }
+
+    /// The zone's accounting, to compare before and after a refused write.
+    private func snapshot(_ zone: HeapZone) -> (UInt32, UInt32) { (zone.freeBytes, zone.largestBlock) }
+
+    @Test func newPointerClearRollsBack() throws {
+        let (zone, memory) = zone()
+        let before = snapshot(zone)
+        memory.refuses = { _, data in data.count == 40 }
+        #expect(throws: MacError.memoryAddress) { try zone.newPointer(40, clear: true) }
+        #expect(zone.memError == -110)
+        #expect(snapshot(zone) == before)
+        memory.refuses = { _, _ in false }
+        #expect(try zone.newPointer(40, clear: true) == 0x1000)
+    }
+
+    @Test func newHandleRollsBackItsBlockAndMasterPointer() throws {
+        let (zone, memory) = zone()
+        // The block of master pointers, made by a first handle, stays.
+        try zone.disposeHandle(zone.newHandle(0))
+        let before = snapshot(zone)
+        let next = try zone.newHandle(0)
+        try zone.disposeHandle(next)
+        for refused in [{ (_: UInt32, data: [UInt8]) in data.count == 40 },      // clearing the block
+                        { (address: UInt32, data: [UInt8]) in address == next && data.count == 4 }] {  // the master pointer
+            memory.refuses = refused
+            #expect(throws: MacError.memoryAddress) { try zone.newHandle(40, clear: true) }
+            #expect(snapshot(zone) == before)
+            memory.refuses = { _, _ in false }
+        }
+        // The same master pointer comes next, as it would have.
+        #expect(try zone.newHandle(40, clear: true) == next)
+    }
+
+    @Test func refusedMasterBlockIsForgotten() throws {
+        let (zone, memory) = zone()
+        let before = snapshot(zone)
+        memory.refuses = { _, data in data.count == HeapZone.mastersPerBlock * 4 }
+        #expect(throws: MacError.memoryAddress) { try zone.newHandle(8) }
+        #expect(throws: MacError.memoryAddress) { try zone.newEmptyHandle() }
+        #expect(snapshot(zone) == before)
+        memory.refuses = { _, _ in false }
+        #expect(try zone.newHandle(8) != 0)
+    }
+
+    @Test func newEmptyHandleReleasesItsMasterPointer() throws {
+        let (zone, memory) = zone()
+        try zone.disposeHandle(zone.newEmptyHandle())
+        let next = try zone.newEmptyHandle()
+        try zone.disposeHandle(next)
+        memory.refuses = { address, _ in address == next }
+        #expect(throws: MacError.memoryAddress) { try zone.newEmptyHandle() }
+        #expect(zone.handleID(next) == nil)
+        memory.refuses = { _, _ in false }
+        #expect(try zone.newEmptyHandle() == next)
+    }
+
+    @Test func disposeHandleChangesNothingWhenRefused() throws {
+        let (zone, memory) = zone()
+        let handle = try zone.newHandle(16)
+        try zone.update(handle, setting: .resource)
+        var disposed: [HandleID] = []
+        zone.resourceDisposed = { disposed.append($0) }
+        let before = snapshot(zone)
+        memory.refuses = { address, _ in address == handle }
+        #expect(throws: MacError.memoryAddress) { try zone.disposeHandle(handle) }
+        #expect(snapshot(zone) == before)
+        #expect(disposed.isEmpty)
+        #expect(try zone.handleSize(handle) == 16)
+        #expect(try zone.state(handle) == .resource)
+    }
+
+    @Test func setHandleSizeKeepsTheOldBlockWhenAMoveIsRefused() throws {
+        let (zone, memory) = zone()
+        let handle = try zone.newHandle(8)
+        let block = try memory.load32(handle)
+        try memory.write([1, 2, 3, 4, 5, 6, 7, 8], at: block)
+        // A pointer after the block, so growing has to move it.
+        _ = try zone.newPointer(8)
+        let before = snapshot(zone)
+        for refused in [{ (_: UInt32, data: [UInt8]) in data.count == 8 },          // copying the bytes
+                        { (address: UInt32, _: [UInt8]) in address == handle }] {   // the master pointer
+            memory.refuses = refused
+            #expect(throws: MacError.memoryAddress) { try zone.setHandleSize(handle, 200) }
+            #expect(snapshot(zone) == before)
+            #expect(try zone.handleSize(handle) == 8)
+            #expect(try memory.load32(handle) == block)
+            #expect(try zone.recoverHandle(block) == handle)
+            memory.refuses = { _, _ in false }
+        }
+        try zone.setHandleSize(handle, 200)
+        #expect(try memory.read(memory.load32(handle), count: 8) == [1, 2, 3, 4, 5, 6, 7, 8])
+    }
+
+    @Test func emptyAndPurgeChangeNothingWhenRefused() throws {
+        let (zone, memory) = zone()
+        let handle = try zone.newHandle(32)
+        try zone.update(handle, setting: .purgeable)
+        let before = snapshot(zone)
+        memory.refuses = { address, _ in address == handle }
+        #expect(throws: MacError.memoryAddress) { try zone.emptyHandle(handle) }
+        #expect(throws: MacError.memoryAddress) { try zone.purge(needing: 4096) }
+        #expect(snapshot(zone) == before)
+        #expect(try zone.handleSize(handle) == 32)
+        #expect(try zone.state(handle) == .purgeable)
+    }
+
+    @Test func reallocateHandleLeavesAnEmptyHandleWhenRefused() throws {
+        let (zone, memory) = zone()
+        let handle = try zone.newHandle(32)
+        try zone.emptyHandle(handle)
+        let empty = snapshot(zone)
+        try zone.reallocateHandle(handle, 32)
+        // Freeing the old block clears the master pointer; the new block's address is refused.
+        memory.refuses = { address, data in address == handle && data != [0, 0, 0, 0] }
+        #expect(throws: MacError.memoryAddress) { try zone.reallocateHandle(handle, 48) }
+        #expect(snapshot(zone) == empty)
+        #expect(throws: MacError.nilHandle) { try zone.handleSize(handle) }
+        #expect(try memory.load32(handle) == 0)
+    }
+}
