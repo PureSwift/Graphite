@@ -138,7 +138,7 @@ let package = Package(
         ),
         .target(
             name: "GraphiteAutomation",
-            dependencies: ["GraphiteCore", "GraphiteFiles"]
+            dependencies: ["GraphiteCore", "GraphiteFiles", "GraphiteEvents"]
         ),
         .target(
             name: "Graphite2D",
@@ -196,7 +196,7 @@ let package = Package(
         ),
         .testTarget(
             name: "GraphiteAutomationTests",
-            dependencies: ["GraphiteAutomation"]
+            dependencies: ["GraphiteAutomation", "GraphiteEvents"]
         ),
         .testTarget(
             name: "Graphite2DTests",
