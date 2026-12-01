@@ -114,11 +114,13 @@ public final class HeapZone {
         try record { () throws(MacError) -> UInt32 in
             guard size >= 0 else { throw .memorySize }
             let handle = try takeMaster()
+            var address: UInt32?
             do throws(MacError) {
-                let address = try allocate(Self.physical(size), owner: .handle(handle), logical: UInt32(size))
-                if clear { try memory.zero(address, count: Int(size)) }
-                try memory.store32(address, at: handle)
+                address = try allocate(Self.physical(size), owner: .handle(handle), logical: UInt32(size))
+                if clear { try memory.zero(address!, count: Int(size)) }
+                try memory.store32(address!, at: handle)
             } catch {
+                if let address { removeBlock(at: address) }
                 releaseMaster(handle)
                 throw error
             }
@@ -130,7 +132,12 @@ public final class HeapZone {
     public func newEmptyHandle() throws(MacError) -> UInt32 {
         try record { () throws(MacError) -> UInt32 in
             let handle = try takeMaster()
-            try memory.store32(0, at: handle)
+            do throws(MacError) {
+                try memory.store32(0, at: handle)
+            } catch {
+                releaseMaster(handle)
+                throw error
+            }
             return handle
         }
     }
@@ -140,9 +147,10 @@ public final class HeapZone {
         try record { () throws(MacError) in
             guard handle != 0 else { return }
             let master = try live(handle)
+            // The guest's master pointer first: if its memory refuses, nothing has changed.
+            try memory.store32(0, at: handle)
             if master.state.contains(.resource) { resourceDisposed?(HandleID(handle: handle, generation: master.generation)) }
             if let index = index(of: .handle(handle)) { blocks.remove(at: index) }
-            try memory.store32(0, at: handle)
             releaseMaster(handle)
         }
     }
@@ -174,11 +182,17 @@ public final class HeapZone {
             let address = try allocate(physical, owner: .pointer, logical: UInt32(size), keeping: handle)
             index = self.index(of: .handle(handle))!
             let old = blocks[index]
-            try memory.move(from: old.address, to: address, count: Int(old.logical))
+            // Copy and repoint before letting the old block go, so a refused write leaves it.
+            do throws(MacError) {
+                try memory.move(from: old.address, to: address, count: Int(old.logical))
+                try memory.store32(address, at: handle)
+            } catch {
+                removeBlock(at: address)
+                throw error
+            }
             blocks.remove(at: index)
             let moved = self.index(at: address)!
             blocks[moved].owner = .handle(handle)
-            try memory.store32(address, at: handle)
         }
     }
 
@@ -205,7 +219,13 @@ public final class HeapZone {
                 try freeBlock(at: index, of: handle)
             }
             let address = try allocate(Self.physical(size), owner: .handle(handle), logical: UInt32(size))
-            try memory.store32(address, at: handle)
+            do throws(MacError) {
+                try memory.store32(address, at: handle)
+            } catch {
+                // The old block is gone; the handle is left empty, its master pointer nil.
+                removeBlock(at: address)
+                throw error
+            }
         }
     }
 
@@ -261,7 +281,12 @@ public final class HeapZone {
         try record { () throws(MacError) -> UInt32 in
             guard size >= 0 else { throw .memorySize }
             let address = try allocate(Self.physical(size), owner: .pointer, logical: UInt32(size))
-            if clear { try memory.zero(address, count: Int(size)) }
+            do throws(MacError) {
+                if clear { try memory.zero(address, count: Int(size)) }
+            } catch {
+                removeBlock(at: address)
+                throw error
+            }
             return address
         }
     }
@@ -401,6 +426,8 @@ public final class HeapZone {
         }
     }
 
+    /// A fault partway through leaves every block recorded where its bytes are; a handle whose
+    /// master pointer couldn't be written may point at where its block was.
     private func compactBlocks() throws(MacError) {
         var cursor = range.lowerBound
         for index in blocks.indices {
@@ -429,9 +456,15 @@ public final class HeapZone {
 
     /// Frees a handle's block, and the state that went with it.
     private func freeBlock(at index: Int, of handle: UInt32) throws(MacError) {
+        // The guest's master pointer first: if its memory refuses, nothing has changed.
+        try memory.store32(0, at: handle)
         blocks.remove(at: index)
         masters[handle]?.state = []
-        try memory.store32(0, at: handle)
+    }
+
+    /// Forgets a block just placed, after a write to it failed.
+    private func removeBlock(at address: UInt32) {
+        if let index = index(at: address) { blocks.remove(at: index) }
     }
 
     /// A handle's master, if the handle has a block: nilHandleErr if not.
@@ -454,7 +487,12 @@ public final class HeapZone {
         if freeMasters.isEmpty {
             let count = Self.mastersPerBlock
             let address = try allocate(UInt32(count * 4), owner: .masters, logical: UInt32(count * 4))
-            try memory.zero(address, count: count * 4)
+            do throws(MacError) {
+                try memory.zero(address, count: count * 4)
+            } catch {
+                removeBlock(at: address)
+                throw error
+            }
             for slot in (0 ..< count).reversed() {
                 let handle = address + UInt32(slot * 4)
                 masters[handle] = Master()
