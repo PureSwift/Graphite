@@ -143,3 +143,28 @@ described in the source). Its output on Mac OS 9.2.2, on an HFS volume made by
 
 `CatalogOrderTests` checks that `SnapshotCatalog` and indexed `PBGetCatInfo`
 list the same names in the same order.
+
+## High-level events
+
+`HighLevelEventCapture.c`, with a SIZE resource (`HighLevelEventCapture.r`)
+that makes it aware of high-level events, records how the Event Manager hands
+Apple events to a program. It sends events to its own process serial number,
+not `kCurrentProcess`, so they go through its event queue. Its output on Mac
+OS 9.2.2 is `HighLevelEvents-macos-9.2.2-ppc.txt` (CR line endings).
+
+- The first event a program started from the Finder gets is `oapp`, as an
+  `EventRecord` of kind 23 whose message is the class (`'aevt'`) and whose
+  `where` is the ID, its high half in `v` (`0x6F61`) and its low half in `h`
+  (`0x7070`).
+- `FlushEvents(everyEvent, 0)` left a queued high-level event, and
+  `FlushEvents(app1Mask, highLevelEventMask)` did not stop at one: high-level
+  events are not in the Operating System's queue.
+- `GetNextEvent(everyEvent)` returned an app1 event posted after two
+  high-level events before either of them.
+- With two high-level events retrieved and neither processed,
+  `AEProcessAppleEvent` on the second record delivered the second event; the
+  first was then gone, and processing its record gave `noOutstandingHLE`
+  (-608). So did a record of kind 12 and the second record again.
+
+`EventTests.classicHighLevelEventsStayApart` and `AppleEventInboxTests` check
+`ClassicEventQueue` and `AppleEventInbox` against these.
