@@ -3,3 +3,4 @@ project(GraphiteReferenceTests C CXX)
 
 add_application(EqualStringCapture EqualStringCapture.c)
 add_application(FileManagerCapture FileManagerCapture.c)
+add_application(RelStringCapture RelStringCapture.c)
