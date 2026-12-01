@@ -124,3 +124,22 @@ source). SHA-256:
 
 `TextUtilitiesTests/relStringMatchesMacOS9()` checks Graphite against the
 capture, or against `GRAPHITE_RELSTRING_CAPTURE` when it is set.
+
+## Catalog order
+
+`CatalogOrderCapture.c` makes two folders on an HFS volume, lists them with
+indexed `PBGetCatInfo`, and deletes them. One holds a file for every one-byte
+name but NUL and the colon, the other a list of longer names (format `GCO1`,
+described in the source). Its output on Mac OS 9.2.2, on an HFS volume made by
+`MakeIDEDisk.py`, is `CatalogOrder-macos-9.2.2-ppc.bin`. SHA-256:
+`d566856ad71bb759a560709c3f9215d36696c7ca9f70d036cec94afb9f329626`
+
+- HFS listed both folders in RelString's case-insensitive,
+  diacritic-sensitive order, with no exceptions: its catalog comparison
+  agrees with RelString on every name tried.
+- Of the 254 one-byte names, HFS kept 214: one per class of names EqualString
+  finds equal with case ignored and diacritics significant.
+- Numbers are not compared as numbers ("File10" before "File2").
+
+`CatalogOrderTests` checks that `SnapshotCatalog` and indexed `PBGetCatInfo`
+list the same names in the same order.
