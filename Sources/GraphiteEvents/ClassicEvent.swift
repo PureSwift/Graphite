@@ -20,27 +20,67 @@ public struct ClassicEvent: Hashable, Sendable {
 }
 
 /// The classic queue supports EventAvail's peek, GetNextEvent's removal,
-/// and FlushEvents' stop mask. High-level events use a special mask bit.
+/// and FlushEvents' stop mask.
+///
+/// High-level events (kind 23, highLevelEventMask 0x0400) are kept apart
+/// from the Operating System's queue, as the Event Manager kept them: they
+/// are retrieved, in the order posted, only when no low-level event matches,
+/// and FlushEvents neither removes them nor stops at them, as Mac OS 9.2.2
+/// did (ReferenceTests/Retro68, HighLevelEventCapture.c). Masks: each kind
+/// below 16 is its own bit, 1 << kind; kinds 16 to 22 match no mask.
 public final class ClassicEventQueue: Sendable {
-    private let events = Mutex<[ClassicEvent]>([])
+
+    private struct Entry: Sendable {
+        var event: ClassicEvent
+        var tag: UInt64?
+    }
+
+    private let events = Mutex<[Entry]>([])
+
     public init() {}
-    public func post(_ event: ClassicEvent) { events.withLock { $0.append(event) } }
+
+    public func post(_ event: ClassicEvent) { events.withLock { $0.append(Entry(event: event)) } }
+
+    /// Posts an event with a tag of the poster's, which `contains(tag:)`
+    /// finds while the event is queued.
+    public func post(_ event: ClassicEvent, tag: UInt64) {
+        events.withLock { $0.append(Entry(event: event, tag: tag)) }
+    }
+
+    /// Whether the event posted with a tag is still queued.
+    public func contains(tag: UInt64) -> Bool {
+        events.withLock { $0.contains { $0.tag == tag } }
+    }
+
     public func next(mask: UInt16, remove: Bool = true) -> ClassicEvent? {
         events.withLock { queue in
-            guard let index = queue.firstIndex(where: { Self.matches($0, mask) }) else { return nil }
-            return remove ? queue.remove(at: index) : queue[index]
+            guard let index = queue.firstIndex(where: { !Self.isHighLevel($0.event) && Self.matches($0.event, mask) })
+                    ?? queue.firstIndex(where: { Self.isHighLevel($0.event) && Self.matches($0.event, mask) }) else { return nil }
+            return remove ? queue.remove(at: index).event : queue[index].event
         }
     }
+
+    /// FlushEvents: removes the low-level events of a mask, up to the first
+    /// of the stop mask.
     public func flush(mask: UInt16, stopMask: UInt16 = 0) {
         events.withLock { queue in
-            let stop = queue.firstIndex { Self.matches($0, stopMask) } ?? queue.endIndex
-            queue.replaceSubrange(0..<stop, with: queue[..<stop].filter { !Self.matches($0, mask) })
+            let stop = queue.firstIndex { !Self.isHighLevel($0.event) && Self.matches($0.event, stopMask) } ?? queue.endIndex
+            queue.replaceSubrange(0..<stop, with: queue[..<stop].filter { Self.isHighLevel($0.event) || !Self.matches($0.event, mask) })
         }
     }
+
+    /// kHighLevelEvent.
+    public static let highLevelEvent: UInt16 = 23
+
+    /// highLevelEventMask.
+    public static let highLevelEventMask: UInt16 = 0x0400
+
+    private static func isHighLevel(_ event: ClassicEvent) -> Bool { event.what == highLevelEvent }
+
     private static func matches(_ event: ClassicEvent, _ mask: UInt16) -> Bool {
         let eventMask: UInt16
-        if event.what == 23 {
-            eventMask = 0x0400
+        if event.what == highLevelEvent {
+            eventMask = highLevelEventMask
         } else if event.what < 16 {
             eventMask = UInt16(1) << event.what
         } else {
