@@ -239,7 +239,8 @@ public extension FileSystem {
               permission: ForkPermission) throws(MacError) -> (reference: Int16, fork: Fork) {
         let file = try catalog.file(spec)
         let bytes = kind == .data ? file.dataFork : file.resourceFork
-        return try openSnapshot(bytes, fork: kind, permission: permission,
-                                path: catalog.volumeName.string + ":" + spec.name.string)
+        let fork = try Fork(snapshot: bytes, kind: kind, permission: permission,
+                            path: catalog.volumeName.string + ":" + spec.name.string)
+        return try registerOpenFork(fork, volume: catalog.volume)
     }
 }
