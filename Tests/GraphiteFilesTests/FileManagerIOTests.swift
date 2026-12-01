@@ -132,4 +132,85 @@ import GraphiteFiles
         guard case .finished(let outcome) = failed else { return }
         #expect(outcome.completion == 0x0800_1000 && outcome.result == .referenceNumber)
     }
+
+    // MARK: Writing and the end of file
+
+    /// A FileSystem with a new, empty file open for reading and writing.
+    private func openWritable(_ folder: TemporaryFolder) throws -> (FileSystem, Int16) {
+        let files = FileSystem(defaultFolder: folder.path)
+        let path = folder.path + "/Written"
+        try files.createFile(at: path)
+        return (files, try files.open(path, fork: .data, permission: .readWrite).reference)
+    }
+
+    private func contents(_ files: FileSystem, _ reference: Int16) -> [UInt8] {
+        let read = read(IOParam(reference: reference, requestCount: 100, positionMode: fromStart), files)
+        return read.bytes
+    }
+
+    @Test func writesAdvanceTheMarkAndExtendTheFork() throws {
+        let folder = TemporaryFolder()
+        let (files, reference) = try openWritable(folder)
+        let first = FileManagerIO.write(IOParam(reference: reference, requestCount: 5),
+                                        bytes: Array("hello".utf8), in: files)
+        #expect(first.result == .success)
+        #expect(first.param.actualCount == 5 && first.param.positionOffset == 5)
+        // Over the end: the fork grows.
+        let over = FileManagerIO.write(IOParam(reference: reference, requestCount: 4, positionMode: fromStart,
+                                               positionOffset: 3), bytes: Array("p me".utf8), in: files)
+        #expect(over.result == .success && over.param.positionOffset == 7)
+        #expect(contents(files, reference) == Array("help me".utf8))
+        // Past the end of file the mark cannot go: eofErr, nothing written.
+        let past = FileManagerIO.write(IOParam(reference: reference, requestCount: 1, positionMode: fromEnd,
+                                               positionOffset: 1), bytes: [0x21], in: files)
+        #expect(past.result == .endOfFile && past.param.actualCount == 0)
+        #expect(contents(files, reference) == Array("help me".utf8))
+    }
+
+    @Test func rejectedWrites() throws {
+        let folder = TemporaryFolder()
+        let (files, reference) = try openWritable(folder)
+        #expect(FileManagerIO.write(IOParam(reference: 999, requestCount: 1), bytes: [1], in: files).result == .referenceNumber)
+        #expect(FileManagerIO.write(IOParam(reference: reference, requestCount: -1), bytes: [], in: files).result == .parameter)
+        // The bytes must be the ioReqCount the host read from ioBuffer.
+        #expect(FileManagerIO.write(IOParam(reference: reference, requestCount: 2), bytes: [1], in: files).result == .parameter)
+        let before = FileManagerIO.write(IOParam(reference: reference, requestCount: 1, positionMode: fromMark,
+                                                 positionOffset: -1), bytes: [1], in: files)
+        #expect(before.result == .position)
+        // A read-only fork, such as a catalog's.
+        let (readOnly, readOnlyReference) = try open()
+        let denied = FileManagerIO.write(IOParam(reference: readOnlyReference, requestCount: 1), bytes: [1], in: readOnly)
+        #expect(denied.result == .writePermission && denied.param.actualCount == 0)
+        #expect(FileManagerIO.setEndOfFile(IOParam(reference: readOnlyReference, miscellaneous: 0), in: readOnly).result == .writePermission)
+    }
+
+    @Test func getAndSetEndOfFile() throws {
+        let folder = TemporaryFolder()
+        let (files, reference) = try openWritable(folder)
+        _ = FileManagerIO.write(IOParam(reference: reference, requestCount: 7), bytes: Array("help me".utf8), in: files)
+        let eof = FileManagerIO.getEndOfFile(IOParam(reference: reference), in: files)
+        #expect(eof.result == .success && eof.param.miscellaneous == 7)
+        // ioMisc is among the fields written back for PBGetEOF only.
+        #expect(eof.resultFields.map(\.offset) == [16, 28, 40, 46])
+        #expect(FileManagerIO.getPosition(IOParam(reference: reference), in: files).resultFields.map(\.offset) == [16, 40, 46])
+        // Cutting it short moves a mark past the new end back to it.
+        #expect(FileManagerIO.setEndOfFile(IOParam(reference: reference, miscellaneous: 4), in: files).result == .success)
+        #expect(files.fork(reference)?.position == 4)
+        #expect(contents(files, reference) == Array("help".utf8))
+        // Extending fills with zeros and leaves the mark.
+        _ = FileManagerIO.setPosition(IOParam(reference: reference, positionMode: fromStart, positionOffset: 2), in: files)
+        #expect(FileManagerIO.setEndOfFile(IOParam(reference: reference, miscellaneous: 6), in: files).result == .success)
+        #expect(files.fork(reference)?.position == 2)
+        #expect(contents(files, reference) == Array("help".utf8) + [0, 0])
+        let negative = FileManagerIO.setEndOfFile(IOParam(reference: reference, miscellaneous: UInt32(bitPattern: -1)), in: files)
+        #expect(negative.result == .position)
+        #expect(FileManagerIO.getEndOfFile(IOParam(reference: 999), in: files).result == .referenceNumber)
+    }
+
+    @Test func readsPositionedPastTheEndFail() throws {
+        let (files, reference) = try open()
+        let past = read(IOParam(reference: reference, requestCount: 1, positionMode: fromEnd, positionOffset: 1), files)
+        #expect(past.outcome.result == .endOfFile && past.outcome.param.actualCount == 0)
+        #expect(files.fork(reference)?.position == 0)
+    }
 }
