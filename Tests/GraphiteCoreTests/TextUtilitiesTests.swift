@@ -110,4 +110,80 @@ import Foundation
             }
         }
     }
+
+    // MARK: RelString
+
+    /// The multi-byte cases of RelStringCapture.c, in its order.
+    private static let relStringCases: [([UInt8], [UInt8])] = [
+        (Array("a".utf8), Array("a".utf8)),
+        (Array("a".utf8), Array("ab".utf8)),
+        (Array("ab".utf8), Array("a".utf8)),
+        ([], Array("a".utf8)),
+        (Array("a".utf8), []),
+        ([], []),
+        (Array("ab".utf8), Array("b".utf8)),
+        (Array("b".utf8), Array("ab".utf8)),
+        (Array("Ab".utf8), Array("aB".utf8)),
+        (Array("aB".utf8), Array("Ab".utf8)),
+        (Array("abc".utf8), Array("abd".utf8)),
+        (Array("ABC".utf8), Array("abd".utf8)),
+        ([0x65, 0x8E], Array("ee".utf8)),
+        ([0x8E, 0x78], Array("ez".utf8)),
+        ([0x61, 0x20, 0x62], [0x61, 0xCA, 0x62]),
+        (Array("Zeta".utf8), Array("alpha".utf8)),
+        (Array("File10".utf8), Array("File2".utf8)),
+        ([0x61, 0x00], Array("a".utf8)),
+        ([0x8E, 0x61], Array("Eb".utf8)),
+        (Array("Ea".utf8), [0x8E, 0x62]),
+    ]
+
+    @Test func relStringMatchesMacOS9() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let fixture = root.appendingPathComponent("ReferenceTests/Retro68/RelString-macos-9.2.2-ppc.bin")
+        let path = ProcessInfo.processInfo.environment["GRAPHITE_RELSTRING_CAPTURE"]
+        let bytes = [UInt8](try Data(contentsOf: path.map { URL(fileURLWithPath: $0) } ?? fixture))
+        let matrices = 4 + 4 * 256 * 256
+        guard bytes.count == matrices + 1 + Self.relStringCases.count * 4,
+              Array(bytes.prefix(4)) == Array("GRS1".utf8),
+              Int(bytes[matrices]) == Self.relStringCases.count else {
+            Issue.record("Invalid or incomplete RelString capture")
+            return
+        }
+        var mismatches = 0
+        for mode in 0 ..< 4 {
+            for first in 0 ..< 256 {
+                for second in 0 ..< 256 {
+                    let expected = Int16(Int8(bitPattern: bytes[4 + (mode * 256 + first) * 256 + second]))
+                    let actual = TextUtilities.relString(PascalString(bytes: [UInt8(first)]), PascalString(bytes: [UInt8(second)]),
+                                                         caseSensitive: mode & 2 != 0, diacriticSensitive: mode & 1 != 0)
+                    if actual != expected {
+                        mismatches += 1
+                        if mismatches <= 10 { Issue.record("RelString mismatch: mode \(mode), bytes \(first), \(second)") }
+                    }
+                }
+            }
+        }
+        #expect(mismatches == 0)
+        for (index, (first, second)) in Self.relStringCases.enumerated() {
+            for mode in 0 ..< 4 {
+                let expected = Int16(Int8(bitPattern: bytes[matrices + 1 + index * 4 + mode]))
+                let actual = TextUtilities.relString(PascalString(bytes: first), PascalString(bytes: second),
+                                                     caseSensitive: mode & 2 != 0, diacriticSensitive: mode & 1 != 0)
+                #expect(actual == expected, "case \(index + 1), mode \(mode)")
+            }
+        }
+    }
+
+    @Test func relStringOrdersHFSNames() {
+        func order(_ a: PascalString, _ b: PascalString) -> Int16 {
+            TextUtilities.relString(a, b, caseSensitive: false, diacriticSensitive: true)
+        }
+        // HFS's comparison: case does not matter, diacritics do, and a
+        // prefix sorts first.
+        #expect(order("readme", "ReadMe") == 0)
+        #expect(order("Read", "Read Me") == -1)
+        #expect(order("Zeta", "alpha") == 1)
+        #expect(order(PascalString(bytes: [0x8E]), "e") == 1)
+    }
 }
