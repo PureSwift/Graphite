@@ -515,6 +515,9 @@ struct ResourceForkStore {
 /// A fork opened by reference number.
 struct OpenFork {
     var fork: Fork
+    /// The mounted catalog volume the fork is from; nil for the POSIX volume
+    /// and for bytes opened with `openSnapshot`.
+    var volume: Int16? = nil
 }
 
 public extension FileSystem {
@@ -535,10 +538,10 @@ public extension FileSystem {
         return try registerOpenFork(fork)
     }
 
-    private func registerOpenFork(_ fork: Fork) throws(MacError) -> (reference: Int16, fork: Fork) {
+    internal func registerOpenFork(_ fork: Fork, volume: Int16? = nil) throws(MacError) -> (reference: Int16, fork: Fork) {
         let reference: Int16? = state.withLock { state in
             for number in 2 ..< Int16(Self.maximumOpenForks) where state.forks[number] == nil {
-                state.forks[number] = OpenFork(fork: fork)
+                state.forks[number] = OpenFork(fork: fork, volume: volume)
                 return number
             }
             return nil

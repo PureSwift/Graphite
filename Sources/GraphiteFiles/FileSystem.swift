@@ -40,6 +40,11 @@ public final class FileSystem: Sendable {
         var defaultDirectory: DirectoryID?
         var folders: FolderLocations
         var forks: [Int16: OpenFork] = [:]
+        /// Catalog volumes mounted beside the POSIX one, in mount order.
+        var catalogs: [SnapshotCatalog] = []
+        /// HGetVol's volume and folder when they are a catalog's; nil when the
+        /// default is the POSIX volume's `defaultFolder`.
+        var defaultCatalog: (volume: Int16, directory: DirectoryID)?
     }
 
     struct DeviceInode: Hashable {
@@ -155,13 +160,21 @@ public final class FileSystem: Sendable {
         }
     }
 
-    /// HSetVol: names from folder 0 are in this one from now on.
+    /// HSetVol: names from volume 0 and folder 0 are in this volume and
+    /// folder from now on. The volume may be a mounted catalog's.
     public func setDefaultDirectory(volume: Int16, directory: DirectoryID) throws(MacError) {
-        guard volume == 0 || volume == self.volume.reference else { throw .noSuchVolume }
+        let reference = volume == 0 ? defaultVolume : volume
+        if let catalog = catalog(volume: reference) {
+            _ = try catalog.spec(ofFolder: directory)
+            state.withLock { $0.defaultCatalog = (reference, directory) }
+            return
+        }
+        guard reference == self.volume.reference else { throw .noSuchVolume }
         let result: MacError? = state.withLock { state in
             guard let path = Self.path(ofDirectory: directory, in: &state) else { return .directoryNotFound }
             state.defaultFolder = path
             state.defaultDirectory = directory
+            state.defaultCatalog = nil
             return nil
         }
         if let result { throw result }
@@ -172,6 +185,8 @@ public final class FileSystem: Sendable {
     public func folder(volume: Int16, directory: Int32) -> String? {
         if directory == 0 {
             if volume != 0 && volume != self.volume.reference { return "/" }
+            // This volume's folder 0 is its root while another is the default.
+            if state.withLock({ $0.defaultCatalog != nil }) { return "/" }
             return defaultDirectory.path
         }
         return path(ofDirectory: DirectoryID(UInt32(bitPattern: directory)))
@@ -232,6 +247,8 @@ public final class FileSystem: Sendable {
     /// The path a spec names, whether or not the item is there; nil if its
     /// folder isn't known.
     public func path(of spec: FileSpec) -> String? {
+        // A catalog volume's items have no POSIX path.
+        if catalog(volume: spec.volume) != nil { return nil }
         if spec.parent == .rootParent { return "/" }
         guard let folder = folder(volume: spec.volume, directory: Int32(bitPattern: spec.parent.rawValue)) else { return nil }
         let candidates = FileNames.candidates(spec.name)
@@ -246,6 +263,9 @@ public final class FileSystem: Sendable {
     /// false for an item that isn't there in a folder that is, which a
     /// program makes a spec of to create it.
     public func makeSpec(volume: Int16, directory: Int32, name: PascalString) throws(MacError) -> (spec: FileSpec, exists: Bool) {
+        if let (catalog, folder) = routedCatalog(volume: volume, directory: directory, name: name) {
+            return try catalog.makeSpec(volume: catalog.volume, directory: folder, name: name)
+        }
         guard let folder = folder(volume: volume, directory: directory) else { throw .directoryNotFound }
         let path = ColonPath.join(folder: folder, name: name)
         if let found = lookUp(path), let resolved = POSIX.realPath(found) {

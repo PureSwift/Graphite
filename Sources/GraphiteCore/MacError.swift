@@ -99,6 +99,8 @@ public extension MacError {
     static var writeProtected: MacError { MacError(-44) }
     /// fLckdErr: the file is locked.
     static var fileLocked: MacError { MacError(-45) }
+    /// volOnLinErr: the volume is already mounted.
+    static var volumeOnLine: MacError { MacError(-55) }
     /// fBsyErr: the file is busy, or the folder isn't empty.
     static var fileBusy: MacError { MacError(-47) }
     /// dupFNErr: an item of the name is already there.
