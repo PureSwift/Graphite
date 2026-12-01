@@ -148,6 +148,44 @@ public struct SnapshotCatalog: Sendable {
         return node.children.map { FileSpec(volume: volume, parent: id, name: nodes[$0]!.name) }
     }
 
+    /// The item at a position in a folder, from 1, in the order the host
+    /// listed them: dirNFErr if the folder is not there, fnfErr past its
+    /// last item. (HFS lists a folder in its catalog's name order; this
+    /// catalog does not sort.)
+    public func item(at index: Int, inFolder id: DirectoryID) throws(MacError) -> FileSpec {
+        let items = try contents(ofFolder: id)
+        guard index >= 1, index <= items.count else { throw .fileNotFound }
+        return items[index - 1]
+    }
+
+    /// What PBGetCatInfo reports of an item. The catalog has no dates, and
+    /// its files are not locked one by one: the volume is (see
+    /// `FileSystem.volumeInformation`).
+    public func catalogInfo(_ spec: FileSpec) throws(MacError) -> CatalogInfo {
+        guard spec.volume == volume else { throw .noSuchVolume }
+        guard let item = item(spec) else {
+            guard spec.parent == .rootParent || isFolder(spec.parent) else { throw .directoryNotFound }
+            throw .fileNotFound
+        }
+        let never = MacDate(seconds: 0)
+        func physical(_ count: Int) -> Int64 { Int64((count + 511) / 512 * 512) }
+        switch item {
+        case .folder(let id):
+            let node = nodes[id.rawValue]!
+            return CatalogInfo(isDirectory: true, parentID: node.parent, nodeID: id.rawValue,
+                               created: never, contentModified: never, attributeModified: never, accessed: never,
+                               valence: UInt32(node.children.count))
+        case .file(let id):
+            let node = nodes[id]!, file = node.file!
+            return CatalogInfo(isDirectory: false, parentID: node.parent, nodeID: id,
+                               created: never, contentModified: never, attributeModified: never, accessed: never,
+                               dataLogicalSize: Int64(file.dataFork.count), dataPhysicalSize: physical(file.dataFork.count),
+                               resourceLogicalSize: Int64(file.resourceFork.count),
+                               resourcePhysicalSize: physical(file.resourceFork.count),
+                               finderInfo: file.finderInfo)
+        }
+    }
+
     private func isFolder(_ id: DirectoryID) -> Bool {
         guard let node = nodes[id.rawValue] else { return false }
         return node.file == nil
