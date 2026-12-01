@@ -69,15 +69,36 @@ private final class WaitingHost: EventLoopHost, ClassicEventHost {
         #expect(queue.next(mask: 0x0400, remove: false)?.message == 42)
         #expect(queue.next(mask: 0xffff)?.message == 42)
 
-        queue.post(ClassicEvent(what: 1))
-        queue.post(ClassicEvent(what: 23))
-        queue.post(ClassicEvent(what: 1))
-        queue.flush(mask: 0x0002, stopMask: 0x0400)
-        #expect(queue.next(mask: 0x0400)?.what == 23)
-        #expect(queue.next(mask: 0x0002)?.what == 1)
-
         queue.post(ClassicEvent(what: 15))
         #expect(queue.next(mask: 0x8000)?.what == 15)
+        // Kinds 16 to 22 match no mask.
+        queue.post(ClassicEvent(what: 16))
+        #expect(queue.next(mask: 0xffff) == nil)
+    }
+
+    /// As Mac OS 9.2.2 did (ReferenceTests/Retro68,
+    /// HighLevelEvents-macos-9.2.2-ppc.txt).
+    @Test func classicHighLevelEventsStayApart() {
+        let queue = ClassicEventQueue()
+        // FlushEvents neither removes a high-level event nor stops at one.
+        queue.post(ClassicEvent(what: 12, message: 21))
+        queue.post(ClassicEvent(what: 23, message: 3))
+        queue.post(ClassicEvent(what: 12, message: 22))
+        queue.flush(mask: 1 << 12, stopMask: 0x0400)
+        #expect(queue.next(mask: 0xffff)?.message == 3)
+        #expect(queue.next(mask: 0xffff) == nil)
+        queue.post(ClassicEvent(what: 23, message: 1))
+        queue.flush(mask: 0xffff)
+        #expect(queue.next(mask: 0x0400, remove: false)?.message == 1)
+        // A low-level event comes first, though posted after.
+        queue.post(ClassicEvent(what: 23, message: 2))
+        queue.post(ClassicEvent(what: 12, message: 12))
+        #expect([queue.next(mask: 0xffff), queue.next(mask: 0xffff), queue.next(mask: 0xffff)].map { $0?.message } == [12, 1, 2])
+        // Tagged events are found while queued.
+        queue.post(ClassicEvent(what: 23), tag: 7)
+        #expect(queue.contains(tag: 7))
+        _ = queue.next(mask: 0x0400)
+        #expect(!queue.contains(tag: 7))
     }
 
     @Test func handlerChainsAndChanges() {
