@@ -116,6 +116,33 @@ public struct SnapshotCatalog: Sendable {
         TextUtilities.equalString(first, second, caseSensitive: false, diacriticSensitive: true)
     }
 
+    // MARK: Statistics
+
+    /// What PBHGetVInfo reports of the catalog.
+    public struct Statistics: Hashable, Sendable {
+        /// Files directly in the root folder.
+        public var rootFileCount: Int
+        /// Files on the volume.
+        public var fileCount: Int
+        /// Folders on the volume, not counting the root.
+        public var folderCount: Int
+        /// Both forks of every file, in bytes.
+        public var byteCount: Int
+        /// The catalog node ID the next item would have.
+        public var nextCatalogID: UInt32
+    }
+
+    public var statistics: Statistics {
+        let files = nodes.values.filter { $0.file != nil }
+        return Statistics(
+            rootFileCount: nodes[DirectoryID.root.rawValue]!.children.filter { nodes[$0]!.file != nil }.count,
+            fileCount: files.count,
+            folderCount: nodes.count - files.count - 1,
+            byteCount: files.reduce(0) { $0 + $1.file!.dataFork.count + $1.file!.resourceFork.count },
+            nextCatalogID: max(Self.firstNodeID, (nodes.keys.max() ?? 0) &+ 1)
+        )
+    }
+
     // MARK: Items
 
     /// The item a spec names, if it is in the catalog.
