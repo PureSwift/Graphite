@@ -1,18 +1,25 @@
 // The File Manager's I/O calls on an IOParam, with Graphite deciding every
-// result: PBRead, PBSetFPos and PBGetFPos on forks open in a FileSystem.
-// The host decodes the guest's parameter block, copies bytes to or from guest
-// memory, and writes back the fields `IOParamGuestCodec.results` gives.
+// result: PBRead, PBWrite, PBSetFPos, PBGetFPos, PBGetEOF and PBSetEOF on
+// forks open in a FileSystem. The host decodes the guest's parameter block,
+// copies bytes to or from guest memory, and writes back the fields an
+// outcome's `resultFields` gives.
 //
 // A read is a transaction. `read` prepares it without moving the mark; the
 // host copies the bytes to ioBuffer, then `commit`s it, which moves the mark
 // and gives the result. If the copy faults, the host `abandon`s it and the
-// mark stays where it was.
+// mark stays where it was. For a write the host reads ioReqCount bytes from
+// ioBuffer first; if that faults, it does not call `write` at all.
+//
+// As on the Mac, the mark never passes the logical end of file: PBSetFPos
+// stops there with eofErr, a read or write positioned past it fails with
+// eofErr, and PBSetEOF moves a mark past the new end back to it.
 //
 // Policies for what Graphite does not support:
 // - Asynchronous calls complete at once. The outcome's `completion` is the
 //   guest routine the host then calls, if the program gave one.
 // - The rdVerify position-mode bit (compare instead of read) fails with
-//   paramErr. The cache hint bits (noCache, pleaseCache) are ignored.
+//   paramErr. The cache hint bits (noCache, pleaseCache) are ignored, and so
+//   is newline mode on a write.
 
 import GraphiteCore
 
@@ -33,8 +40,15 @@ public enum FileManagerIO {
     public struct Outcome: Hashable, Sendable {
         public var param: IOParam
         public var completion: UInt32?
+        /// Whether the call returns a value in ioMisc (PBGetEOF).
+        public var writesMiscellaneous = false
 
         public var result: MacError { MacError(Int32(param.result)) }
+
+        /// The fields the host writes back to the guest's parameter block.
+        public var resultFields: [(offset: Int, bytes: [UInt8])] {
+            IOParamGuestCodec.results(param, includingMiscellaneous: writesMiscellaneous)
+        }
     }
 
     /// A read whose bytes the host copies to `destination` before committing.
@@ -70,6 +84,7 @@ public enum FileManagerIO {
         guard param.positionMode & PositionModeBit.readVerify == 0 else { return fail(.parameter) }
         do throws(MacError) {
             let start = try absolutePosition(param, of: fork)
+            guard start <= fork.size else { throw .endOfFile }
             var read = try fork.prepareRead(count: Int(param.requestCount), from: .start(start))
             var stoppedAtNewline = false
             if param.positionMode & PositionModeBit.newline != 0 {
@@ -108,6 +123,73 @@ public enum FileManagerIO {
     /// fails with the host's error, nothing was read, and the mark stays.
     public static func abandon(_ pending: PendingRead, error: MacError) -> Outcome {
         finish(pending.param, error, actualCount: 0, asynchronous: pending.asynchronous)
+    }
+
+    // MARK: PBWrite
+
+    /// PBWrite: writes `bytes`, the ioReqCount bytes the host read from
+    /// ioBuffer, at the position ioPosMode and ioPosOffset give, extending
+    /// the fork as needed. ioActCount is what was written and ioPosOffset the
+    /// new mark. wrPermErr if the fork is not open for writing.
+    public static func write(_ param: IOParam, bytes: [UInt8], in files: FileSystem,
+                             asynchronous: Bool = false) -> Outcome {
+        func fail(_ error: MacError) -> Outcome {
+            finish(param, error, actualCount: 0, asynchronous: asynchronous)
+        }
+        guard let fork = files.fork(param.reference) else { return fail(.referenceNumber) }
+        guard param.requestCount >= 0, bytes.count == Int(param.requestCount) else { return fail(.parameter) }
+        guard fork.canWrite else { return fail(.writePermission) }
+        let start: Int64
+        do throws(MacError) {
+            start = try absolutePosition(param, of: fork)
+            guard start <= fork.size else { throw .endOfFile }
+        } catch {
+            return fail(error)
+        }
+        var result = param
+        let written: Result<Int, MacError> = bytes.withUnsafeBytes { buffer in
+            Result { () throws(MacError) in try fork.write(buffer, at: .start(start)) }
+        }
+        if case .failure(let error) = written {
+            // A failed write may have written part of the bytes; the mark is
+            // past what was.
+            result.positionOffset = Int32(clamping: fork.position)
+            return finish(result, error, actualCount: Int(max(0, fork.position - start)), asynchronous: asynchronous)
+        }
+        result.positionOffset = Int32(clamping: fork.position)
+        return finish(result, .success, actualCount: bytes.count, asynchronous: asynchronous)
+    }
+
+    // MARK: PBGetEOF and PBSetEOF
+
+    /// PBGetEOF: ioMisc is the fork's logical end of file.
+    public static func getEndOfFile(_ param: IOParam, in files: FileSystem, asynchronous: Bool = false) -> Outcome {
+        guard let fork = files.fork(param.reference) else {
+            return finish(param, .referenceNumber, actualCount: nil, asynchronous: asynchronous)
+        }
+        var result = param
+        result.miscellaneous = UInt32(clamping: fork.size)
+        var outcome = finish(result, .success, actualCount: nil, asynchronous: asynchronous)
+        outcome.writesMiscellaneous = true
+        return outcome
+    }
+
+    /// PBSetEOF: sets the fork's logical end of file to ioMisc, extending it
+    /// with zeros or cutting it short. A mark past the new end moves to it.
+    /// wrPermErr if the fork is not open for writing.
+    public static func setEndOfFile(_ param: IOParam, in files: FileSystem, asynchronous: Bool = false) -> Outcome {
+        guard let fork = files.fork(param.reference) else {
+            return finish(param, .referenceNumber, actualCount: nil, asynchronous: asynchronous)
+        }
+        let size = Int64(Int32(bitPattern: param.miscellaneous))
+        do throws(MacError) {
+            guard fork.canWrite else { throw .writePermission }
+            try fork.setSize(size)
+            if fork.position > size { try fork.seek(.start(size)) }
+        } catch {
+            return finish(param, error, actualCount: nil, asynchronous: asynchronous)
+        }
+        return finish(param, .success, actualCount: nil, asynchronous: asynchronous)
     }
 
     // MARK: PBSetFPos and PBGetFPos
