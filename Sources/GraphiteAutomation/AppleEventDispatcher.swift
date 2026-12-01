@@ -2,14 +2,18 @@
 // sends: those for this process go straight to its handlers; no other
 // process receives them, so one for another fails as one that isn't
 // running would.
+//
+// A handler is the host's, a closure the dispatcher calls, or the guest's, a
+// procedure the dispatcher can only name: delivering an event to one is a
+// request the host carries out and then completes (AppleEventDelivery.swift).
 
 import Synchronization
 import GraphiteCore
 
 public final class AppleEventDispatcher: Sendable {
 
-    /// A handler: it reads the event and fills in the reply, and throws
-    /// the result it returns otherwise.
+    /// A host's handler: it reads the event and fills in the reply, and
+    /// throws the result it returns otherwise.
     public typealias Handler = @Sendable (AppleEvent, inout Descriptor) throws(MacError) -> Void
 
     /// An installed handler.
@@ -29,7 +33,9 @@ public final class AppleEventDispatcher: Sendable {
         /// The host's own: the reference constant installed with it.
         public var referenceConstant: UInt
 
-        public var handler: Handler
+        /// The host's handler; nil for a guest's, whose procedure and
+        /// reference constant a delivery hands back to the host to call.
+        public var handler: Handler?
 
         public init(eventClass: FourCharCode, eventID: FourCharCode, isSystem: Bool = false, procedure: UInt = 0,
                     referenceConstant: UInt = 0, handler: @escaping Handler) {
@@ -39,6 +45,26 @@ public final class AppleEventDispatcher: Sendable {
             self.procedure = procedure
             self.referenceConstant = referenceConstant
             self.handler = handler
+        }
+
+        /// A guest's handler: its UPP and reference constant, opaque to
+        /// the dispatcher.
+        public init(eventClass: FourCharCode, eventID: FourCharCode, isSystem: Bool = false, guestProcedure: UInt,
+                    referenceConstant: UInt = 0) {
+            self.eventClass = eventClass
+            self.eventID = eventID
+            self.isSystem = isSystem
+            self.procedure = guestProcedure
+            self.referenceConstant = referenceConstant
+            self.handler = nil
+        }
+
+        /// Whether the guest's procedure handles the event.
+        public var isGuest: Bool { handler == nil }
+
+        func matches(eventClass: FourCharCode, eventID: FourCharCode) -> Bool {
+            (self.eventClass == eventClass || self.eventClass == DescriptorType.wildCard)
+                && (self.eventID == eventID || self.eventID == DescriptorType.wildCard)
         }
     }
 
@@ -59,6 +85,9 @@ public final class AppleEventDispatcher: Sendable {
     }
 
     private let entries = Mutex<[Entry]>([])
+
+    /// Deliveries begun and not yet finished, innermost last.
+    let deliveries = Mutex(DeliveryStack())
 
     public let coercions: CoercionTable
 
@@ -97,27 +126,48 @@ public final class AppleEventDispatcher: Sendable {
         entries.withLock { $0.first { $0.eventClass == eventClass && $0.eventID == eventID && $0.isSystem == isSystem } }
     }
 
-    /// The handler an event goes to: the application's for its class and
-    /// ID, else the system's, else one with typeWildCard for either.
-    public func handler(eventClass: FourCharCode, eventID: FourCharCode) -> Entry? {
+    /// The handlers an event may go to, in the order the Apple Event
+    /// Manager tries them: the application's table, its handler for the
+    /// class and ID and then those with typeWildCard for either, then the
+    /// system's table the same way. A handler that returns
+    /// errAEEventNotHandled passes the event on to the system's table.
+    public func candidates(eventClass: FourCharCode, eventID: FourCharCode) -> [Entry] {
         entries.withLock { entries in
-            let ordered = entries.filter { !$0.isSystem } + entries.filter(\.isSystem)
-            return ordered.first { $0.eventClass == eventClass && $0.eventID == eventID }
-                ?? ordered.first {
-                    ($0.eventClass == eventClass || $0.eventClass == DescriptorType.wildCard)
-                        && ($0.eventID == eventID || $0.eventID == DescriptorType.wildCard)
+            [false, true].flatMap { system in
+                let table = entries.filter { $0.isSystem == system }
+                let exact = table.filter { $0.eventClass == eventClass && $0.eventID == eventID }
+                let wild = table.filter {
+                    !($0.eventClass == eventClass && $0.eventID == eventID) && $0.matches(eventClass: eventClass, eventID: eventID)
                 }
+                return exact + wild
+            }
         }
+    }
+
+    /// The handler an event goes to first.
+    public func handler(eventClass: FourCharCode, eventID: FourCharCode) -> Entry? {
+        candidates(eventClass: eventClass, eventID: eventID).first
     }
 
     // MARK: Dispatching
 
-    /// AEProcessAppleEvent's and AEResumeTheCurrentEvent's work: hands an
-    /// event to its handler, with a reply it fills in. errAEEventNotHandled
-    /// if there is none.
+    /// AEProcessAppleEvent's and AEResumeTheCurrentEvent's work for the
+    /// host's handlers: hands an event to its handler, with a reply it fills
+    /// in, passing it to the system's table if the handler returns
+    /// errAEEventNotHandled. errAEEventNotHandled if no host handler takes
+    /// it; a guest's handler is called only through `beginDelivery`.
     public func dispatch(_ event: AppleEvent, reply: inout Descriptor) throws(MacError) {
-        guard let entry = handler(eventClass: event.eventClass, eventID: event.eventID) else { throw .eventNotHandled }
-        try entry.handler(event, &reply)
+        var remaining = candidates(eventClass: event.eventClass, eventID: event.eventID).filter { !$0.isGuest }
+        while !remaining.isEmpty {
+            let entry = remaining.removeFirst()
+            do {
+                try entry.handler?(event, &reply)
+                return
+            } catch where error == .eventNotHandled && !entry.isSystem {
+                remaining.removeAll { !$0.isSystem }
+            }
+        }
+        throw .eventNotHandled
     }
 
     /// AESend: an event for this process goes to its handler at once. The
@@ -140,12 +190,12 @@ public final class AppleEventDispatcher: Sendable {
         return reply
     }
 
-    /// Sends one of the required events to the application, from the
-    /// system: false if no handler takes it, so the caller can do what the
+    /// Sends one of the required events to the host's handlers, from the
+    /// system: false if no host handler takes it, so the caller can do what the
     /// system does without one (a quit with no handler quits).
     @discardableResult
     public func sendCoreEvent(_ eventID: FourCharCode, directObject: Descriptor? = nil) -> Bool {
-        guard handler(eventClass: AppleEvent.Core.eventClass, eventID: eventID) != nil else { return false }
+        guard candidates(eventClass: AppleEvent.Core.eventClass, eventID: eventID).contains(where: { !$0.isGuest }) else { return false }
         var event = AppleEvent(eventClass: AppleEvent.Core.eventClass, eventID: eventID, target: AppleEvent.currentProcess)
         if let directObject { event[parameter: AppleEvent.Parameter.directObject] = directObject }
         var reply = Descriptor.null
