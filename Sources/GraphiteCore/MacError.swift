@@ -49,6 +49,18 @@ public extension MacError {
     static var memoryFull: MacError { MacError(-108) }
     /// nilHandleErr: a handle that is nil.
     static var nilHandle: MacError { MacError(-109) }
+    /// memAdrErr: an address outside the heap, or not a block's.
+    static var memoryAddress: MacError { MacError(-110) }
+    /// memWZErr: a block that is free.
+    static var memoryFreeBlock: MacError { MacError(-111) }
+    /// memPurErr: purging a locked block.
+    static var memoryPurgeLocked: MacError { MacError(-112) }
+    /// memAZErr: an address not in the zone.
+    static var memoryZone: MacError { MacError(-113) }
+    /// memSCErr: a size that can't be.
+    static var memorySize: MacError { MacError(-116) }
+    /// memLockedErr: moving a locked block.
+    static var memoryLocked: MacError { MacError(-117) }
 
     // Gestalt
 
@@ -180,7 +192,7 @@ extension MacError: CustomStringConvertible {
     /// "paramErr (-50)".
     public var description: String {
         let names: [Int32: String] = [
-            0: "noErr", -1: "qErr", -4: "unimpErr", -50: "paramErr", -108: "memFullErr", -109: "nilHandleErr",
+            0: "noErr", -1: "qErr", -4: "unimpErr", -50: "paramErr", -108: "memFullErr", -109: "nilHandleErr", -110: "memAdrErr", -111: "memWZErr", -112: "memPurErr", -113: "memAZErr", -116: "memSCErr", -117: "memLockedErr",
             -128: "userCanceledErr", -5551: "gestaltUndefSelectorErr", -5552: "gestaltDupSelectorErr",
             -5553: "gestaltLocationErr", -29299: "kMPInvalidIDErr", -29298: "kMPInsufficientResourcesErr",
             -29297: "kMPTaskAbortedErr", -29296: "kMPTimeoutErr", -29295: "kMPDeletedErr",
