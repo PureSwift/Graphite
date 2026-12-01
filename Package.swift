@@ -98,7 +98,8 @@ let package = Package(
         ),
         .library(name: "GraphiteCacaoHost", targets: ["GraphiteCacaoHost"]),
         .library(name: "GraphiteCacaoRenderer", targets: ["GraphiteCacaoRenderer"]),
-        .library(name: "GraphiteEvents", targets: ["GraphiteEvents"])
+        .library(name: "GraphiteEvents", targets: ["GraphiteEvents"]),
+        .library(name: "GraphiteMemory", targets: ["GraphiteMemory"])
     ],
     // FreeType reads outline fonts; builds without it keep the bitmap font.
     traits: [
@@ -174,6 +175,7 @@ let package = Package(
         .target(name: "GraphiteCacaoHost", dependencies: ["GraphiteCore", "GraphiteWindows", "GraphiteDialogs", "GraphiteEvents", "GraphiteCacaoRenderer", .product(name: "CacaoHost", package: "Cacao"), .product(name: "CacaoRender", package: "Cacao")]),
         .target(name: "GraphiteCacaoRenderer", dependencies: ["GraphiteCore", "Graphite2D", "GraphiteWindows", "GraphiteControls", "GraphiteDialogs", .product(name: "CacaoRender", package: "Cacao")]),
         .target(name: "GraphiteEvents", dependencies: ["GraphiteCore"]),
+        .target(name: "GraphiteMemory", dependencies: ["GraphiteCore"]),
         .target(
             name: "Graphite",
             dependencies: ["GraphiteCore", "GraphiteTasks", "GraphiteFiles", "GraphiteResources", "GraphiteAutomation", "Graphite2D", "GraphiteText", "GraphiteSound", "GraphiteWindows", "GraphiteMenus", "GraphiteControls", "GraphiteDialogs", "GraphiteEvents"]
@@ -227,6 +229,7 @@ let package = Package(
             dependencies: ["GraphiteDialogs"]
         ),
         .testTarget(name: "GraphiteCacaoHostTests", dependencies: ["GraphiteCacaoHost", "GraphiteCore", "GraphiteDialogs", "GraphiteWindows", "Graphite2D", .product(name: "CacaoHost", package: "Cacao")]),
-        .testTarget(name: "GraphiteEventsTests", dependencies: ["GraphiteEvents"])
+        .testTarget(name: "GraphiteEventsTests", dependencies: ["GraphiteEvents"]),
+        .testTarget(name: "GraphiteMemoryTests", dependencies: ["GraphiteMemory"])
     ]
 )
