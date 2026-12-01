@@ -196,3 +196,36 @@ every line. Its output on Mac OS 9.2.2 is
   `GetPtrSize(nil)` gave memAZErr (-113).
 
 `HeapZoneTests` checks `HeapZone` against these.
+
+## Mixed Mode
+
+`MixedModeCapture.c` records the routine descriptors `NewRoutineDescriptor`
+and `NewFatRoutineDescriptor` write, then calls descriptors it builds itself
+with `CallUniversalProc` from PowerPC code. Its PowerPC targets return a
+letter and keep their arguments; its 68k code is `moveq #n,d0; rts`, so a
+68k routine returns n. It never disposes a descriptor it has called, so that
+no two share an address. Its output on Mac OS 9.2.2 is
+`MixedMode-macos-9.2.2-ppc.txt` (CR line endings). Its last case crashed
+with a type 3 error, as it did in an earlier run, so the file ends with that
+case's heading.
+
+- Descriptors: `NewRoutineDescriptor` wrote 32 bytes, one record with
+  kUseNativeISA (0x0004) and the ISA byte as given, even 02, 10 and 11. With
+  a nil procedure it returned nil, MemError 0. `NewFatRoutineDescriptor`
+  wrote 52 bytes: a 68k record, then a PowerPC one, with no flags.
+  `DisposeRoutineDescriptor(nil)` gave noErr.
+- Choice of record: with routineCount 0, record 0 ran. Otherwise record 1
+  ran, whatever the records' ISAs, flags and selectors and the descriptor's
+  flags: [PowerPC, 68k] ran the 68k code. Rewriting a descriptor in place
+  changed what ran, so nothing was cached by address.
+- Selectors: none of the dispatched calls dispatched. The selector reached
+  the target as its first argument, kDontPassSelector or not, and a
+  selector no record had, with no default, ran record 0.
+- Targets: 68k code given without a descriptor ran as 68k code, and a
+  relative 68k target was an offset from the descriptor's start. A relative
+  PowerPC target that didn't need preparing crashed.
+
+The capture doesn't cover 68k callers, which reach a descriptor through its
+trap word, or PowerPC fragments that need preparing. `MixedModeTests` checks
+`GraphiteMixedMode` against the capture; Graphite throws for the cases that
+crashed or weren't run.
