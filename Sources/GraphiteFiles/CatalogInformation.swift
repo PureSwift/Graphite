@@ -21,7 +21,7 @@ public extension FileSystem {
 
     /// The item a volume, folder, name and index name, on whichever volume:
     /// the folder itself for a negative index, the folder's item at a
-    /// position (from 1) for a positive one, and the item the name gives,
+    /// position (from 1, in HFS catalog order) for a positive one, and the item the name gives,
     /// as FSMakeFSSpec resolves it, for 0. fnfErr if there is none.
     func catalogInfo(volume: Int16, directory: Int32, name: PascalString,
                      index: Int16) throws(MacError) -> (name: PascalString, info: CatalogInfo) {
@@ -48,9 +48,16 @@ public extension FileSystem {
             if index < 0 {
                 path = folder
             } else {
-                let names = try contents(ofFolder: folder)
-                guard Int(index) <= names.count else { throw .fileNotFound }
-                path = Paths.appending(names[Int(index) - 1], to: folder)
+                // As an HFS catalog lists a folder: by the items' Mac names,
+                // in RelString's order.
+                let items = try contents(ofFolder: folder).map { name in
+                    let path = Paths.appending(name, to: folder)
+                    return (path: path, name: spec(forPath: path).name)
+                }.sorted {
+                    TextUtilities.relString($0.name, $1.name, caseSensitive: false, diacriticSensitive: true) < 0
+                }
+                guard Int(index) <= items.count else { throw .fileNotFound }
+                path = items[Int(index) - 1].path
             }
         }
         return (spec(forPath: path).name, try catalogInfo(at: path))
