@@ -18,6 +18,26 @@ public enum TextUtilities {
         }
     }
 
+    /// RelString: how the first string sorts against the second, -1 before,
+    /// 0 equal or 1 after, by the ordering HFS sorts catalog names with.
+    /// Strings compare byte by byte through `relStringKeys`, the first
+    /// difference deciding; a prefix sorts before the longer string. This
+    /// operation does not apply the rules of other script systems.
+    public static func relString(
+        _ first: PascalString,
+        _ second: PascalString,
+        caseSensitive: Bool,
+        diacriticSensitive: Bool
+    ) -> Int16 {
+        let keys = relStringKeys[(caseSensitive ? 2 : 0) + (diacriticSensitive ? 1 : 0)]
+        for (left, right) in zip(first.bytes, second.bytes) {
+            let (a, b) = (keys[Int(left)], keys[Int(right)])
+            if a != b { return a < b ? -1 : 1 }
+        }
+        if first.count == second.count { return 0 }
+        return first.count < second.count ? -1 : 1
+    }
+
     // The original Macintosh character set stops at 0xD8. Executor's
     // osutil.c records comparison tables measured on a Macintosh:
     // https://github.com/ctm/executor/blob/master/src/osutil.c

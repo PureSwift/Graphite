@@ -101,3 +101,26 @@ removes the folder. Its output on Mac OS 9.2.2 is
   then fails with wrPermErr (-61). Opening it for writing returned -5000
   (afpAccessDenied) because File Sharing was on; without it the File Manager
   documents permErr (-54), which Graphite returns.
+
+## RelString
+
+`RelStringCapture.c` records RelString, the ordering HFS sorts catalog names
+by, for every pair of one-byte strings in each combination of case and
+diacritic sensitivity, then for a list of multi-byte cases. Its output on Mac
+OS 9.2.2 is `RelString-macos-9.2.2-ppc.bin` (format `GRS1`, described in the
+source). SHA-256:
+`a7f76c55b4c4d23cd6542452957e47383412c2eeb20716a7b19caf3af314b475`
+
+- Each mode is a total order of the 256 bytes, and the bytes it finds equal
+  are exactly those EqualString finds equal.
+- Strings compare in one pass, byte by byte, the first difference deciding:
+  with diacritics significant, "éx" sorts after "ez". A prefix sorts before
+  the longer string, an embedded NUL included.
+- Case-sensitive, uppercase sorts before lowercase. Space and the
+  non-breaking space (0xCA) are equal in every mode.
+- The diacritic-insensitive orders are not the fully sensitive order applied
+  to folded letters, so Graphite keeps one measured key table per mode
+  (`Sources/GraphiteCore/RelStringKeys.swift`).
+
+`TextUtilitiesTests/relStringMatchesMacOS9()` checks Graphite against the
+capture, or against `GRAPHITE_RELSTRING_CAPTURE` when it is set.
