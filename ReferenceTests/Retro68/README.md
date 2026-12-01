@@ -168,3 +168,31 @@ OS 9.2.2 is `HighLevelEvents-macos-9.2.2-ppc.txt` (CR line endings).
 
 `EventTests.classicHighLevelEventsStayApart` and `AppleEventInboxTests` check
 `ClassicEventQueue` and `AppleEventInbox` against these.
+
+## Memory Manager
+
+`MemoryManagerCapture.c` calls the Memory Manager in its application heap
+and writes each call's result and its own MemError, flushing the volume after
+every line. Its output on Mac OS 9.2.2 is
+`MemoryManager-macos-9.2.2-ppc.txt` (CR line endings).
+
+- Sizes: `NewHandle(-1)` and `NewPtr(-1)` gave memSCErr (-116); one too
+  large, memFullErr (-108). `SetHandleSize` and `SetPtrSize` took a negative
+  size as 0, without an error. `NewHandle(0)` and `NewPtr(0)` gave blocks of
+  no bytes, and `SetHandleSize(h, 0)` kept the master pointer set.
+- State: `HGetState` gave the locked (0x80), purgeable (0x40) and resource
+  (0x20) bits, and `HSetState(0xFF)` set only those.
+- A handle's state went with its block. For a handle with no block, an empty
+  or purged one, `HGetState`, `HLock`, `HUnlock`, `HPurge`, `GetHandleSize`
+  and `SetHandleSize` gave nilHandleErr (-109); `HGetState` returned 0x93,
+  that error's low byte. `ReallocateHandle` gave the handle a block with no
+  bits set.
+- `EmptyHandle` and `ReallocateHandle` of a locked handle gave memPurErr
+  (-112) and left it as it was. A locked block that couldn't grow where it
+  was gave memFullErr and kept its size; an unlocked one moved.
+- `PurgeMem` purged a purgeable block, its master pointer then nil.
+- A disposed handle's master pointer was the next `NewHandle` gave.
+- Nil: `DisposeHandle`, `EmptyHandle` and `DisposePtr` gave noErr;
+  `GetPtrSize(nil)` gave memAZErr (-113).
+
+`HeapZoneTests` checks `HeapZone` against these.
