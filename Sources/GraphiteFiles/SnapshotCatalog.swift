@@ -6,7 +6,8 @@
 // IDs are as HFS numbers them: the root's parent is 1, the root 2, and the
 // other folders and files share catalog node IDs from 16, given depth-first
 // in the order the host lists them. Names compare as HFS compares them: case
-// does not matter, diacritics do.
+// does not matter, diacritics do. A folder lists its items as an HFS catalog
+// does, in RelString's order of their names, whatever order the host gave.
 
 import GraphiteCore
 
@@ -105,6 +106,14 @@ public struct SnapshotCatalog: Sendable {
                 try add(contents, to: DirectoryID(id), nodes: &nodes, next: &next)
             }
         }
+        // HFS keeps a folder's items in its catalog's key order: names by
+        // RelString, case-insensitive and diacritic-sensitive. Names equal by
+        // that comparison were rejected above, so the order is total.
+        let named = nodes
+        nodes[folder.rawValue]!.children.sort { first, second in
+            TextUtilities.relString(named[first]!.name, named[second]!.name,
+                                    caseSensitive: false, diacriticSensitive: true) < 0
+        }
     }
 
     private static func isValid(_ name: PascalString, length: Int) -> Bool {
@@ -169,16 +178,14 @@ public struct SnapshotCatalog: Sendable {
         return FileSpec(volume: volume, parent: node.parent, name: node.name)
     }
 
-    /// The items in a folder, as the host listed them.
+    /// The items in a folder, in HFS catalog order.
     public func contents(ofFolder id: DirectoryID) throws(MacError) -> [FileSpec] {
         guard isFolder(id), let node = nodes[id.rawValue] else { throw .directoryNotFound }
         return node.children.map { FileSpec(volume: volume, parent: id, name: nodes[$0]!.name) }
     }
 
-    /// The item at a position in a folder, from 1, in the order the host
-    /// listed them: dirNFErr if the folder is not there, fnfErr past its
-    /// last item. (HFS lists a folder in its catalog's name order; this
-    /// catalog does not sort.)
+    /// The item at a position in a folder, from 1, in HFS catalog order:
+    /// dirNFErr if the folder is not there, fnfErr past its last item.
     public func item(at index: Int, inFolder id: DirectoryID) throws(MacError) -> FileSpec {
         let items = try contents(ofFolder: id)
         guard index >= 1, index <= items.count else { throw .fileNotFound }
