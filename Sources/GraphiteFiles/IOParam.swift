@@ -95,6 +95,7 @@ public enum IOParamGuestCodec {
     /// Byte offsets of the fields a synchronous call writes back.
     public enum Offset {
         public static let result = 16
+        public static let miscellaneous = 28
         public static let actualCount = 40
         public static let positionOffset = 46
     }
@@ -144,14 +145,18 @@ public enum IOParamGuestCodec {
     }
 
     /// The fields a synchronous call writes back, as (offset, bytes) pairs:
-    /// ioResult, ioActCount and ioPosOffset. A host writes only these, so a
-    /// call never rewrites the program's own fields.
-    public static func results(_ param: IOParam) -> [(offset: Int, bytes: [UInt8])] {
+    /// ioResult, ioActCount and ioPosOffset, and ioMisc for a call that
+    /// returns a value there (PBGetEOF). A host writes only these, so a call
+    /// never rewrites the program's own fields.
+    public static func results(_ param: IOParam,
+                               includingMiscellaneous: Bool = false) -> [(offset: Int, bytes: [UInt8])] {
         let record = encode(param)
-        return [
-            (Offset.result, Array(record[Offset.result ..< Offset.result + 2])),
-            (Offset.actualCount, Array(record[Offset.actualCount ..< Offset.actualCount + 4])),
-            (Offset.positionOffset, Array(record[Offset.positionOffset ..< Offset.positionOffset + 4])),
-        ]
+        func field(_ offset: Int, _ count: Int) -> (offset: Int, bytes: [UInt8]) {
+            (offset, Array(record[offset ..< offset + count]))
+        }
+        var fields = [field(Offset.result, 2)]
+        if includingMiscellaneous { fields.append(field(Offset.miscellaneous, 4)) }
+        fields += [field(Offset.actualCount, 4), field(Offset.positionOffset, 4)]
+        return fields
     }
 }
