@@ -63,6 +63,11 @@ public extension Port {
     func perform(_ operation: ShapeOperation, on region: Region, outline: () -> Region) {
         switch operation {
         case .frame:
+            // A region being recorded takes the shape's outline, and nothing is drawn.
+            if openRegion != nil {
+                record(region)
+                return
+            }
             guard isPenVisible else { return }
             draw(outline(), pattern: pen.pattern, mode: pen.mode)
         case .paint:
@@ -129,7 +134,9 @@ public extension Port {
     /// LineTo: a line from the pen's location to a point, which becomes the
     /// pen's location.
     func line(to point: Point) {
-        if isPenVisible {
+        if openRegion != nil {
+            record(.line(from: pen.location, to: point, pen: pen.size))
+        } else if isPenVisible {
             draw(.line(from: pen.location, to: point, pen: pen.size), pattern: pen.pattern, mode: pen.mode)
         }
         pen.location = point
