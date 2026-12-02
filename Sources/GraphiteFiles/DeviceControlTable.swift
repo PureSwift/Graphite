@@ -14,7 +14,7 @@ import GraphiteCore
 public struct DeviceControlEntry: Hashable, Sendable {
     /// dCtlRefNum.
     public var referenceNumber: Int16
-    /// dCtlFlags: 0x4400 is a RAM-based driver that is open, 0x1F2C a desk accessory's.
+    /// dCtlFlags: 0x4400 and 0x1F2C are two the capture saw.
     public var flags: UInt16
     /// dCtlDelay.
     public var delay: Int16 = 0
