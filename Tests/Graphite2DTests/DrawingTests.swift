@@ -105,3 +105,42 @@ import Graphite2D
         Array(repeating: String(repeating: ".", count: width), count: height).joined(separator: "\n")
     }
 }
+
+@Suite struct RegionRecordingTests {
+
+    private func port() throws -> Port {
+        let world = try GraphicsWorld(bounds: Rect(top: 0, left: 0, bottom: 16, right: 16), depth: 8)
+        world.port.eraseAll()
+        return world.port
+    }
+
+    @Test func framedShapesAreRecordedNotDrawn() throws {
+        let port = try port()
+        port.beginRegion()
+        #expect(port.openRegion?.isEmpty == true)
+        port.perform(.frame, rect: Rect(top: 2, left: 2, bottom: 6, right: 6))
+        port.perform(.frame, rect: Rect(top: 4, left: 4, bottom: 10, right: 10))
+        let region = try #require(port.endRegion())
+        #expect(region == Region(rect: Rect(top: 2, left: 2, bottom: 6, right: 6)).union(Region(rect: Rect(top: 4, left: 4, bottom: 10, right: 10))))
+        #expect(port.openRegion == nil)
+        #expect(port.pixels?.color(at: Point(v: 2, h: 2)) == .white)
+    }
+
+    @Test func linesAreRecordedAndMoveThePen() throws {
+        let port = try port()
+        port.beginRegion()
+        port.move(to: Point(v: 1, h: 1))
+        port.line(to: Point(v: 1, h: 9))
+        #expect(port.pen.location == Point(v: 1, h: 9))
+        let region = try #require(port.endRegion())
+        #expect(region.contains(Point(v: 1, h: 5)))
+        #expect(port.pixels?.color(at: Point(v: 1, h: 5)) == .white)
+    }
+
+    @Test func drawsNormallyOutsideRecordingAndCloseWithoutOpenIsNil() throws {
+        let port = try port()
+        #expect(port.endRegion() == nil)
+        port.perform(.paint, rect: Rect(top: 0, left: 0, bottom: 2, right: 2))
+        #expect(port.pixels?.color(at: Point(v: 1, h: 1)) == .black)
+    }
+}
