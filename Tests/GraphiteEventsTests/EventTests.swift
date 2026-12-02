@@ -185,4 +185,23 @@ private final class WaitingHost: EventLoopHost, ClassicEventHost {
         registry.unregister(keyCode: 12, modifiers: 256)
         #expect(registry.send(keyCode: 12, modifiers: 256, pressed: true, time: 1) == .notHandled)
     }
+
+    @Test func removingAndRetypingAnUnknownHandlerIsReported() {
+        let target = EventTarget()
+        let type = EventType(eventClass: "test", kind: 1)
+        let id = target.install(types: [type]) { _, _ in .handled }
+        #expect(target.addTypes([EventType(eventClass: "test", kind: 2)], to: id))
+        #expect(target.removeTypes([type], from: id))
+        #expect(target.remove(id))
+        #expect(!target.remove(id))
+        #expect(!target.addTypes([type], to: id))
+        #expect(!target.removeTypes([type], from: id))
+    }
+
+    @Test func unregisteringAHotKeyNotRegisteredIsReported() {
+        let registry = HotKeyRegistry()
+        #expect(registry.register(keyCode: 0, modifiers: 256, id: HotKeyID(signature: "abcd", id: 7), target: EventTarget()))
+        #expect(registry.unregister(keyCode: 0, modifiers: 256))
+        #expect(!registry.unregister(keyCode: 0, modifiers: 256))
+    }
 }
