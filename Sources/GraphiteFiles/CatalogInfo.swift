@@ -80,7 +80,7 @@ public extension FileSystem {
         let node = item.isDirectory ? (directoryID(ofFolder: path) ?? .root).rawValue : UInt32(truncatingIfNeeded: item.inode)
         var info = CatalogInfo(
             isDirectory: item.isDirectory,
-            isLocked: access(path, W_OK) != 0,
+            isLocked: item.isDirectory ? access(path, W_OK) != 0 : item.mode & 0o222 == 0,
             parentID: parent,
             nodeID: node,
             created: MacDate(unixTime: item.created),
