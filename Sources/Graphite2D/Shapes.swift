@@ -156,6 +156,37 @@ public extension Region {
         return Region(bands: bands)
     }
 
+    /// The region Mac OS 9.2.2 recorded for a framed polygon, or a path of
+    /// lines that came back to its start (ReferenceTests/Retro68/
+    /// RegionRecording-macos-9.2.2-ppc.txt): by the even-odd rule, in each
+    /// row a pair of crossings, taken where the edges meet the row's top,
+    /// covers the columns right of the first and left of the second's whole
+    /// column. Measured on one triangle; PaintPoly is not known to agree.
+    static func outlinedPolygon(_ polygon: Polygon) -> Region {
+        let points = polygon.points
+        guard points.count >= 3 else { return Region() }
+        let box = polygon.bounds
+        var bands: [Band] = []
+        for row in Int(box.top) ..< Int(box.bottom) {
+            let y = Double(row)
+            var crossings: [Double] = []
+            for (index, a) in points.enumerated() {
+                let b = points[(index + 1) % points.count]
+                let ay = Double(a.v), by = Double(b.v)
+                guard (ay <= y && y < by) || (by <= y && y < ay) else { continue }
+                crossings.append(Double(a.h) + (y - ay) / (by - ay) * Double(Int(b.h) - Int(a.h)))
+            }
+            crossings.sort()
+            var spans: [Span] = []
+            for pair in stride(from: 0, to: crossings.count - 1, by: 2) {
+                let left = Int(crossings[pair].rounded(.down)) + 1, right = Int(crossings[pair + 1].rounded(.down))
+                if left < right { spans.append(Span(left: left, right: right)) }
+            }
+            if !spans.isEmpty { bands.append(Band(top: row, bottom: row + 1, spans: spans)) }
+        }
+        return Region(bands: bands)
+    }
+
     /// A line from one point to another, each point it passes through
     /// covered by the pen's rectangle, `pen.h` wide and `pen.v` high.
     static func line(from start: Point, to end: Point, pen: Point) -> Region {
