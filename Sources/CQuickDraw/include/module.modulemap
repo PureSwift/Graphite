@@ -1,0 +1,6 @@
+// QuickDraw's headers as one module, for SwiftPM and CMake alike.
+module CQuickDraw {
+    header "Quickdraw.h"
+    header "CQuickDrawInternal.h"
+    export *
+}

@@ -1,0 +1,64 @@
+# libQuickDraw
+
+QuickDraw's C API over Graphite2D, as a shared library: a program written for the
+classic Macintosh's `Quickdraw.h` compiles against these headers and links
+`-lQuickDraw`. It is source compatibility, not binary compatibility: pointers are
+the host's width and structures are naturally aligned, so nothing built for
+68k or PowerPC loads it.
+
+| Where | What |
+| --- | --- |
+| `Sources/CQuickDraw/include` | `Quickdraw.h` and `QuickDrawTypes.h`, generated from Retro68's MIT-licensed [Multiversal Interfaces](https://github.com/autc04/multiversal) (`LICENSE.multiversal`), not from Apple's headers |
+| `Sources/CQuickDraw` | the generated stubs and export lists |
+| `Sources/GraphiteQuickDrawABI` | the functions written in Swift, one `@c @implementation` each |
+| `cmake/modules/GraphiteQuickDrawLibrary.cmake` | the library to install |
+
+## Building
+
+It is part of Graphite's CMake build (`GRAPHITE_BUILD_QUICKDRAW`, on by
+default), and links Graphite's modules as that build makes them. To build it
+alone, without the modules it doesn't use:
+
+```sh
+cmake -B build -G Ninja -DGRAPHITE_FREETYPE=OFF && cmake --build build --target QuickDraw
+sh Tools/quickdraw-abi/check-exports.sh build/lib/libQuickDraw.dylib   # or .so
+cmake --build build && cmake --install build --prefix <prefix>   # installs all of Graphite
+cc -I<prefix>/include/QuickDraw Tools/quickdraw-abi/conformance/pure.c -L<prefix>/lib -lQuickDraw
+```
+
+`swift build --product QuickDraw` builds the same code for development, without
+the soname or the export list.
+
+## Adding a function
+
+Write it in `Sources/GraphiteQuickDrawABI`, add its name to `implemented.txt`,
+and run `python3 Tools/quickdraw-abi/generate-abi.py`, which drops its stub. The
+headers change only through `generate-headers.py <multiversal>`.
+
+## What is implemented
+
+`implemented.txt` lists it: the point and rectangle calls, the region calls that
+need no port, and `QDError`. Every other function in `symbols.txt` is exported as
+a stub that sets `unimpErr` (-4), which `QDError` returns, and gives zero; set
+`QUICKDRAW_TRACE_UNIMPLEMENTED` to have each one name itself.
+
+The behaviour is Graphite's engine's. These C calls have not been compared with
+Mac OS.
+
+## Structures and ownership
+
+The program reads QuickDraw's structures, so their layout is part of the API.
+
+- `Point` and `Rect` are plain values. On Apple's platforms they are
+  `<MacTypes.h>`'s.
+- `RgnHandle`: `NewRgn` allocates it and only `DisposeRgn` frees it; it is not a
+  Memory Manager handle, so `GetHandleSize`, `DisposeHandle` and `free` don't
+  apply. The handle never moves; the block it points to does whenever a region
+  call writes it. `rgnSize`, `rgnBBox` and the data after them are in the host's
+  byte order.
+- A NULL pointer or handle is ignored (a region call sets `paramErr`), where a
+  Macintosh would have faulted.
+- `QDError` and the library as a whole are for one thread at a time.
+
+`GrafPort`, `CGrafPort`, `PixMap` and the other structures a program reaches into
+come with the calls that use them.

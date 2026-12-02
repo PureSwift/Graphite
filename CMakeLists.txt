@@ -20,6 +20,12 @@ project(Graphite
 option(BUILD_SHARED_LIBS "Build shared libraries" ON)
 option(GRAPHITE_FREETYPE "Outline fonts through FreeTypeSwift (Package.swift's FreeType trait)" ON)
 option(GRAPHITE_BUILD_CACAO "Build GraphiteCacaoRenderer and GraphiteCacaoHost, which show Graphite's windows with Cacao" OFF)
+option(GRAPHITE_BUILD_QUICKDRAW "Build libQuickDraw, QuickDraw's C API" ON)
+
+if(GRAPHITE_BUILD_QUICKDRAW)
+  # The C half of libQuickDraw: the stubs of functions not yet in Swift.
+  enable_language(C)
+endif()
 
 set(CMAKE_Swift_LANGUAGE_VERSION 6)
 
