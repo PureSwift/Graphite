@@ -440,3 +440,25 @@ ran from the Finder on Mac OS 9.2.2 in UTM. Its output is
 `VolumeParametersTests` replays the capture's sizes and the refused volumes
 against `FileSystem.volumeParameters`, which describes every volume as the
 plain HFS one.
+
+## Device Manager
+
+`DeviceManagerCapture.c` calls `GetDCtlEntry` for each driver reference number
+from -64 to -1 and writes whether there is a device control entry and what is in
+it: the driver's flags, reference number, delay, event mask, menu and whether
+its pointers are set. It ran from the Finder on Mac OS 9.2.2 in UTM. Its output
+is `DeviceManager-macos-9.2.2-ppc.txt` (CR line endings). An earlier run also
+asked for 0 and up; those answers were bytes of other things, and the program
+crashed at 2 with an address error, so the probe asks for negative numbers only.
+
+- The unit table had 96 units (`UnitNtryCnt`). Of the 64 numbers asked, 24 had
+  an entry (drivers open on the machine; the probe did not read their names)
+  and 40 gave nil, among them -48 to -43 and -40 to -12.
+- An entry's `dCtlRefNum` was the number it was asked for, in every one. Flags
+  all had 0x4000 or 0x1000 set, among them 0x4400, 0x4421, 0x1F2C and 0x1F28. Which drivers are open belongs to the machine.
+
+`DeviceControlTableTests` checks that a table made of the capture's entries
+gives each by its number and nil for the others, and that a table with no
+drivers has none; `DeviceControlTable` is empty until its owner adds the drivers
+it has, so a program with none gets nil, as for a unit with no driver.
+
