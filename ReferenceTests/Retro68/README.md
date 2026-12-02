@@ -295,3 +295,32 @@ on. Its output is `ProcessManager-macos-9.2.2-ppc.txt` (CR line endings).
 
 `ProcessManagerTests` rebuilds the probe's output from `ProcessManager` and
 compares it with the capture line by line.
+
+## Notification Manager
+
+`NotificationManagerCapture.c` calls `NMInstall` and `NMRemove` on records of
+its own, writing each call's result and the record's fields afterwards, and
+removes every request before it ends. It ran from the Finder on Mac OS 9.2.2 in
+UTM. Its output is `NotificationManager-macos-9.2.2-ppc.txt` (CR line endings).
+
+- `sizeof(NMRec)` is 36; `nmType` is 8.
+- A request installed set its `nmReserved` to 550, the same for every request
+  in the run, and nothing else in the record changed. `nmFlags` and `nmPrivate`
+  stayed 0.
+- Requests were queued first in, first out through `qLink`. Installing a record
+  already queued gave noErr and did not queue it twice; a record alone in the
+  queue had its `qLink` then point at itself.
+- `NMRemove` of a queued record gave noErr, the record before it then linking
+  to the one after; the removed record's own `qLink` was left. Removing a
+  record that was removed already, or never installed, gave qErr (-1).
+- A record whose `qType` was not 8 (0 or 99) gave nmTypErr (-299) from both
+  calls, and was left as it was. A record installed again after it was
+  removed was queued as before.
+- A response procedure of -1 (remove the request automatically) and a message
+  were accepted. The capture could not show what the Notification Manager
+  presents: it removed each request at once.
+
+`NotificationManagerTests` rebuilds the probe's output from
+`NotificationManager`, the guest's records being the test's, and compares it
+with the capture line by line.
+
