@@ -9,6 +9,7 @@ add_application(HighLevelEventCapture HighLevelEventCapture.c HighLevelEventCapt
 add_application(MemoryManagerCapture MemoryManagerCapture.c)
 add_application(MixedModeCapture MixedModeCapture.c)
 add_application(RegionRecordingCapture RegionRecordingCapture.c)
+add_application(GrafPortCapture GrafPortCapture.c)
 add_application(ProcessManagerCapture ProcessManagerCapture.c)
 add_application(NotificationManagerCapture NotificationManagerCapture.c)
 add_application(FileManagerWritesCapture FileManagerWritesCapture.c)
