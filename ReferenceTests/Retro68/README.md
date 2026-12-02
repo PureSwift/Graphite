@@ -486,3 +486,29 @@ output is `DesktopManager-macos-9.2.2-ppc.txt` (CR line endings).
 answers against the capture. `DesktopManager` gives every volume an empty
 database.
 
+
+## Apple Event parameters
+
+`AppleEventParamsCapture.c` builds an Apple Event with `AECreateAppleEvent`,
+puts parameters with `AEPutParamPtr` and `AEPutParamDesc`, replaces one, and
+measures them with `AESizeOfParam`. It then deletes them with `AEDeleteParam`:
+present, already deleted, never there, an attribute's keyword (`evcl`, `addr`),
+a keyword that is both attribute and parameter, a record from
+`AECreateList(true)`, a list, a `long` descriptor, a null descriptor and a NULL
+pointer. It ran from the Finder on Mac OS 9.2.2 in UTM. Its output is
+`AppleEventParams-macos-9.2.2-ppc.txt` (CR line endings).
+
+- Putting an existing keyword replaced its data and left the count alone; the
+  same descriptor put twice was noErr. `AESizeOfParam` gave the data size
+  (4 and 5 bytes) and errAEDescNotFound (-1701) for a keyword that isn't there.
+- `AEDeleteParam` gave noErr once, then -1701 for the same keyword and for a
+  missing one; the other parameters stayed. Deleting
+  an attribute's keyword gave -1701 and the attribute stayed, even after
+  `AEPutAttributePtr`. A parameter of an attribute's name was a separate item:
+  putting it and deleting it left the attribute.
+- A record behaved as an event does. A list gave errAEWrongDataType (-1703) for
+  a put and -1701 for a delete or size. A `long` descriptor, a null descriptor
+  and a NULL pointer gave errAENotAEDesc (-1704) for each call.
+
+`DescriptorParametersTests` checks `putParameter`, `sizeOfParameter` and
+`deleteParameter` on `Descriptor` against the capture.
