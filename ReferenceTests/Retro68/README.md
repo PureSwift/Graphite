@@ -451,13 +451,11 @@ is `DeviceManager-macos-9.2.2-ppc.txt` (CR line endings). An earlier run also
 asked for 0 and up; those answers were bytes of other things, and the program
 crashed at 2 with an address error, so the probe asks for negative numbers only.
 
-- The unit table had 96 units (`UnitNtryCnt`). Of the 64 numbers asked, 30 had
-  an entry (drivers open on the machine: serial, ADB, video, sound, the disk
-  and CD drivers, desk accessories) and the rest gave nil, among them -48 to
-  -43 and -40 to -12.
+- The unit table had 96 units (`UnitNtryCnt`). Of the 64 numbers asked, 24 had
+  an entry (drivers open on the machine; the probe did not read their names)
+  and 40 gave nil, among them -48 to -43 and -40 to -12.
 - An entry's `dCtlRefNum` was the number it was asked for, in every one. Flags
-  of RAM-based drivers had 0x4000 set (0x4400, 0x4421); desk accessories were
-  0x1F2C and 0x1F28. Which drivers are open belongs to the machine.
+  all had 0x4000 or 0x1000 set, among them 0x4400, 0x4421, 0x1F2C and 0x1F28. Which drivers are open belongs to the machine.
 
 `DeviceControlTableTests` checks that a table made of the capture's entries
 gives each by its number and nil for the others, and that a table with no
