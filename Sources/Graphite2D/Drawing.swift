@@ -61,6 +61,11 @@ public extension Port {
 
     /// Does one of QuickDraw's shape operations on a region.
     func perform(_ operation: ShapeOperation, on region: Region, outline: () -> Region) {
+        // A region being recorded takes a framed shape, and nothing is drawn.
+        if openRegion != nil {
+            if case .frame = operation { record(region) }
+            return
+        }
         switch operation {
         case .frame:
             guard isPenVisible else { return }
@@ -102,6 +107,8 @@ public extension Port {
     /// FrameArc and the rest: FrameArc draws the oval's edge alone, not the
     /// wedge's sides.
     func perform(_ operation: ShapeOperation, arc rect: Rect, startAngle: Int16, arcAngle: Int16) {
+        // The arc's edge alone isn't closed, so it encloses nothing to record.
+        guard openRegion == nil else { return }
         let region = Region.arc(in: rect, startAngle: startAngle, arcAngle: arcAngle)
         perform(operation, on: region) {
             region.subtracting(.oval(in: rect.insetBy(dh: pen.size.h, dv: pen.size.v)))
@@ -111,6 +118,14 @@ public extension Port {
     /// FramePoly and the rest: FramePoly draws lines between the points, as
     /// LineTo does.
     func perform(_ operation: ShapeOperation, polygon: Polygon) {
+        if openRegion != nil {
+            // Mac OS 9.2.2 left the pen at the polygon's last point.
+            if case .frame = operation, let last = polygon.points.last {
+                record(.outlinedPolygon(polygon))
+                pen.location = last
+            }
+            return
+        }
         let region = Region.polygon(polygon)
         perform(operation, on: region) {
             var outline = Region()
@@ -129,7 +144,9 @@ public extension Port {
     /// LineTo: a line from the pen's location to a point, which becomes the
     /// pen's location.
     func line(to point: Point) {
-        if isPenVisible {
+        if openRegion != nil {
+            recordLine(from: pen.location, to: point)
+        } else if isPenVisible {
             draw(.line(from: pen.location, to: point, pen: pen.size), pattern: pen.pattern, mode: pen.mode)
         }
         pen.location = point

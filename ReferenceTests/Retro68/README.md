@@ -229,3 +229,36 @@ The capture doesn't cover 68k callers, which reach a descriptor through its
 trap word, or PowerPC fragments that need preparing. `MixedModeTests` checks
 `GraphiteMixedMode` against the capture; Graphite throws for the cases that
 crashed or weren't run.
+
+## Region recording
+
+`RegionRecordingCapture.c` draws in a port over a bitmap in memory, between
+`OpenRgn` and `CloseRgn`, and writes the region each case gives: its record's
+bytes, the pen's location and how many pixels were inked. Its output on Mac OS
+9.2.2 is `RegionRecording-macos-9.2.2-ppc.txt` (CR line endings), from the
+UTM setup above.
+
+- Nothing was drawn while a region was open, whatever the verb: no pixel was
+  inked by paint, erase, invert or fill either.
+- Only framed shapes were recorded: FrameRect, FrameOval, FrameRoundRect,
+  FrameRgn and FramePoly gave the shape's region, whatever the pen's size,
+  and with the pen hidden. PaintRect, EraseRect, InvertRect, FillRect and
+  PaintOval gave nothing, so did FrameRect on an empty rectangle, and
+  FrameArc, whose edge alone encloses nothing.
+- Shapes combined by the even-odd rule: two overlapping rectangles left the
+  overlap out.
+- Lines added a region only as a path that came back to where it began. A
+  triangle of three `LineTo`s gave the same region as `FramePoly`; one line,
+  or two lines that didn't close, gave an empty one. (A single diagonal
+  `Line(4,4)` gave a staircase of pixels, which Graphite doesn't reproduce.)
+  `LineTo` moved the pen as usual, and `FramePoly` left it at the polygon's
+  last point.
+- A polygon's region covers, in each row, the columns right of the left
+  edge's crossing and left of the right edge's, the crossings taken at the
+  row's top: a triangle with its left edge at column 2 starts at column 3.
+  Only one triangle was measured.
+- A second `OpenRgn` started the region over, and `CloseRgn` with none open
+  gave an empty region, with no error.
+
+`RegionRecordingTests` checks `Port.beginRegion` and `endRegion` against the
+capture.
