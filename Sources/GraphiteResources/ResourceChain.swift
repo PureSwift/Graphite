@@ -93,6 +93,8 @@ public final class ResourceChain {
         let open = files.remove(at: index)
         if current == reference { current = files.first?.reference ?? 0 }
         defer { if open.file.fork != nil { try? fileSystem.close(reference) } }
+        // A file opened read-only keeps what was changed in memory out of its fork.
+        if open.file.attributes.contains(.readOnly) { return }
         try open.file.update()
     }
 

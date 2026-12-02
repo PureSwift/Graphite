@@ -362,3 +362,54 @@ output is `FileManagerWrites-macos-9.2.2-ppc.txt` (CR line endings).
 `FileManagerWritesTests` makes the same calls on `FileSystem`'s `createFile`,
 `createDirectory`, `delete`, `rename`, `catMove`, `lock` and `unlock`, and
 compares each result with the capture's.
+
+## Resource Manager writes
+
+`ResourceManagerWritesCapture.c` makes resource files in a folder it makes
+("GRWProbe") and removes: `FSpCreateResFile`, `FSpOpenResFile`, `AddResource`,
+`ChangedResource`, `WriteResource`, `RemoveResource`, `SetResInfo`,
+`SetResAttrs`, `DetachResource`, `ReleaseResource`, `UpdateResFile` and
+`CloseResFile`, reading ResError after each and opening the files again to see
+what was kept. It ran from the Finder on Mac OS 9.2.2 in UTM. Its output is
+`ResourceManagerWrites-macos-9.2.2-ppc.txt` (CR line endings).
+
+- A new resource file's fork is 286 bytes. Making one in a file that has a
+  resource fork gave dupFNErr (-48); opening a file with no resource fork gave
+  -1 and eofErr (-39), one that isn't there fnfErr (-43). Opening a file again
+  gave the same reference number.
+- `AddResource` of a type and ID the file has gave addResFailed (-194), and so
+  did adding a handle that was a resource already. A resource added had
+  `resChanged` (02) set; read back, it did not. Types and IDs are kept in order:
+  a new type among the types by its code (`AAAA MMMM ZZZZ`, added as `MMMM`,
+  `AAAA`, `ZZZZ`) and a new ID among the type's (`1 100 200 300`), in memory and
+  on disk. `SetResInfo` to a new ID leaves a resource where it was (`200 129`).
+- `ChangedResource` or `WriteResource` of a handle that is no resource, and
+  `HomeResFile` of one, gave resNotFound (-192); `RemoveResource` of one gave
+  rmvResFailed (-196).
+- A file opened read-only refused `AddResource` and `ChangedResource` with
+  wrPermErr (-61), but `WriteResource`, `SetResInfo` and `RemoveResource` gave
+  noErr: the resource was gone, or renamed, until the file was closed, and the
+  fork never changed.
+- `SetResInfo` to an ID another resource had gave noErr: two resources then
+  have it. A protected resource refused `ChangedResource` (resAttrErr, -198),
+  `SetResInfo` (-198) and `RemoveResource` (-196), but `WriteResource` gave noErr.
+  `SetResAttrs` set the attributes whole (`resPurgeable | resLocked` is 30) and
+  cleared protection; they are kept in the fork once the resource is changed.
+- `DetachResource` gave noErr and left the resource in the file; the handle's
+  home was then -1 and `ChangedResource` of it resNotFound. `Get1Resource` then
+  gave another handle. `ReleaseResource` of a removed handle or one that was no
+  resource gave resNotFound. `UseResFile`, `UpdateResFile` and `CloseResFile`
+  of a reference number that was no file gave resFNotFound (-193), and left the
+  current file alone. `CloseResFile` wrote the changes without an
+  `UpdateResFile`.
+- A resource added made the fork longer at once, by its bytes, a length word and
+  its map entry (315 bytes for one of 5, 344 for two); `UpdateResFile` did not
+  change that. A resource that grew made it longer by as much; one that shrank
+  did not make it shorter, and one removed did (389, 389, 315). Graphite writes
+  the fork at an update or close, packed, and gives the same lengths but for
+  the shrunk resource's.
+- `Get1Resource` of an ID that isn't there left ResError at 0 in the run;
+  Graphite's `ResourceChain.get` still throws resNotFound, as before.
+
+`ResourceManagerWritesTests` makes the same changes with `ResourceFile` and
+`ResourceChain` and compares each result with the capture's.
