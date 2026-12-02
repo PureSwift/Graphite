@@ -58,6 +58,9 @@ for Linux on x86_64, arm64, i686
 and 32-bit PowerPC, and for macOS, where it can be compared with Apple's
 CarbonCore.
 
+`libQuickDraw` is QuickDraw's C API over `Graphite2D`, built with CMake for
+programs written in C: see [Tools/quickdraw-abi](Tools/quickdraw-abi/README.md).
+
 ## Usage
 
 ```swift
