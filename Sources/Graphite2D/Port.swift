@@ -91,8 +91,27 @@ public final class Port {
     /// others don't cover; a world's, all of it.
     public var visibleRegion: Region
 
+    /// The region OpenRgn has begun and CloseRgn hasn't ended, or nil. While
+    /// there is one, framed shapes and lines add to it and aren't drawn.
+    public private(set) var openRegion: Region?
+
     /// The device the port's pixels are on, for its global coordinates.
     public weak var device: GraphicsDevice?
+
+    /// OpenRgn: starts recording a region, as an empty one. One already
+    /// being recorded is lost.
+    public func beginRegion() { openRegion = Region() }
+
+    /// CloseRgn: the region recorded since OpenRgn, or nil if none was open.
+    public func endRegion() -> Region? {
+        defer { openRegion = nil }
+        return openRegion
+    }
+
+    /// Adds to the region being recorded; nothing if none is open.
+    func record(_ region: Region) {
+        openRegion = openRegion?.union(region)
+    }
 
     /// A port over pixels, showing all of them.
     public init(pixels: PixelBuffer) {
