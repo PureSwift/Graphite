@@ -151,6 +151,11 @@ public extension MacError {
     /// mapReadErr: the resource map is damaged.
     static var mapRead: MacError { MacError(-199) }
 
+    // Notification Manager
+
+    /// nmTypErr: a notification request's qType isn't nmType.
+    static var notificationType: MacError { MacError(-299) }
+
     // Apple Event Manager
 
     /// procNotFound: no process of the address is running.
@@ -201,7 +206,7 @@ extension MacError: CustomStringConvertible {
             -47: "fBsyErr", -48: "dupFNErr", -49: "opWrErr", -51: "rfNumErr", -54: "permErr", -61: "wrPermErr",
             -120: "dirNFErr", -1302: "afpItemNotFound", -1417: "errFSNoMoreItems", -1421: "errFSForkExists",
             -1424: "errFSForkNotFound", -192: "resNotFound", -193: "resFNotFound", -194: "addResFailed",
-            -196: "rmvResFailed", -198: "resAttrErr", -199: "mapReadErr", -600: "procNotFound", -608: "noOutstandingHLE",
+            -196: "rmvResFailed", -198: "resAttrErr", -199: "mapReadErr", -299: "nmTypErr", -600: "procNotFound", -608: "noOutstandingHLE",
             -1700: "errAECoercionFail", -1701: "errAEDescNotFound", -1702: "errAECorruptData",
             -1703: "errAEWrongDataType", -1704: "errAENotAEDesc", -1705: "errAEBadListItem",
             -1707: "errAENotAppleEvent", -1708: "errAEEventNotHandled", -1709: "errAEReplyNotValid",
