@@ -100,7 +100,10 @@ let package = Package(
         .library(name: "GraphiteCacaoRenderer", targets: ["GraphiteCacaoRenderer"]),
         .library(name: "GraphiteEvents", targets: ["GraphiteEvents"]),
         .library(name: "GraphiteMemory", targets: ["GraphiteMemory"]),
-        .library(name: "GraphiteMixedMode", targets: ["GraphiteMixedMode"])
+        .library(name: "GraphiteMixedMode", targets: ["GraphiteMixedMode"]),
+        // QuickDraw's C API. CMake builds the library to install, with its
+        // soname and export list.
+        .library(name: "QuickDraw", type: .dynamic, targets: ["GraphiteQuickDrawABI"])
     ],
     // FreeType reads outline fonts; builds without it keep the bitmap font.
     traits: [
@@ -145,6 +148,18 @@ let package = Package(
         .target(
             name: "Graphite2D",
             dependencies: ["GraphiteCore", "GraphiteFiles", "GraphiteResources"]
+        ),
+        // QuickDraw's headers, and the C stubs of the functions
+        // GraphiteQuickDrawABI doesn't implement yet. Tools/quickdraw-abi
+        // generates them.
+        .target(
+            name: "CQuickDraw",
+            exclude: ["QuickDraw.exp", "QuickDraw.vers"]
+        ),
+        // QuickDraw's C functions over Graphite2D, one `@c @implementation` each.
+        .target(
+            name: "GraphiteQuickDrawABI",
+            dependencies: ["CQuickDraw", "GraphiteCore", "Graphite2D"]
         ),
         .target(
             name: "GraphiteText",
@@ -233,6 +248,7 @@ let package = Package(
         .testTarget(name: "GraphiteCacaoHostTests", dependencies: ["GraphiteCacaoHost", "GraphiteCore", "GraphiteDialogs", "GraphiteWindows", "Graphite2D", .product(name: "CacaoHost", package: "Cacao")]),
         .testTarget(name: "GraphiteEventsTests", dependencies: ["GraphiteEvents"]),
         .testTarget(name: "GraphiteMemoryTests", dependencies: ["GraphiteMemory"]),
-        .testTarget(name: "GraphiteMixedModeTests", dependencies: ["GraphiteMixedMode", "GraphiteMemory"])
+        .testTarget(name: "GraphiteMixedModeTests", dependencies: ["GraphiteMixedMode", "GraphiteMemory"]),
+        .testTarget(name: "GraphiteQuickDrawABITests", dependencies: ["GraphiteQuickDrawABI", "CQuickDraw"])
     ]
 )
