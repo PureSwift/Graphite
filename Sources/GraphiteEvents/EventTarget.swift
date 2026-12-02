@@ -30,14 +30,30 @@ public final class EventTarget {
         return id
     }
 
-    public func remove(_ id: UInt64) { registrations.removeAll { $0.id == id } }
-    public func addTypes(_ types: Set<EventType>, to id: UInt64) {
-        guard let index = registrations.firstIndex(where: { $0.id == id }) else { return }
-        registrations[index].types.formUnion(types)
+    /// Removes an installed handler. False for one never installed or
+    /// already removed, which RemoveEventHandler answers with a parameter
+    /// error.
+    @discardableResult
+    public func remove(_ id: UInt64) -> Bool {
+        guard let index = registrations.firstIndex(where: { $0.id == id }) else { return false }
+        registrations.remove(at: index)
+        return true
     }
-    public func removeTypes(_ types: Set<EventType>, from id: UInt64) {
-        guard let index = registrations.firstIndex(where: { $0.id == id }) else { return }
+
+    /// AddEventTypesToHandler: false for a handler that isn't installed.
+    @discardableResult
+    public func addTypes(_ types: Set<EventType>, to id: UInt64) -> Bool {
+        guard let index = registrations.firstIndex(where: { $0.id == id }) else { return false }
+        registrations[index].types.formUnion(types)
+        return true
+    }
+
+    /// RemoveEventTypesFromHandler: false for a handler that isn't installed.
+    @discardableResult
+    public func removeTypes(_ types: Set<EventType>, from id: UInt64) -> Bool {
+        guard let index = registrations.firstIndex(where: { $0.id == id }) else { return false }
         registrations[index].types.subtract(types)
+        return true
     }
 
     public func send(_ event: inout CarbonEvent) -> EventHandlingResult {

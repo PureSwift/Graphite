@@ -11,6 +11,7 @@ public final class TSMDocument: Sendable {
     /// The application's reference constant.
     public let refCon: Int
     private let state = Mutex((active: false, usesInputWindow: false))
+    private let properties = Mutex<[FourCharCode: [UInt8]]>([:])
 
     init(interfaces: [FourCharCode], refCon: Int) {
         self.interfaces = interfaces
@@ -23,6 +24,24 @@ public final class TSMDocument: Sendable {
     /// Whether input methods compose in a floating window rather than
     /// inline (UseInputWindow).
     public var usesInputWindow: Bool { state.withLock { $0.usesInputWindow } }
+
+    /// TSMSetDocumentProperty: the bytes kept under a tag, replacing any
+    /// already there.
+    public func setProperty(_ tag: FourCharCode, bytes: [UInt8]) {
+        properties.withLock { $0[tag] = bytes }
+    }
+
+    /// The bytes kept under a tag, nil if none were set (TSMGetDocumentProperty's
+    /// errAEDescNotFound-like -2528).
+    public func property(_ tag: FourCharCode) -> [UInt8]? {
+        properties.withLock { $0[tag] }
+    }
+
+    /// TSMRemoveDocumentProperty: removing a property never set is not an
+    /// error.
+    public func removeProperty(_ tag: FourCharCode) {
+        _ = properties.withLock { $0.removeValue(forKey: tag) }
+    }
 
     fileprivate func setActive(_ active: Bool) { state.withLock { $0.active = active } }
     fileprivate func setUsesInputWindow(_ value: Bool) { state.withLock { $0.usesInputWindow = value } }

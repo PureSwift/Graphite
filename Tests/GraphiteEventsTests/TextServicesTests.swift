@@ -44,4 +44,15 @@ import GraphiteEvents
         #expect(throws: MacError.parameter) { try services.activate(document) }
         #expect(throws: MacError.parameter) { try services.fix(document) }
     }
+
+    @Test func documentKeepsPropertiesUnderTags() {
+        let document = TextServices().newDocument(interfaces: ["udoc"], refCon: 0)
+        #expect(document.property("prop") == nil)
+        document.setProperty("prop", bytes: [1, 2])
+        document.setProperty("prop", bytes: [3])
+        #expect(document.property("prop") == [3])
+        document.removeProperty("prop")
+        document.removeProperty("prop")
+        #expect(document.property("prop") == nil)
+    }
 }
