@@ -92,25 +92,52 @@ public final class Port {
     public var visibleRegion: Region
 
     /// The region OpenRgn has begun and CloseRgn hasn't ended, or nil. While
-    /// there is one, framed shapes and lines add to it and aren't drawn.
+    /// there is one, nothing is drawn: framed shapes add to it, and so does
+    /// a path of lines that comes back to where it began. Mac OS 9.2.2
+    /// (ReferenceTests/Retro68/RegionRecording-macos-9.2.2-ppc.txt) recorded
+    /// nothing for paint, erase, invert and fill, for FrameArc, or for a
+    /// path left open.
     public private(set) var openRegion: Region?
+
+    /// The points of the path of lines being recorded.
+    private var recordedPath: [Point] = []
 
     /// The device the port's pixels are on, for its global coordinates.
     public weak var device: GraphicsDevice?
 
     /// OpenRgn: starts recording a region, as an empty one. One already
     /// being recorded is lost.
-    public func beginRegion() { openRegion = Region() }
+    public func beginRegion() {
+        openRegion = Region()
+        recordedPath = []
+    }
 
-    /// CloseRgn: the region recorded since OpenRgn, or nil if none was open.
+    /// CloseRgn: the region recorded since OpenRgn. Mac OS 9.2.2 gave an
+    /// empty region, and no error, when none was open; this gives nil.
     public func endRegion() -> Region? {
-        defer { openRegion = nil }
+        defer {
+            openRegion = nil
+            recordedPath = []
+        }
         return openRegion
     }
 
-    /// Adds to the region being recorded; nothing if none is open.
+    /// Adds to the region being recorded; nothing if none is open. Where
+    /// recorded shapes overlap, Mac OS 9.2.2 left a hole: outlines record by
+    /// the even-odd rule.
     func record(_ region: Region) {
-        openRegion = openRegion?.union(region)
+        openRegion = openRegion?.symmetricDifference(region)
+    }
+
+    /// A line of a path being recorded. A path that returns to its start,
+    /// after at least three lines, adds the polygon it makes.
+    func recordLine(from start: Point, to end: Point) {
+        if recordedPath.last != start { recordedPath = [start] }
+        recordedPath.append(end)
+        if recordedPath.count >= 4, end == recordedPath[0] {
+            record(.outlinedPolygon(Polygon(points: Array(recordedPath.dropLast()))))
+            recordedPath = []
+        }
     }
 
     /// A port over pixels, showing all of them.
