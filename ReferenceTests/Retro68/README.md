@@ -462,3 +462,27 @@ gives each by its number and nil for the others, and that a table with no
 drivers has none; `DeviceControlTable` is empty until its owner adds the drivers
 it has, so a program with none gets nil, as for a unit with no driver.
 
+## Desktop Manager
+
+`DesktopManagerCapture.c` calls `PBDTGetPath` for the startup volume, the
+default volume, a volume's name, the volumes mounted and two that aren't, then
+`PBDTGetAPPL`, `PBDTGetIcon`, `PBDTGetIconInfo` and `PBDTGetComment` through the
+reference number it gave, for the Finder's creator (`MACS`) and one nobody has
+(`zzzz`). It only reads. It ran from the Finder on Mac OS 9.2.2 in UTM. Its
+output is `DesktopManager-macos-9.2.2-ppc.txt` (CR line endings).
+
+- `PBDTGetPath` gave noErr and a positive `ioDTRefNum` for each volume mounted,
+  the same number each time for a volume (by number, by 0, by its name with and
+  without a colon) and another for the other volume. A volume number that is no
+  volume's (-1234, 99) gave nsvErr (-35) and left `ioDTRefNum` as it was.
+- Every lookup through the reference number of the startup volume, which here
+  is the probe's own disk image, gave afpItemNotFound (-5012) and wrote
+  nothing: no application for either creator, no icon of any of four types, no
+  icon info, no comment, not for the probe's own file either. That database had
+  no entries; the probe did not run against the Macintosh HD's. A reference
+  number that is no database's (999, 0) gave rfNumErr (-51).
+
+`DesktopManagerTests` checks the reference numbers' rules and the lookups'
+answers against the capture. `DesktopManager` gives every volume an empty
+database.
+
