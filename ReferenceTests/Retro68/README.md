@@ -512,3 +512,38 @@ pointer. It ran from the Finder on Mac OS 9.2.2 in UTM. Its output is
 
 `DescriptorParametersTests` checks `putParameter`, `sizeOfParameter` and
 `deleteParameter` on `Descriptor` against the capture.
+
+## GrafPort
+
+`GrafPortCapture.c` makes ports of its own over a 32 by 16 pixel bitmap in
+memory, never the screen, and prints every field of the port record (but the
+addresses) after `OpenPort`, `SetPortBits`, `SetOrigin`, `PortSize`,
+`MovePortTo`, `ClipRect`, `SetClip`, `GetClip`, the pen calls, the text calls,
+`ForeColor`, `BackColor`, `SetPort`, `InitPort` and `ClosePort`. It ran from
+the Finder on Mac OS 9.2.2 in UTM. Its output is
+`GrafPort-macos-9.2.2-ppc.txt` (CR line endings).
+
+- A new port had the screen's pixels (rowBytes 80, bounds 0,0,480,640), all of
+  them in its port rectangle and visRgn; its clipRgn was as wide as can be
+  (-32767 to 32767); bkPat white, fillPat black, pnLoc (0,0), pnSize (1,1),
+  pnMode 8 (patCopy), pnPat black, pnVis 0, txFont 0, txFace 0, txMode 1
+  (srcOr), txSize 0, fgColor 33, bkColor 30. `OpenPort` made it current.
+- `SetOrigin` moved the port rectangle, the pixels' bounds and visRgn, and
+  left clipRgn. `PortSize` changed only the port rectangle. `MovePortTo(left,
+  top)` moved only the pixels' bounds, to put the port rectangle's top left at
+  (left, top) on the device; the regions stayed. `LocalToGlobal` subtracts the
+  bounds' top left.
+- `ClipRect` and `SetClip` set clipRgn alone, with no limit to the port;
+  `GetClip` copies it.
+- `PenSize` kept 0 and negative sizes as given. `HidePen` and `ShowPen` count
+  pnVis down and up. `PenNormal` reset the size, mode and pattern, and left the
+  location and pnVis. `SetPenState` restored them all.
+- `TextFace(0xFF)` read back as -1 (a signed byte), `ForeColor(redColor)` as
+  205, and `SpaceExtra` kept its Fixed value.
+- `SetPort(0)` changed nothing. `InitPort` gave a port the screen's pixels
+  and the new-port values again. `ClosePort` of the current port left it
+  current.
+
+`GrafPortTests` replays the capture's calls on a `Port` and checks every field
+it has; `GrafPortRecord` is the record's 108 bytes, laid out as the capture's
+offsets say.
