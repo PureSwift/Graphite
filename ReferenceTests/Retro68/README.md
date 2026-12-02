@@ -413,3 +413,30 @@ what was kept. It ran from the Finder on Mac OS 9.2.2 in UTM. Its output is
 
 `ResourceManagerWritesTests` makes the same changes with `ResourceFile` and
 `ResourceChain` and compares each result with the capture's.
+
+## Volume parameters
+
+`VolumeParmsCapture.c` calls `PBHGetVolParmsSync` on the startup volume with
+every size of buffer from 0 to 64 bytes, by volume number 0, by a name, by bad
+volume numbers and for each volume mounted, writing the call's result,
+`ioActCount`, how much of the buffer it touched and the buffer's fields. It
+ran from the Finder on Mac OS 9.2.2 in UTM. Its output is
+`VolumeParms-macos-9.2.2-ppc.txt` (CR line endings).
+
+- The buffer is 24 bytes: version 3 (`vMVersion`), `vMAttrib` 0x91E49FFC, a nil
+  `vMLocalHand`, no server (`vMServerAdr` 0), grade 0, foreign privilege model 0
+  and `vMExtendedAttributes`, 0x120E for the HFS volume the probe ran from and
+  0x127E for the HFS+ startup disk, which also supports files over 2 GB and long
+  and multi-script names.
+- `ioReqCount` of 0 to 24 gave that many bytes and the same `ioActCount`, with
+  noErr even for 0; more than 24 gave 24 and `ioActCount` 24. The bytes past
+  `ioActCount` were not touched. A field the count cut through was zeros, not
+  the field's first bytes: 4 bytes gave `0003 0000`, 6 gave `0003 91E4 9FFC`.
+- `ioNamePtr` was not used: a name that no volume has gave the default
+  volume's answer. A volume number that is no mounted volume's (-1234, 99) gave
+  nsvErr (-35) and left the buffer and `ioActCount` as they were. A number of 0
+  is the default volume.
+
+`VolumeParametersTests` replays the capture's sizes and the refused volumes
+against `FileSystem.volumeParameters`, which describes every volume as the
+plain HFS one.
