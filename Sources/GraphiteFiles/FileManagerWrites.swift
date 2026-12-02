@@ -124,8 +124,11 @@ public extension FileSystem {
         try setLocked(false, at: path)
     }
 
+    /// A file is locked when nothing may write it: by its mode, not access(2),
+    /// which a program running as root passes anyway.
     private func isLocked(_ path: String) -> Bool {
-        access(path, W_OK) != 0
+        guard let item = ItemStatus(path: path) else { return false }
+        return mode_t(item.mode) & mode_t(S_IWUSR | S_IWGRP | S_IWOTH) == 0
     }
 
     private func setLocked(_ locked: Bool, at path: String) throws(MacError) {
