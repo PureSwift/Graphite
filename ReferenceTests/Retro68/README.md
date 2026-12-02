@@ -262,3 +262,36 @@ UTM setup above.
 
 `RegionRecordingTests` checks `Port.beginRegion` and `endRegion` against the
 capture.
+
+## Process Manager
+
+`ProcessManagerCapture.c` records what the Process Manager says about the
+processes running: its own serial number and `GetProcessInformation` record,
+the list `GetNextProcess` walks, the front process, `SameProcess` on the
+special serial numbers and the errors for numbers that name no process. Values
+that differ from run to run (launch date, active time, sizes) are recorded as
+zero or not. It ran from the Finder, on Mac OS 9.2.2 in UTM with File Sharing
+on. Its output is `ProcessManager-macos-9.2.2-ppc.txt` (CR line endings).
+
+- A serial number is a high long of 0 and a low long of the process's number
+  in its high half and a generation (1, or 2 for the File Sharing extension)
+  in its low half. `kNoProcess` is 0, `kSystemProcess` 1, `kCurrentProcess` 2.
+- `GetNextProcess(kNoProcess)` gave the first process; the list was in launch
+  order, background-only programs first, the Finder (`FNDR`/`MACS`, no
+  launcher) after them, then what the Finder opened with the Finder as its
+  launcher. After the last one it gave procNotFound (-600) and set the serial
+  number to `kNoProcess`.
+- `GetProcessInformation` took `kCurrentProcess` as the caller. `kSystemProcess`,
+  `kNoProcess` and a number nothing runs under were procNotFound. A record
+  whose `processInfoLength` was 4 was paramErr; 60 is `sizeof(ProcessInfoRec)`.
+  Name and `processAppSpec` were filled only when the caller gave pointers.
+- `GetNextProcess(kCurrentProcess)` and `GetNextProcess` of a number nothing
+  runs under were procNotFound.
+- `SameProcess` never failed: `kCurrentProcess` equals the caller's own number,
+  and two equal numbers are the same even when no process has them.
+- `SetFrontProcess` of the caller gave noErr but the Finder was still in front
+  just after: a process comes forward when it next calls the Event Manager.
+  An unknown number was procNotFound.
+
+`ProcessManagerTests` rebuilds the probe's output from `ProcessManager` and
+compares it with the capture line by line.
