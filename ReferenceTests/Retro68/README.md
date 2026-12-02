@@ -324,3 +324,41 @@ UTM. Its output is `NotificationManager-macos-9.2.2-ppc.txt` (CR line endings).
 `NotificationManager`, the guest's records being the test's, and compares it
 with the capture line by line.
 
+
+## File Manager writes
+
+`FileManagerWritesCapture.c` works in a folder it makes ("GFWProbe") on the
+volume it ran from and deletes it at the end: `FSpDirCreate`, `FSpCreate`,
+`FSWrite`, `SetEOF`, `FSpDelete`, `FSpRename`, `FSpCatMove`, `FSpSetFLock` and
+`FSpRstFLock`, each call's result written with what `PBGetCatInfo` then said.
+It ran from the Finder on Mac OS 9.2.2 in UTM, on its IDE disk image. Its
+output is `FileManagerWrites-macos-9.2.2-ppc.txt` (CR line endings).
+
+- A name of more than 31 bytes, or none, gave bdNamErr (-50) from
+  `FSpDirCreate` and `FSpRename`; a name with a colon was read as a path, whose
+  volume was not there (nsvErr, -35), except from `FSpRename`, which gave
+  renameErr (-59). `FSpCreate` with an empty name gave dupFNErr, the empty name
+  being the folder itself.
+- An item whose name was there in any case, a folder's included, gave dupFNErr
+  (-48) from every call that makes or names one. Renaming a file to its own name
+  in another case worked. A folder that was not there gave fnfErr (-43), not
+  dirNFErr, and a volume that was not there nsvErr.
+- A file with a fork open could be renamed but not deleted (fBsyErr, -47). A
+  file locked with `FSpSetFLock` could be neither renamed nor deleted (fLckdErr,
+  -45); `FSpRstFLock` on a file that was not locked gave noErr.
+- A folder with an item in it could not be deleted (fBsyErr).
+- `FSpCatMove` takes the destination folder's own spec. A file, or a folder that
+  was not there, gave fnfErr; an item of the name in the folder gave dupFNErr; a
+  folder moved into itself or into its own descendant gave badMovErr (-122);
+  moving an item into the folder it was in gave noErr and changed nothing. A
+  moved folder kept its ID.
+- The dates a new item has were within a minute of the clock, and its
+  modification date was not before its creation date.
+- `SetEOF` past the end made the file longer, and the bytes read in the
+  extension were whatever the disk block held: not zeros, and not the same in
+  two runs. (Locked file opened for writing gave afpAccessDenied, -5000, in
+  the run, which Graphite's `Fork` still gives as permErr.)
+
+`FileManagerWritesTests` makes the same calls on `FileSystem`'s `createFile`,
+`createDirectory`, `delete`, `rename`, `catMove`, `lock` and `unlock`, and
+compares each result with the capture's.
