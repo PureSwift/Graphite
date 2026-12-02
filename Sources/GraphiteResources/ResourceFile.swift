@@ -119,21 +119,31 @@ public final class ResourceFile {
         map.attributes.insert(.changed)
     }
 
-    /// AddResource: addResFailed if the file has one of the type and ID.
+    /// AddResource: addResFailed if the file has one of the type and ID,
+    /// wrPermErr in a file that was opened read-only. A new resource is
+    /// put in order, as Mac OS 9.2.2 keeps them: a new type among the types
+    /// by its code, and the resource among the type's by ID. Changing an ID
+    /// later leaves a resource where it is.
     public func add(_ resource: Resource, bytes: [UInt8]) throws(MacError) {
         try checkWritable()
         guard index(type: resource.type, id: resource.id) == nil else { throw .addResourceFailed }
         var resource = resource
         resource.attributes.insert(.changed)
-        // After the type's others, or at the end for a new type.
-        let at = map.entries.lastIndex { $0.resource.type == resource.type }.map { $0 + 1 } ?? map.entries.count
+        let at: Int
+        if let first = map.entries.firstIndex(where: { $0.resource.type == resource.type }) {
+            let last = map.entries.lastIndex { $0.resource.type == resource.type }!
+            at = (first ... last).first { map.entries[$0].resource.id > resource.id } ?? last + 1
+        } else {
+            at = map.entries.firstIndex { $0.resource.type.rawValue > resource.type.rawValue } ?? map.entries.count
+        }
         map.entries.insert(ResourceMap.Entry(resource: resource, data: 0 ..< 0), at: at)
         changedBytes[ResourceKey(type: resource.type, id: resource.id)] = bytes
         markChanged()
     }
 
-    /// ChangedResource and WriteResource: the resource's bytes are these
-    /// from now on. resAttrErr for a protected one.
+    /// ChangedResource: the resource's bytes are these from now on.
+    /// resNotFound for a handle that is no resource, wrPermErr in a read-only
+    /// file, resAttrErr for a protected resource.
     public func setBytes(_ bytes: [UInt8], type: FourCharCode, id: Int16) throws(MacError) {
         try checkWritable()
         guard let index = index(type: type, id: id) else { throw .resourceNotFound }
@@ -143,9 +153,19 @@ public final class ResourceFile {
         markChanged()
     }
 
-    /// RemoveResource: rmvResFailed for a protected one.
+    /// WriteResource: the same bytes, but where ChangedResource refuses a
+    /// read-only file or a protected resource, this says nothing and changes
+    /// nothing, as Mac OS 9.2.2's gave noErr for both.
+    public func writeResource(_ bytes: [UInt8], type: FourCharCode, id: Int16) throws(MacError) {
+        guard let index = index(type: type, id: id) else { throw .resourceNotFound }
+        if map.attributes.contains(.readOnly) || map.entries[index].resource.attributes.contains(.protected) { return }
+        try setBytes(bytes, type: type, id: id)
+    }
+
+    /// RemoveResource: rmvResFailed for a protected one. A read-only file
+    /// loses the resource in memory, for as long as it is open, as Mac OS
+    /// 9.2.2's did, and never in the fork.
     public func remove(type: FourCharCode, id: Int16) throws(MacError) {
-        try checkWritable()
         guard let index = index(type: type, id: id) else { throw .resourceNotFound }
         guard !map.entries[index].resource.attributes.contains(.protected) else { throw .removeResourceFailed }
         map.entries.remove(at: index)
@@ -153,13 +173,14 @@ public final class ResourceFile {
         markChanged()
     }
 
-    /// SetResInfo: a new ID, a new name, or both; the bytes stay.
+    /// SetResInfo: a new ID, a new name, or both; the bytes stay. resAttrErr
+    /// for a protected resource. Mac OS 9.2.2 let a read-only file's resource
+    /// change in memory, and gave an ID another resource had to it too: two
+    /// resources then have it.
     public func setInfo(type: FourCharCode, id: Int16, newID: Int16? = nil, name: PascalString?? = nil) throws(MacError) {
-        try checkWritable()
         guard let index = index(type: type, id: id) else { throw .resourceNotFound }
         guard !map.entries[index].resource.attributes.contains(.protected) else { throw .resourceAttribute }
         if let newID, newID != id {
-            guard self.index(type: type, id: newID) == nil else { throw .addResourceFailed }
             let bytes = try self.bytes(type: type, id: id)
             changedBytes[ResourceKey(type: type, id: id)] = nil
             changedBytes[ResourceKey(type: type, id: newID)] = bytes
