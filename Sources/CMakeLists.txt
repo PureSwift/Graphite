@@ -68,3 +68,9 @@ if(GRAPHITE_BUILD_CACAO)
     GraphiteCore GraphiteWindows GraphiteDialogs GraphiteEvents
     GraphiteCacaoRenderer CacaoHost CacaoRender)
 endif()
+
+# QuickDraw's C API, for programs written in C.
+if(GRAPHITE_BUILD_QUICKDRAW)
+  include(GraphiteQuickDrawLibrary)
+  graphite_add_quickdraw_library(Graphite2D)
+endif()
