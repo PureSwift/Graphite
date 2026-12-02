@@ -33,8 +33,11 @@ public final class HotKeyRegistry {
         return true
     }
 
-    public func unregister(keyCode: UInt32, modifiers: UInt32) {
-        registrations.removeValue(forKey: Combination(keyCode: keyCode, modifiers: modifiers))
+    /// False for a combination that isn't registered, which
+    /// UnregisterEventHotKey answers with a parameter error.
+    @discardableResult
+    public func unregister(keyCode: UInt32, modifiers: UInt32) -> Bool {
+        registrations.removeValue(forKey: Combination(keyCode: keyCode, modifiers: modifiers)) != nil
     }
 
     /// Delivers to the registered target. The four-character signature and
