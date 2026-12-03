@@ -547,3 +547,31 @@ the Finder on Mac OS 9.2.2 in UTM. Its output is
 `GrafPortTests` replays the capture's calls on a `Port` and checks every field
 it has; `GrafPortRecord` is the record's 108 bytes, laid out as the capture's
 offsets say.
+
+## Window records
+
+`WindowRecordCapture.c` opens windows of its own on the screen and prints the
+record's size and field offsets, then each window's fields, port rectangles
+and regions after `NewWindow` (in storage given and in the heap, invisible and
+visible), `ShowWindow`, `SelectWindow`, `SendBehind`, `HiliteWindow`,
+`SetWTitle`, `SetWRefCon`, `MoveWindow`, `SizeWindow`, `ValidRect`,
+`InvalRect`, `BeginUpdate`, `EndUpdate`, `HideWindow`, `ShowHide`,
+`CloseWindow` and `DisposeWindow`, and for nine window definition IDs. It ran
+from the Finder on Mac OS 9.2.2 in UTM. Its output is
+`WindowRecord-macos-9.2.2-ppc.txt` (CR line endings).
+
+- The record is 156 bytes: the 108 byte port, then windowKind at 108, visible
+  110, hilited 111, goAwayFlag 112, spareFlag 113, strucRgn 114, contRgn 118,
+  updateRgn 122, windowDefProc 126, dataHandle 130, titleHandle 134,
+  titleWidth 138, controlList 140, nextWindow 144, windowPic 148, refCon 152.
+- A new window had windowKind 8, txFont 1, the screen's rowBytes and bounds
+  that put its content at (0,0) locally. `NewWindow` did not change the
+  current port. Invisible, its regions were empty and its visRgn too.
+- Shown, a document window (procID 0) of content (60,40,160,240) had a
+  structure box of (38,34,167,247), and its content in updateRgn.
+- spareFlag was 1 for the zooming kinds (procID 8 and 12). `GetWVariant` gave
+  the procID's low four bits.
+- nextWindow linked the windows front to back. Only visible ones were counted
+  by `FrontWindow`.
+- `BeginUpdate` made visRgn the part to redraw and emptied updateRgn;
+  `EndUpdate` put visRgn back.
