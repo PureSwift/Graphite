@@ -1,0 +1,143 @@
+// A port a program names by a GrafPtr: a GrafPort of its own, or the color
+// port of a graphics world. Their records differ, so what a call reads or
+// writes of a port goes through here.
+
+import CQuickDraw
+
+typealias CHandle = UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>
+
+struct PortRef {
+
+    let pointer: GrafPtr
+
+    init(_ pointer: GrafPtr) { self.pointer = pointer }
+
+    /// The graphics world the port is, if it is one. Only NewGWorld makes
+    /// color ports here, so nothing else is taken for one.
+    var world: World? { Worlds.world(UnsafeMutableRawPointer(pointer)) }
+
+    var isColor: Bool { world != nil }
+
+    var color: CGrafPtr { UnsafeMutableRawPointer(pointer).assumingMemoryBound(to: CQuickDraw.CGrafPort.self) }
+
+    private func field<T>(_ mono: WritableKeyPath<CGrafPortRecord, T>, _ colored: WritableKeyPath<CQuickDraw.CGrafPort, T>) -> T {
+        isColor ? color.pointee[keyPath: colored] : pointer.pointee[keyPath: mono]
+    }
+
+    private func set<T>(_ mono: WritableKeyPath<CGrafPortRecord, T>, _ colored: WritableKeyPath<CQuickDraw.CGrafPort, T>, _ value: T) {
+        if isColor { color.pointee[keyPath: colored] = value } else { pointer.pointee[keyPath: mono] = value }
+    }
+
+    /// The bounds of the port's pixels: its bitmap's or its pixel map's.
+    var bounds: CRect {
+        get { isColor ? color.pointee.portPixMap.pointee!.pointee.bounds : pointer.pointee.portBits.bounds }
+        nonmutating set {
+            if isColor { color.pointee.portPixMap.pointee!.pointee.bounds = newValue } else { pointer.pointee.portBits.bounds = newValue }
+        }
+    }
+
+    var portRect: CRect {
+        get { field(\.portRect, \.portRect) }
+        nonmutating set { set(\.portRect, \.portRect, newValue) }
+    }
+
+    var visRgn: RgnHandle? {
+        get { field(\.visRgn, \.visRgn) }
+        nonmutating set { set(\.visRgn, \.visRgn, newValue) }
+    }
+
+    var clipRgn: RgnHandle? {
+        get { field(\.clipRgn, \.clipRgn) }
+        nonmutating set { set(\.clipRgn, \.clipRgn, newValue) }
+    }
+
+    // A color port keeps each of its patterns in a PixPat.
+
+    var bkPat: CPattern {
+        get { isColor ? color.pointee.bkPixPat.pointee!.pointee.pat1Data : pointer.pointee.bkPat }
+        nonmutating set {
+            if isColor { color.pointee.bkPixPat.pointee!.pointee.pat1Data = newValue } else { pointer.pointee.bkPat = newValue }
+        }
+    }
+
+    var pnPat: CPattern {
+        get { isColor ? color.pointee.pnPixPat.pointee!.pointee.pat1Data : pointer.pointee.pnPat }
+        nonmutating set {
+            if isColor { color.pointee.pnPixPat.pointee!.pointee.pat1Data = newValue } else { pointer.pointee.pnPat = newValue }
+        }
+    }
+
+    var fillPat: CPattern {
+        get { isColor ? color.pointee.fillPixPat.pointee!.pointee.pat1Data : pointer.pointee.fillPat }
+        nonmutating set {
+            if isColor { color.pointee.fillPixPat.pointee!.pointee.pat1Data = newValue } else { pointer.pointee.fillPat = newValue }
+        }
+    }
+
+    var pnLoc: CPoint {
+        get { field(\.pnLoc, \.pnLoc) }
+        nonmutating set { set(\.pnLoc, \.pnLoc, newValue) }
+    }
+
+    var pnSize: CPoint {
+        get { field(\.pnSize, \.pnSize) }
+        nonmutating set { set(\.pnSize, \.pnSize, newValue) }
+    }
+
+    var pnMode: Int16 {
+        get { field(\.pnMode, \.pnMode) }
+        nonmutating set { set(\.pnMode, \.pnMode, newValue) }
+    }
+
+    var pnVis: Int16 {
+        get { field(\.pnVis, \.pnVis) }
+        nonmutating set { set(\.pnVis, \.pnVis, newValue) }
+    }
+
+    var txFont: Int16 {
+        get { field(\.txFont, \.txFont) }
+        nonmutating set { set(\.txFont, \.txFont, newValue) }
+    }
+
+    var txFace: UInt8 {
+        get { field(\.txFace, \.txFace) }
+        nonmutating set { set(\.txFace, \.txFace, newValue) }
+    }
+
+    var txMode: Int16 {
+        get { field(\.txMode, \.txMode) }
+        nonmutating set { set(\.txMode, \.txMode, newValue) }
+    }
+
+    var txSize: Int16 {
+        get { field(\.txSize, \.txSize) }
+        nonmutating set { set(\.txSize, \.txSize, newValue) }
+    }
+
+    var spExtra: Int32 {
+        get { field(\.spExtra, \.spExtra) }
+        nonmutating set { set(\.spExtra, \.spExtra, newValue) }
+    }
+
+    /// In a GrafPort, one of the old color constants; in a color port, the
+    /// pixel value of its color.
+    var fgColor: Int32 {
+        get { Int32(truncatingIfNeeded: field(\.fgColor, \.fgColor)) }
+        nonmutating set { set(\.fgColor, \.fgColor, .init(truncatingIfNeeded: newValue)) }
+    }
+
+    var bkColor: Int32 {
+        get { Int32(truncatingIfNeeded: field(\.bkColor, \.bkColor)) }
+        nonmutating set { set(\.bkColor, \.bkColor, .init(truncatingIfNeeded: newValue)) }
+    }
+
+    var rgnSave: CHandle? {
+        get { field(\.rgnSave, \.rgnSave) }
+        nonmutating set { set(\.rgnSave, \.rgnSave, newValue) }
+    }
+
+    var polySave: CHandle? {
+        get { field(\.polySave, \.polySave) }
+        nonmutating set { set(\.polySave, \.polySave, newValue) }
+    }
+}
