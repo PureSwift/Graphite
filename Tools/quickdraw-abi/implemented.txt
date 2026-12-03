@@ -148,3 +148,24 @@ GetForeColor
 GetBackColor
 GetCPixel
 SetCPixel
+
+# Utilities and accessors
+Random
+StuffHex
+PtToAngle
+Fix2SmallFract
+SmallFract2Fix
+CMY2RGB
+RGB2CMY
+HSL2RGB
+RGB2HSL
+HSV2RGB
+RGB2HSV
+GetPortBounds
+GetPortVisibleRegion
+GetPortTextFont
+GetPortTextSize
+GetPortTextFace
+GetPortBitMapForCopyBits
+GetRegionBounds
+GetQDGlobalsScreenBits

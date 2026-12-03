@@ -62,7 +62,12 @@ headers change only through `generate-headers.py <multiversal>`.
 - `GetMainDevice`, `GetDeviceList`, `GetNextDevice`, `GetGDevice` and
   `SetGDevice`;
 - `RGBForeColor`, `RGBBackColor`, `GetForeColor`, `GetBackColor`, `GetCPixel`
-  and `SetCPixel`.
+  and `SetCPixel`;
+- `Random`, `StuffHex`, `PtToAngle`, `Fix2SmallFract`, `SmallFract2Fix` and the
+  conversions between RGB and CMY, HSL and HSV;
+- the accessors `GetPortBounds`, `GetPortVisibleRegion`, `GetPortTextFont`,
+  `GetPortTextSize`, `GetPortTextFace`, `GetPortBitMapForCopyBits`,
+  `GetRegionBounds` and `GetQDGlobalsScreenBits`.
 
 Every other function in `symbols.txt` is exported as a stub that sets `unimpErr`
 (-4), which `QDError` returns, and gives zero; set
@@ -84,6 +89,9 @@ its bitmap differs, which Graphite doesn't read. Text is compared in a bitmap
 font of the probe's own (`ReferenceTests/Retro68/TextCapture.c`); a few pixels
 differ in bold condensed text and at 9 points. Graphics worlds are compared
 too (`ReferenceTests/Retro68/GWorldCapture.c`); what differs is listed below.
+`Random`, `StuffHex`, `PtToAngle` and the color conversions give what Mac OS
+9.2.2 gave on every captured line
+(`ReferenceTests/Retro68/UtilitiesCapture.c`); the accessors were not captured.
 
 ## Text and fonts
 

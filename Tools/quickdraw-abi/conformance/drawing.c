@@ -257,6 +257,32 @@ int main(void)
         CHECK(QDError() == noErr);
     }
 
+    {
+        unsigned char bytes[2] = { 0, 0 };
+        Rect all, bounds;
+        BitMap screen;
+        RGBColor red = { 0xFFFF, 0, 0 }, back;
+        HSVColor hsv;
+        Point corner = { 0, 10 };
+        short angle = 0;
+
+        StuffHex((Ptr)bytes, (ConstStringPtr)"\4C0DE");
+        CHECK(bytes[0] == 0xC0 && bytes[1] == 0xDE);
+        SetRect(&all, 0, 0, 10, 10);
+        PtToAngle(&all, corner, &angle);
+        CHECK(angle == 45);
+        qd.randSeed = 1;
+        CHECK(Random() == 16807 && qd.randSeed == 16807);
+        RGB2HSV(&red, &hsv);
+        HSV2RGB(&hsv, &back);
+        CHECK(hsv.hue == 0 && hsv.value == 0xFFFF && back.red == 0xFFFF && back.green == 1);
+        GetPortBounds((CGrafPtr)&port, &bounds);
+        CHECK(bounds.right == port.portRect.right && bounds.bottom == port.portRect.bottom);
+        CHECK(GetPortBitMapForCopyBits((CGrafPtr)&port) == &port.portBits);
+        GetQDGlobalsScreenBits(&screen);
+        CHECK(screen.baseAddr == qd.screenBits.baseAddr);
+    }
+
     ClosePort(&port);
     clear();
     PaintRect(&box);
