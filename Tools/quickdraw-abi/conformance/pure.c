@@ -94,7 +94,7 @@ int main(void)
     DisposeRgn(three);
 
     /* A function not yet written says so. */
-    PenNormal();
+    InitCursor();
     CHECK(QDError() == -4);
 
     printf("%d checks, %d failed\n", checks, failures);
