@@ -76,7 +76,7 @@ public enum SoundResource {
             for _ in 0 ..< commands {
                 let command = try reader.read(UInt16.self)
                 try reader.skip(2)                                      // param1
-                let parameter = Int(try reader.read(UInt32.self))
+                let parameter = Int(clamping: try reader.read(UInt32.self))
                 // With its high bit set, a command's param2 is an offset
                 // from the resource's start to its sound data.
                 if command & 0x8000 != 0, headerCommands.contains(command & 0x7FFF) {
@@ -114,8 +114,8 @@ public extension SampledSound {
             guard try reader.read(UInt32.self) == 0 else { throw MacError.badFormat }   // samplePtr
             let length = Int(try reader.read(Int32.self))               // the byte count, or the channels
             let rate = Double(try reader.read(UInt32.self)) / 65536
-            let loopStart = Int(try reader.read(UInt32.self))
-            let loopEnd = Int(try reader.read(UInt32.self))
+            let loopStart = Int(clamping: try reader.read(UInt32.self))
+            let loopEnd = Int(clamping: try reader.read(UInt32.self))
             let encode = try reader.read(UInt8.self)
             let baseNote = Int(try reader.read(UInt8.self))
             let encoding: SoundEncoding
