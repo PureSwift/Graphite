@@ -668,3 +668,40 @@ Mac OS 9.2.2 in UTM. It writes `CopyBits.txt`, kept here as
 `CopyBitsCaptureTests` makes the probe's calls through libQuickDraw and
 compares every line. The two with a source outside its bitmap differ: Graphite
 leaves the destination there.
+
+## Text
+
+`TextCapture.c` records `GetFontInfo`, `CharWidth`, `StringWidth`, `TextWidth`
+and `MeasureText`, and what `DrawChar`, `DrawString` and `DrawText` draw: every
+style, the text modes, `SpaceExtra`, `CharExtra` and sizes the font has not. It
+draws in a font of its own, `GraphiteProbe`, a `FOND` and a 12 point `NFNT` in
+`TextCapture.r`, so none of Apple's fonts is needed to draw the same again. It
+ran from the Finder on Mac OS 9.2.2 in UTM. It writes `Text.txt`, kept here as
+`Text-macos-9.2.2-ppc.txt` (CR line endings).
+
+- Bold drew the glyphs twice a pixel apart; italic moved a row a pixel right
+  for every two above the baseline, rounding down below it. Bold, extend and
+  outline widened a character by a pixel, shadow by two, outline with shadow by
+  three, and condense narrowed it by one. Italic and underline widened nothing,
+  and `GetFontInfo`'s `widMax` followed the same sums.
+- Underline was a row below the baseline, left out beside the pixels of
+  descenders, before and after the italic slant; with outline or shadow it
+  started a pixel left of the pen.
+- Outline and shadow surrounded the glyphs by one pixel up and left and one,
+  two or three down and right, and left the glyphs themselves white.
+- A character the font lacks drew its missing symbol; a carriage return had no
+  width.
+- `srcCopy` and the `not` modes drew the whole cell, from the pen over the
+  advance, or as far as the last glyph reached past it.
+- `SpaceExtra` was summed in fixed point: widths dropped the fraction, and
+  drawing started from half a pixel. `CharExtra` did nothing in a `GrafPort`.
+- A size the font lacked was the 12 point strike, styled first, stretched by
+  the ratio of the sizes in 16.16 fixed point, as `CopyBits` stretches.
+  Metrics rounded halves up; widths dropped the fraction.
+- The pen's pattern, mode and size and the background pattern did nothing; a
+  hidden pen drew nothing and moved all the same; an open region recorded
+  nothing.
+
+`TextCaptureTests` makes the probe's calls through libQuickDraw and compares
+every line. Three differ: a pixel at the right edge of bold condensed text, and
+a few pixels of the two pictures shrunk to 9 points.
