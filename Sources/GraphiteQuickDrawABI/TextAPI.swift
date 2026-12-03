@@ -35,7 +35,7 @@ private func draw(_ characters: String.UnicodeScalarView) {
 
 private func width(_ characters: String.UnicodeScalarView) -> Int16 {
     guard let record = currentPort() else { return 0 }
-    return Int16(clamping: enginePort(record.pointee).textWidth(characters, fonts: Fonts.registry))
+    return Int16(clamping: enginePort(record).textWidth(characters, fonts: Fonts.registry))
 }
 
 private func character(_ code: Int16) -> String.UnicodeScalarView {
@@ -85,7 +85,7 @@ public func TextWidth(_ tb: UnsafeMutablePointer<CChar>?, _ fb: Int16, _ bc: Int
 @c @implementation
 public func MeasureText(_ n: Int16, _ text: UnsafeMutablePointer<CChar>?, _ chars: UnsafeMutablePointer<CChar>?) {
     guard let text, let chars, let record = currentPort() else { return fail() }
-    let positions = enginePort(record.pointee).measureText(characters(text, 0, n), fonts: Fonts.registry)
+    let positions = enginePort(record).measureText(characters(text, 0, n), fonts: Fonts.registry)
     for (index, position) in positions.enumerated() {
         UnsafeMutableRawPointer(chars).storeBytes(of: Int16(clamping: position), toByteOffset: index * 2, as: Int16.self)
     }
@@ -94,7 +94,7 @@ public func MeasureText(_ n: Int16, _ text: UnsafeMutablePointer<CChar>?, _ char
 @c @implementation
 public func GetFontInfo(_ ip: UnsafeMutablePointer<CQuickDraw.FontInfo>?) {
     guard let ip, let record = currentPort() else { return fail() }
-    let metrics = enginePort(record.pointee).fontInfo(fonts: Fonts.registry)
+    let metrics = enginePort(record).fontInfo(fonts: Fonts.registry)
     ip.pointee = CQuickDraw.FontInfo(ascent: metrics.ascent, descent: metrics.descent, widMax: metrics.widMax, leading: metrics.leading)
 }
 
