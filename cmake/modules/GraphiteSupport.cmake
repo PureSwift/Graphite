@@ -33,9 +33,14 @@ function(graphite_add_library name)
     ARCHIVE DESTINATION ${GRAPHITE_INSTALL_LIBDIR}
     LIBRARY DESTINATION ${GRAPHITE_INSTALL_LIBDIR}
     RUNTIME DESTINATION bin)
+  # With CMP0195 the module is a directory of files, one set a triple, and
+  # without it two files. install(FILES) copies either, but configuring again
+  # over a build rejects a directory unless its path starts with a generator
+  # expression.
+  set(modules $<1:${CMAKE_Swift_MODULE_DIRECTORY}>)
   install(FILES
-      ${CMAKE_Swift_MODULE_DIRECTORY}/${name}.swiftmodule
-      ${CMAKE_Swift_MODULE_DIRECTORY}/${name}.swiftdoc
+      ${modules}/${name}.swiftmodule
+      ${modules}/${name}.swiftdoc
     DESTINATION ${GRAPHITE_INSTALL_SWIFTMODULEDIR}
     OPTIONAL)
 endfunction()
