@@ -232,10 +232,11 @@ public final class Port {
 
     // MARK: Drawing's limits
 
-    /// Where drawing lands: the port rectangle within its clip and visible
-    /// regions and its pixels.
+    /// Where drawing lands: the pixels within the clip and visible regions.
+    /// The port rectangle does not limit it: Mac OS 9.2.2 drew past a shrunk
+    /// one (ReferenceTests/Retro68/CopyBits-macos-9.2.2-ppc.txt).
     public var drawableRegion: Region {
-        Region(rect: portRect.intersection(pixelBounds)).intersection(clipRegion).intersection(visibleRegion)
+        Region(rect: pixelBounds).intersection(clipRegion).intersection(visibleRegion)
     }
 
     /// ClipRect.

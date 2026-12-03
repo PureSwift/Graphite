@@ -606,8 +606,7 @@ UTM. It writes `QDDraw.txt`, kept here as
   right. Exact diagonals leaning left were not drawn.
 - `ScrollRect` was not limited by the port rectangle: with it shrunk, all of
   the rectangle given still scrolled, within the bitmap, clipRgn and visRgn.
-  Whether other drawing stops at the port rectangle was not measured, since
-  visRgn matched it in every case.
+  Nor was other drawing, measured later under CopyBits below.
 
 `DrawingCaptureTests` makes the probe's calls through libQuickDraw and compares
 every line. Five pictures still differ, 51 pixels in all, and the test lists
@@ -642,3 +641,30 @@ bitmap in memory. It ran from the Finder on Mac OS 9.2.2 in UTM. It writes
 
 `PolygonCaptureTests` makes the probe's calls through libQuickDraw and compares
 every line. Twelve differ, all mapping into an inverted rectangle.
+
+## CopyBits
+
+`CopyBitsCapture.c` copies between black and white bitmaps of its own with
+`CopyBits` and `CopyMask`: the transfer modes, scaling, clipping, masks, the
+port's colors, a hidden pen and overlapping copies. It ran from the Finder on
+Mac OS 9.2.2 in UTM. It writes `CopyBits.txt`, kept here as
+`CopyBits-macos-9.2.2-ppc.txt` (CR line endings).
+
+- Along each axis, with the source's length over the destination's in 16.16
+  fixed point: shrinking, a destination pixel was set if any source pixel it
+  covered was, counting from half a source pixel in; stretching, it took the
+  source pixel just under half a destination pixel in. `CopyMask` scaled its
+  source and mask the same way.
+- Drawing was not limited by the port rectangle: `CopyBits` and `PaintRect`
+  drew past a shrunk one, within the bitmap, visRgn and clipRgn.
+- A destination with the port's pixels, even through a copy of its `BitMap`,
+  was clipped by the port's regions and left alone with the pen hidden.
+  Another bitmap was neither.
+- In a black and white port, white copied as white and every other color as
+  black.
+- A copy within one bitmap read the source as it was before.
+- A source rectangle reaching outside its bitmap copied the memory there.
+
+`CopyBitsCaptureTests` makes the probe's calls through libQuickDraw and
+compares every line. The two with a source outside its bitmap differ: Graphite
+leaves the destination there.

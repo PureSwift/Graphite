@@ -5,17 +5,6 @@
 #include "CQuickDrawInternal.h"
 #include "Quickdraw.h"
 
-void CopyBits(BitMap * src_bitmap, BitMap * dst_bitmap, const Rect * src_rect, const Rect * dst_rect, INTEGER mode, RgnHandle mask)
-{
-    (void) src_bitmap;
-    (void) dst_bitmap;
-    (void) src_rect;
-    (void) dst_rect;
-    (void) mode;
-    (void) mask;
-    cquickdraw_unimplemented("CopyBits");
-}
-
 void ColorBit(INTEGER b)
 {
     (void) b;
@@ -83,17 +72,6 @@ void CalcMask(Ptr srcp, Ptr dstp, INTEGER srcr, INTEGER dstr, INTEGER height, IN
     (void) height;
     (void) width;
     cquickdraw_unimplemented("CalcMask");
-}
-
-void CopyMask(BitMap * srcbp, BitMap * mskbp, BitMap * dstbp, const Rect * srcrp, const Rect * mskrp, const Rect * dstrp)
-{
-    (void) srcbp;
-    (void) mskbp;
-    (void) dstbp;
-    (void) srcrp;
-    (void) mskrp;
-    (void) dstrp;
-    cquickdraw_unimplemented("CopyMask");
 }
 
 INTEGER * GetMaskTable(void)

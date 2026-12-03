@@ -50,12 +50,13 @@ headers change only through `generate-headers.py <multiversal>`.
 - frame, paint, erase, invert and fill of rectangles, ovals, round rectangles,
   arcs, regions and polygons;
 - `OpenRgn` and `CloseRgn`, `OpenPoly`, `ClosePoly`, `KillPoly` and
-  `OffsetPoly`, and `MapPt`, `ScalePt`, `MapRect`, `MapRgn` and `MapPoly`.
+  `OffsetPoly`, and `MapPt`, `ScalePt`, `MapRect`, `MapRgn` and `MapPoly`;
+- `CopyBits` and `CopyMask` between black and white bitmaps.
 
 Every other function in `symbols.txt` is exported as a stub that sets `unimpErr`
 (-4), which `QDError` returns, and gives zero; set
 `QUICKDRAW_TRACE_UNIMPLEMENTED` to have each one name itself. Color ports,
-GWorlds, `CopyBits`, pictures and text are stubs.
+GWorlds, `CopyDeepMask`, pictures and text are stubs.
 
 The behaviour is Graphite's engine's. The port, pen and text-setting calls
 replay what Mac OS 9.2.2 left in a GrafPort
@@ -65,7 +66,9 @@ shapes, pen modes, `ScrollRect` and `BitMapToRegion` are compared with Mac OS
 round rectangles and filled arcs still differ by single pixels at their edges.
 Polygons, region recording and mapping are compared too
 (`ReferenceTests/Retro68/PolygonCapture.c`); only mapping into an inverted
-rectangle differs.
+rectangle differs. So are `CopyBits` and `CopyMask`
+(`ReferenceTests/Retro68/CopyBitsCapture.c`); only a source rectangle outside
+its bitmap differs, which Graphite doesn't read.
 
 ## The screen
 

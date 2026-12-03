@@ -76,7 +76,7 @@ private func region(of handle: RgnHandle?) -> Graphite2D.Region {
 /// The record's bitmap as pixels; nil if it has no memory, covers nothing, has
 /// rows too short for its bounds, or has a rowBytes of 0x4000 or more, which
 /// is a color port's pixel map or not a bitmap.
-private func pixels(of bits: CBitMap) -> PixelBuffer? {
+func pixels(of bits: CBitMap) -> PixelBuffer? {
     let bounds = GraphiteCore.Rect(bits.bounds)
     let rowBytes = Int(bits.rowBytes)
     guard let base = bits.baseAddr, !bounds.isEmpty, rowBytes >= (bounds.width + 7) / 8, rowBytes < 0x4000 else {
@@ -103,8 +103,10 @@ func enginePort(_ record: CGrafPortRecord) -> Graphite2D.Port {
     port.pen = Graphite2D.PenState(location: GraphiteCore.Point(record.pnLoc), size: GraphiteCore.Point(record.pnSize),
                                    mode: TransferMode(rawValue: record.pnMode), pattern: Graphite2D.Pattern(record.pnPat),
                                    visibility: record.pnVis)
-    port.foreColor = Graphite2D.RGBColor(classic: Int32(record.fgColor)) ?? .black
-    port.backColor = Graphite2D.RGBColor(classic: Int32(record.bkColor)) ?? .white
+    // In a black and white port every color but white is black, as Mac OS
+    // 9.2.2 copied them.
+    port.foreColor = Int32(record.fgColor) == 30 ? .white : .black
+    port.backColor = Int32(record.bkColor) == 30 ? .white : .black
     return port
 }
 

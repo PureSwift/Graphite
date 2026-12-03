@@ -1,10 +1,20 @@
 // CopyBits and its kin: pixels from one buffer to another, between any
-// depths, scaled to fit the destination rectangle (each destination pixel
-// takes the source pixel its center falls on), in a transfer mode, clipped
-// to the destination port and a mask region. A 1-bit source is colorized:
-// its set bits are the port's foreground color and its clear bits its
-// background color.
+// depths, scaled to fit the destination rectangle, in a transfer mode,
+// clipped to the destination port and a mask region. A 1-bit source is
+// colorized: its set bits are the port's foreground color and its clear bits
+// its background color; and it is scaled as Mac OS 9.2.2 scaled one
+// (ReferenceTests/Retro68/CopyBits-macos-9.2.2-ppc.txt). A deeper source's
+// destination pixel takes the source pixel its center falls on, which has
+// not been measured. A source pixel outside its buffer leaves the
+// destination pixel, where QuickDraw read the memory there.
 
+#if canImport(Glibc)
+import Glibc
+#elseif canImport(Musl)
+import Musl
+#elseif canImport(Darwin)
+import Darwin
+#endif
 import GraphiteCore
 
 public extension Port {
@@ -17,17 +27,19 @@ public extension Port {
         if let mask { area = area.intersection(mask) }
         guard !area.isEmpty, !sourceRect.isEmpty, !destinationRect.isEmpty else { return }
         let isBitmap = source.format.depth == 1
+        // A copy within the same memory reads it as it was.
+        let source = source.baseAddress == pixels.baseAddress ? source.duplicate() : source
         // The same pixels, unscaled, in the same format and table: copied as
         // stored.
         let raw = mode.base == .srcCopy && !isBitmap && source.format == pixels.format
             && (!source.format.isIndexed || source.colorTable.colors == pixels.colorTable.colors)
         for rect in area.rectangles {
             for v in rect.top ..< rect.bottom {
-                let sourceV = scale(v, from: destinationRect.top, destinationRect.height, to: sourceRect.top, sourceRect.height)
+                let rows = samples(v, destinationRect.top, destinationRect.height, sourceRect.top, sourceRect.height, isBitmap)
                 for h in rect.left ..< rect.right {
-                    let sourceH = scale(h, from: destinationRect.left, destinationRect.width, to: sourceRect.left, sourceRect.width)
-                    let from = Point(v: sourceV, h: sourceH), to = Point(v: v, h: h)
-                    guard let value = source.value(at: from) else { continue }
+                    let columns = samples(h, destinationRect.left, destinationRect.width, sourceRect.left, sourceRect.width, isBitmap)
+                    let to = Point(v: v, h: h)
+                    guard let value = source.value(rows: rows, columns: columns) else { continue }
                     if raw {
                         pixels.setValue(value, at: to)
                         continue
@@ -35,7 +47,10 @@ public extension Port {
                     guard let existing = pixels.color(at: to) else { continue }
                     let color: RGBColor
                     if isBitmap {
-                        color = mode.combine(isForeground: value != 0, drawn: foreColor, existing: existing,
+                        // The arithmetic modes see the colorized pixel; the
+                        // boolean ones only whether it is set.
+                        let drawn = mode.booleanOperation != nil || value != 0 ? foreColor : backColor
+                        color = mode.combine(isForeground: value != 0, drawn: drawn, existing: existing,
                                              fore: foreColor, back: backColor, opColor: opColor)
                     } else {
                         color = combine(source.color(for: value), existing: existing, mode: mode)
@@ -58,18 +73,21 @@ public extension Port {
         guard let pixels else { return }
         let area = drawableRegion.intersection(Region(rect: destinationRect))
         guard !area.isEmpty, !sourceRect.isEmpty, !maskRect.isEmpty else { return }
+        let source = source.baseAddress == pixels.baseAddress ? source.duplicate() : source
+        let isBitmap = source.format.depth == 1, isBitMask = mask.format.depth == 1
         for rect in area.rectangles {
             for v in rect.top ..< rect.bottom {
-                let sourceV = scale(v, from: destinationRect.top, destinationRect.height, to: sourceRect.top, sourceRect.height)
-                let maskV = scale(v, from: destinationRect.top, destinationRect.height, to: maskRect.top, maskRect.height)
+                let rows = samples(v, destinationRect.top, destinationRect.height, sourceRect.top, sourceRect.height, isBitmap)
+                let maskRows = samples(v, destinationRect.top, destinationRect.height, maskRect.top, maskRect.height, isBitMask)
                 for h in rect.left ..< rect.right {
-                    let maskH = scale(h, from: destinationRect.left, destinationRect.width, to: maskRect.left, maskRect.width)
-                    guard let maskValue = mask.value(at: Point(v: maskV, h: maskH)) else { continue }
-                    let isSet = mask.format.depth == 1 ? maskValue != 0 : mask.color(for: maskValue) != .white
+                    let maskColumns = samples(h, destinationRect.left, destinationRect.width, maskRect.left, maskRect.width, isBitMask)
+                    guard let maskValue = mask.value(rows: maskRows, columns: maskColumns) else { continue }
+                    let isSet = isBitMask ? maskValue != 0 : mask.color(for: maskValue) != .white
                     guard isSet else { continue }
-                    let sourceH = scale(h, from: destinationRect.left, destinationRect.width, to: sourceRect.left, sourceRect.width)
-                    guard let color = source.color(at: Point(v: sourceV, h: sourceH)) else { continue }
-                    pixels.setColor(source.format.depth == 1 ? (color == .black ? foreColor : backColor) : color, at: Point(v: v, h: h))
+                    let columns = samples(h, destinationRect.left, destinationRect.width, sourceRect.left, sourceRect.width, isBitmap)
+                    guard let value = source.value(rows: rows, columns: columns) else { continue }
+                    let color = isBitmap ? (value != 0 ? foreColor : backColor) : source.color(for: value)
+                    pixels.setColor(color, at: Point(v: v, h: h))
                 }
             }
         }
@@ -77,13 +95,11 @@ public extension Port {
 
     /// ScrollRect: the pixels in a rectangle moved by (dh, dv), and the part
     /// left behind erased. Returns that part, which the program redraws
-    /// (the update region). The port's rectangle does not limit it: Mac OS
-    /// 9.2.2 scrolled all of a rectangle that reached past it, within the
-    /// pixels, clip region and visible region.
+    /// (the update region).
     @discardableResult
     func scroll(_ rect: Rect, dh: Int16, dv: Int16) -> Region {
         guard let pixels else { return Region() }
-        let area = Region(rect: rect.intersection(pixelBounds)).intersection(clipRegion).intersection(visibleRegion)
+        let area = drawableRegion.intersection(Region(rect: rect))
         guard !area.isEmpty else { return Region() }
         let bounds = area.bounds
         let moved = area.offsetBy(dh: dh, dv: dv).intersection(area)
@@ -127,4 +143,52 @@ private func scale(_ value: Int16, from origin: Int16, _ length: Int, to sourceO
     guard length != sourceLength else { return sourceOrigin &+ (value &- origin) }
     let offset = (2 * (Int(value) - Int(origin)) + 1) * sourceLength / (2 * length)
     return Int16(clamping: Int(sourceOrigin) + offset)
+}
+
+/// The source coordinates a destination coordinate takes. A bitmap shrunk to
+/// less than its size takes every source pixel the destination pixel covers,
+/// set if any is; stretched, one near the pixel's start. A deeper source
+/// takes the one its center falls on.
+private func samples(_ value: Int16, _ origin: Int16, _ length: Int, _ sourceOrigin: Int16, _ sourceLength: Int,
+                     _ isBitmap: Bool) -> ClosedRange<Int> {
+    let offset = Int(value) - Int(origin)
+    guard isBitmap, length != sourceLength else {
+        let one = Int(scale(value, from: origin, length, to: sourceOrigin, sourceLength))
+        return one ... one
+    }
+    // The source pixels a destination pixel is, in 16.16 fixed point.
+    let step = (Int64(sourceLength) << 16) / Int64(length)
+    let last = Int64(sourceLength - 1)
+    let shrunk = step > 0x10000
+    let start = (shrunk ? 0x8000 : max(0, step / 2 - 1)) + step * Int64(offset)
+    let first = min(start >> 16, last)
+    let end = shrunk ? max(first, min(((start + step) >> 16) - 1, last)) : first
+    return Int(sourceOrigin) + Int(first) ... Int(sourceOrigin) + Int(end)
+}
+
+private extension PixelBuffer {
+
+    /// The pixel at one row and column, or for a bitmap's several, 1 if any
+    /// is set; nil if none is in the buffer.
+    func value(rows: ClosedRange<Int>, columns: ClosedRange<Int>) -> UInt32? {
+        var found: UInt32?
+        for v in rows {
+            for h in columns {
+                if let value = value(at: Point(v: Int16(clamping: v), h: Int16(clamping: h))) {
+                    found = (found ?? 0) | value
+                }
+            }
+        }
+        return found
+    }
+
+    /// A copy of the pixels in memory of its own.
+    func duplicate() -> PixelBuffer {
+        let copy = PixelBuffer(bounds: bounds, format: format, colorTable: colorTable, rowBytes: rowBytes)
+        // Rows may be closer than a new buffer's.
+        for row in 0 ..< max(0, bounds.height) {
+            memcpy(copy.baseAddress + row * copy.rowBytes, baseAddress + row * rowBytes, min(rowBytes, copy.rowBytes))
+        }
+        return copy
+    }
 }

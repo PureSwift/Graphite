@@ -109,3 +109,5 @@ MapPt
 MapRect
 MapRgn
 MapPoly
+CopyBits
+CopyMask
