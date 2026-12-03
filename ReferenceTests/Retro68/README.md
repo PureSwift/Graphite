@@ -741,3 +741,31 @@ what depths 0 and 24 make, as the screen here is 1 bit deep; the pixels
 `UpdateGWorld` leaves with no flags or stretches with `stretchPix`; and the
 flags it returns for smaller bounds.
 
+## Utilities
+
+`UtilitiesCapture.c` records `Random` from a range of seeds, `StuffHex`,
+`PtToAngle` over rectangles of several shapes, `SlopeFromAngle` and where
+`AngleFromSlope` changes its answer, and the Color Picker's conversions. It ran
+from the Finder on Mac OS 9.2.2 in UTM. It writes `Utilities.txt`, kept here as
+`Utilities-macos-9.2.2-ppc.txt` (CR line endings).
+
+- `Random` stepped `randSeed`, taken as unsigned, by 16807 modulo 2^31 - 1, and
+  gave 0 for a low word of `0x8000`.
+- `StuffHex` left out a last character without a pair and refused nothing: a
+  character up to `'9'`, or from `0x80`, gave its low four bits, any other those
+  of its code plus 9.
+- `AngleFromSlope` stayed with a degree until the slope was 501 past
+  `SlopeFromAngle`'s, which from 73 degrees on was not quite the tangent in
+  fixed point. `PtToAngle`'s answers all follow from that.
+- `PtToAngle`'s center was the rectangle's sides added and shifted down. A
+  point straight above or below it gave 0 or 180; then a rectangle without
+  width gave 90 or 270, and one without height 180 or 0.
+- `Fix2SmallFract` gave `0xFFFF` for 1 and above, and a negative number's low
+  word.
+- `RGB2HSL` and `RGB2HSV` rounded saturation to the nearest and hue down;
+  converting back rounded each product to the nearest, so colors did not always
+  survive the round trip.
+
+`UtilitiesCaptureTests` makes the probe's calls through libQuickDraw and
+compares every line but the slope calls', which are not QuickDraw's. All match.
+
