@@ -849,3 +849,36 @@ An event (type `aevt`):
 `Descriptor.classicData()` and compares them byte for byte, apart from the
 leftover long and padding byte. The null-target event is not compared: its
 target type is not meaningful.
+
+## Control records
+
+`ControlRecordCapture.c` makes two scroll bars in a window of its own, the
+first invisible with an empty rectangle as BBEdit Lite 6.1 makes its window's,
+and prints the record's field offsets, then each record and the head of the
+window's control list after `NewControl`, `ShowControl`, `HideControl`,
+`HiliteControl`, the value and range calls, `MoveControl`, `SizeControl`,
+`SetControlTitle` and `DisposeControl`, and the part `TestControl` found down
+the middle of the bar. It ran from the Finder on Mac OS 9.2.2 in UTM. Its
+output is `ControlRecord-macos-9.2.2-ppc.txt` (CR line endings).
+
+- The record is 296 bytes as a C structure: nextControl at 0, contrlOwner 4,
+  contrlRect 8, contrlVis 16, contrlHilite 17, contrlValue 18, contrlMin 20,
+  contrlMax 22, contrlDefProc 24, contrlData 28, contrlAction 32, contrlRfCon
+  36, contrlTitle 40. Its handle held 40 bytes and the title with its length.
+- The window's controlList was the newest control, linked by nextControl to
+  older ones. `DisposeControl` unlinked its control.
+- A visible control's contrlVis was 255. A new control had hilite 0, a
+  defProc handle with a zero high byte, a data handle and no action.
+- Changing the minimum or maximum moved the value into the range. With the
+  maximum below the minimum, the value went to the maximum.
+- `MoveControl` and `SizeControl` changed an invisible control's rectangle.
+- A bar highlighted 254 or 255, or whose maximum did not exceed its minimum,
+  had no part anywhere.
+- Both arrows were at the bottom of the vertical bar, up above down: a 200
+  pixel bar had page and thumb through its first 169 pixels, then 16 for the
+  up arrow and 15 for the down arrow. Mac OS 9 lets the user choose where the
+  arrows go, and `StandardControlDefinition` keeps one at each end.
+
+`GuestControlRecord` is the record's bytes, and `GuestControlRecordTests`
+replays the offsets, the values and the rectangles. Parts and drawing are not
+replayed.
