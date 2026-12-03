@@ -48,12 +48,14 @@ headers change only through `generate-headers.py <multiversal>`.
 - the pen, `LineTo` and `Line`, `ForeColor`, `BackColor`, `BackPat`, and the
   port's text settings (no text is drawn yet);
 - frame, paint, erase, invert and fill of rectangles, ovals, round rectangles,
-  arcs and regions.
+  arcs, regions and polygons;
+- `OpenRgn` and `CloseRgn`, `OpenPoly`, `ClosePoly`, `KillPoly` and
+  `OffsetPoly`, and `MapPt`, `ScalePt`, `MapRect`, `MapRgn` and `MapPoly`.
 
 Every other function in `symbols.txt` is exported as a stub that sets `unimpErr`
 (-4), which `QDError` returns, and gives zero; set
 `QUICKDRAW_TRACE_UNIMPLEMENTED` to have each one name itself. Color ports,
-GWorlds, `CopyBits`, polygons, region recording, pictures and text are stubs.
+GWorlds, `CopyBits`, pictures and text are stubs.
 
 The behaviour is Graphite's engine's. The port, pen and text-setting calls
 replay what Mac OS 9.2.2 left in a GrafPort
@@ -61,6 +63,9 @@ replay what Mac OS 9.2.2 left in a GrafPort
 shapes, pen modes, `ScrollRect` and `BitMapToRegion` are compared with Mac OS
 9.2.2's (`ReferenceTests/Retro68/QuickDrawDrawingCapture.c`); some ovals,
 round rectangles and filled arcs still differ by single pixels at their edges.
+Polygons, region recording and mapping are compared too
+(`ReferenceTests/Retro68/PolygonCapture.c`); only mapping into an inverted
+rectangle differs.
 
 ## The screen
 
@@ -74,6 +79,8 @@ The program reads QuickDraw's structures, so their layout is part of the API.
 
 - `Point` and `Rect` are plain values. On Apple's platforms they are
   `<MacTypes.h>`'s.
+- `PolyHandle`: `OpenPoly` allocates it and only `KillPoly` frees it, on the
+  same terms as a `RgnHandle`.
 - `RgnHandle`: `NewRgn` allocates it and only `DisposeRgn` frees it; it is not a
   Memory Manager handle, so `GetHandleSize`, `DisposeHandle` and `free` don't
   apply. The handle never moves; the block it points to does whenever a region
@@ -83,8 +90,10 @@ The program reads QuickDraw's structures, so their layout is part of the API.
   Macintosh would have faulted.
 - `QDError` and the library as a whole are for one thread at a time.
 
-- `GrafPort` is the program's own record, in the host's layout, and the library
-  keeps nothing about a port outside it: a program may write its fields.
+- `GrafPort` is the program's own record, in the host's layout: a program may
+  write its fields. The library keeps nothing about a port outside it but what
+  `OpenRgn` and `OpenPoly` are recording, until they are closed or the port is
+  initialized or closed; `rgnSave` and `polySave` are only marked.
   `OpenPort` makes `visRgn` and `clipRgn`; `ClosePort` frees them and sets them
   to NULL, so drawing in a closed port that is still current does nothing.
 - `InitGraf` takes the address of a `QDGlobals`' `thePort` and fills in the

@@ -130,46 +130,6 @@ void StuffHex(Ptr p, ConstStringPtr s)
     cquickdraw_unimplemented("StuffHex");
 }
 
-void ScalePt(Point * pt, const Rect * srcr, const Rect * dstr)
-{
-    (void) pt;
-    (void) srcr;
-    (void) dstr;
-    cquickdraw_unimplemented("ScalePt");
-}
-
-void MapPt(Point * pt, const Rect * srcr, const Rect * dstr)
-{
-    (void) pt;
-    (void) srcr;
-    (void) dstr;
-    cquickdraw_unimplemented("MapPt");
-}
-
-void MapRect(Rect * r, const Rect * srcr, const Rect * dstr)
-{
-    (void) r;
-    (void) srcr;
-    (void) dstr;
-    cquickdraw_unimplemented("MapRect");
-}
-
-void MapRgn(RgnHandle rh, const Rect * srcr, const Rect * dstr)
-{
-    (void) rh;
-    (void) srcr;
-    (void) dstr;
-    cquickdraw_unimplemented("MapRgn");
-}
-
-void MapPoly(PolyHandle poly, const Rect * srcr, const Rect * dstr)
-{
-    (void) poly;
-    (void) srcr;
-    (void) dstr;
-    cquickdraw_unimplemented("MapPoly");
-}
-
 void DrawPicture(PicHandle pic, const Rect * destrp)
 {
     (void) pic;
@@ -204,80 +164,12 @@ void KillPicture(PicHandle pic)
     cquickdraw_unimplemented("KillPicture");
 }
 
-PolyHandle OpenPoly(void)
-{
-    cquickdraw_unimplemented("OpenPoly");
-    static PolyHandle none;
-    return none;
-}
-
-void ClosePoly(void)
-{
-    cquickdraw_unimplemented("ClosePoly");
-}
-
-void KillPoly(PolyHandle poly)
-{
-    (void) poly;
-    cquickdraw_unimplemented("KillPoly");
-}
-
-void OffsetPoly(PolyHandle poly, INTEGER dh, INTEGER dv)
-{
-    (void) poly;
-    (void) dh;
-    (void) dv;
-    cquickdraw_unimplemented("OffsetPoly");
-}
-
 void PtToAngle(const Rect * rp, Point p, INTEGER * angle)
 {
     (void) rp;
     (void) p;
     (void) angle;
     cquickdraw_unimplemented("PtToAngle");
-}
-
-void OpenRgn(void)
-{
-    cquickdraw_unimplemented("OpenRgn");
-}
-
-void CloseRgn(RgnHandle rh)
-{
-    (void) rh;
-    cquickdraw_unimplemented("CloseRgn");
-}
-
-void FramePoly(PolyHandle poly)
-{
-    (void) poly;
-    cquickdraw_unimplemented("FramePoly");
-}
-
-void PaintPoly(PolyHandle poly)
-{
-    (void) poly;
-    cquickdraw_unimplemented("PaintPoly");
-}
-
-void ErasePoly(PolyHandle poly)
-{
-    (void) poly;
-    cquickdraw_unimplemented("ErasePoly");
-}
-
-void InvertPoly(PolyHandle poly)
-{
-    (void) poly;
-    cquickdraw_unimplemented("InvertPoly");
-}
-
-void FillPoly(PolyHandle poly, const Pattern * pat)
-{
-    (void) poly;
-    (void) pat;
-    cquickdraw_unimplemented("FillPoly");
 }
 
 void SetStdProcs(QDProcs * procs)

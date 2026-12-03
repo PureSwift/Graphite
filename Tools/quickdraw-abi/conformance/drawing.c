@@ -144,6 +144,43 @@ int main(void)
     CHECK((**rgn).rgnSize == 10 && (**rgn).rgnBBox.left == 4 && (**rgn).rgnBBox.top == 2);
     DisposeRgn(rgn);
 
+    {
+        PolyHandle poly;
+        Point point;
+        Rect from, to;
+
+        clear();
+        poly = OpenPoly();
+        CHECK(poly != NULL && port.pnVis == -1 && port.polySave != NULL);
+        MoveTo(2, 2);
+        LineTo(10, 2);
+        LineTo(10, 8);
+        LineTo(2, 8);
+        LineTo(2, 2);
+        ClosePoly();
+        CHECK(black() == 0 && port.pnVis == 0 && port.polySave == NULL);
+        CHECK((**poly).polySize == 30 && (**poly).polyBBox.right == 10 && (**poly).polyPoints[1].h == 10);
+        PaintPoly(poly);
+        CHECK(black() == 8 * 6);
+
+        clear();
+        rgn = NewRgn();
+        OpenRgn();
+        CHECK(port.pnVis == -1 && port.rgnSave != NULL);
+        FramePoly(poly);
+        CloseRgn(rgn);
+        CHECK(black() == 0 && port.pnVis == 0 && port.rgnSave == NULL);
+        CHECK((**rgn).rgnSize == 10 && (**rgn).rgnBBox.left == 2 && (**rgn).rgnBBox.bottom == 8);
+        DisposeRgn(rgn);
+        KillPoly(poly);
+
+        SetRect(&from, 0, 0, 10, 10);
+        SetRect(&to, 0, 0, 25, 25);
+        SetPt(&point, 1, 3);
+        MapPt(&point, &from, &to);
+        CHECK(point.h == 3 && point.v == 8);
+    }
+
     ClosePort(&port);
     clear();
     PaintRect(&box);

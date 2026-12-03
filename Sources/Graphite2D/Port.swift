@@ -58,6 +58,21 @@ public struct TextSettings: Hashable, Sendable {
     }
 }
 
+/// A region being recorded.
+public struct RegionRecording: Hashable, Sendable {
+
+    /// The outlines gathered so far.
+    public var region = Region()
+
+    /// The points of the path of lines not yet closed.
+    public var path: [Point] = []
+
+    public init(region: Region = Region(), path: [Point] = []) {
+        self.region = region
+        self.path = path
+    }
+}
+
 public final class Port {
 
     /// The port's pixels; nil for a port that draws nowhere yet.
@@ -91,53 +106,82 @@ public final class Port {
     /// others don't cover; a world's, all of it.
     public var visibleRegion: Region
 
-    /// The region OpenRgn has begun and CloseRgn hasn't ended, or nil. While
-    /// there is one, nothing is drawn: framed shapes add to it, and so does
-    /// a path of lines that comes back to where it began. Mac OS 9.2.2
-    /// (ReferenceTests/Retro68/RegionRecording-macos-9.2.2-ppc.txt) recorded
-    /// nothing for paint, erase, invert and fill, for FrameArc, or for a
-    /// path left open.
-    public private(set) var openRegion: Region?
+    /// The region OpenRgn has begun and CloseRgn hasn't ended, or nil.
+    public var openRegion: Region? { regionRecording?.region }
 
-    /// The points of the path of lines being recorded.
-    private var recordedPath: [Point] = []
+    /// What OpenRgn has gathered so far; a program that keeps a port's state
+    /// elsewhere can take it and put it back.
+    public var regionRecording: RegionRecording?
+
+    /// The polygon OpenPoly has begun and ClosePoly hasn't ended, or nil:
+    /// each line adds its end to it, and its start if it is the first. Mac OS
+    /// 9.2.2 (ReferenceTests/Retro68/Polygon-macos-9.2.2-ppc.txt) recorded
+    /// nothing for MoveTo or for shapes.
+    public var openPolygon: Polygon?
 
     /// The device the port's pixels are on, for its global coordinates.
     public weak var device: GraphicsDevice?
 
-    /// OpenRgn: starts recording a region, as an empty one. One already
-    /// being recorded is lost.
+    /// OpenRgn: starts recording a region, as an empty one, and hides the
+    /// pen, so nothing is drawn unless it is shown again. A region already
+    /// being recorded is lost. While there is one, framed shapes add to it,
+    /// and so does a path of lines that comes back to where it began. Mac OS
+    /// 9.2.2 (ReferenceTests/Retro68/RegionRecording-macos-9.2.2-ppc.txt)
+    /// recorded nothing for paint, erase, invert and fill, for FrameArc, or
+    /// for a path left open.
     public func beginRegion() {
-        openRegion = Region()
-        recordedPath = []
+        if regionRecording == nil { hidePen() }
+        regionRecording = RegionRecording()
     }
 
-    /// CloseRgn: the region recorded since OpenRgn. Mac OS 9.2.2 gave an
-    /// empty region, and no error, when none was open; this gives nil.
+    /// CloseRgn: the region recorded since OpenRgn, showing the pen again.
+    /// Mac OS 9.2.2 gave an empty region, and no error, when none was open;
+    /// this gives nil.
     public func endRegion() -> Region? {
-        defer {
-            openRegion = nil
-            recordedPath = []
-        }
-        return openRegion
+        guard let recording = regionRecording else { return nil }
+        regionRecording = nil
+        showPen()
+        return recording.region
+    }
+
+    /// OpenPoly: starts recording a polygon and hides the pen.
+    public func beginPolygon() {
+        if openPolygon == nil { hidePen() }
+        openPolygon = Polygon(points: [])
+    }
+
+    /// ClosePoly: the polygon recorded since OpenPoly, showing the pen again;
+    /// nil if none was open.
+    public func endPolygon() -> Polygon? {
+        guard let polygon = openPolygon else { return nil }
+        openPolygon = nil
+        showPen()
+        return polygon
     }
 
     /// Adds to the region being recorded; nothing if none is open. Where
     /// recorded shapes overlap, Mac OS 9.2.2 left a hole: outlines record by
     /// the even-odd rule.
     func record(_ region: Region) {
-        openRegion = openRegion?.symmetricDifference(region)
+        if let recorded = openRegion { regionRecording?.region = recorded.symmetricDifference(region) }
     }
 
-    /// A line of a path being recorded. A path that returns to its start,
-    /// after at least three lines, adds the polygon it makes.
+    /// A line of a path being recorded, in the region or the polygon open. A
+    /// path that returns to its start, after at least three lines, adds the
+    /// polygon it makes to the region.
     func recordLine(from start: Point, to end: Point) {
-        if recordedPath.last != start { recordedPath = [start] }
-        recordedPath.append(end)
-        if recordedPath.count >= 4, end == recordedPath[0] {
-            record(.outlinedPolygon(Polygon(points: Array(recordedPath.dropLast()))))
-            recordedPath = []
+        if openPolygon != nil {
+            if openPolygon?.points.isEmpty == true { openPolygon?.points = [start] }
+            openPolygon?.points.append(end)
         }
+        guard var path = regionRecording?.path else { return }
+        if path.last != start { path = [start] }
+        path.append(end)
+        if path.count >= 4, end == path[0] {
+            record(.polygon(Polygon(points: Array(path.dropLast()))))
+            path = []
+        }
+        regionRecording?.path = path
     }
 
     /// A port over pixels, showing all of them.

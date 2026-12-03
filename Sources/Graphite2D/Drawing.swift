@@ -64,19 +64,16 @@ public extension Port {
         }
     }
 
-    /// Does one of QuickDraw's shape operations on a region.
+    /// Does one of QuickDraw's shape operations on a region. With the pen
+    /// hidden nothing is drawn, whatever the operation.
     func perform(_ operation: ShapeOperation, on region: Region, outline: () -> Region) {
-        // A region being recorded takes a framed shape, and nothing is drawn.
-        if openRegion != nil {
-            if case .frame = operation { record(region) }
-            return
-        }
+        // A region being recorded takes a framed shape.
+        if openRegion != nil, case .frame = operation { record(region) }
+        guard isPenVisible else { return }
         switch operation {
         case .frame:
-            guard isPenVisible else { return }
             draw(outline(), pattern: pen.pattern, mode: pen.mode)
         case .paint:
-            guard isPenVisible else { return }
             draw(region, pattern: pen.pattern, mode: pen.mode)
         case .erase:
             draw(region, pattern: backPattern, mode: .patCopy)
@@ -112,33 +109,33 @@ public extension Port {
     /// FrameArc and the rest: FrameArc draws the oval's edge alone, not the
     /// wedge's sides.
     func perform(_ operation: ShapeOperation, arc rect: Rect, startAngle: Int16, arcAngle: Int16) {
-        // The arc's edge alone isn't closed, so it encloses nothing to record.
-        guard openRegion == nil else { return }
         let region = Region.arc(in: rect, startAngle: startAngle, arcAngle: arcAngle)
+        // The arc's edge alone isn't closed, so it encloses nothing to record.
+        if openRegion != nil, case .frame = operation {
+            guard isPenVisible else { return }
+            draw(region.subtracting(.oval(in: rect.insetBy(dh: pen.size.h, dv: pen.size.v))), pattern: pen.pattern, mode: pen.mode)
+            return
+        }
         perform(operation, on: region) {
             region.subtracting(.oval(in: rect.insetBy(dh: pen.size.h, dv: pen.size.v)))
         }
     }
 
     /// FramePoly and the rest: FramePoly draws lines between the points, as
-    /// LineTo does.
+    /// LineTo does, and leaves the pen at the last one.
     func perform(_ operation: ShapeOperation, polygon: Polygon) {
-        if openRegion != nil {
-            // Mac OS 9.2.2 left the pen at the polygon's last point.
-            if case .frame = operation, let last = polygon.points.last {
-                record(.outlinedPolygon(polygon))
-                pen.location = last
-            }
+        guard case .frame = operation else {
+            perform(operation, on: .polygon(polygon)) { Region() }
             return
         }
-        let region = Region.polygon(polygon)
-        perform(operation, on: region) {
-            var outline = Region()
+        // A region being recorded takes the polygon itself.
+        if openRegion != nil { record(.polygon(polygon)) }
+        if isPenVisible {
             for (a, b) in zip(polygon.points, polygon.points.dropFirst()) {
-                outline = outline.union(.line(from: a, to: b, pen: pen.size))
+                draw(.line(from: a, to: b, pen: pen.size), pattern: pen.pattern, mode: pen.mode)
             }
-            return outline
         }
+        if let last = polygon.points.last { pen.location = last }
     }
 
     /// FrameRgn and the rest: FrameRgn draws inside the region's edge.
@@ -149,9 +146,8 @@ public extension Port {
     /// LineTo: a line from the pen's location to a point, which becomes the
     /// pen's location.
     func line(to point: Point) {
-        if openRegion != nil {
-            recordLine(from: pen.location, to: point)
-        } else if isPenVisible {
+        recordLine(from: pen.location, to: point)
+        if isPenVisible {
             draw(.line(from: pen.location, to: point, pen: pen.size), pattern: pen.pattern, mode: pen.mode)
         }
         pen.location = point

@@ -108,13 +108,20 @@ func enginePort(_ record: CGrafPortRecord) -> Graphite2D.Port {
     return port
 }
 
-/// Draws in the current port; the pen's location is all that drawing leaves in
-/// the record.
+/// Draws in the current port, with what is being recorded for it. The pen's
+/// location and visibility are all that is left in the record.
 func drawing(_ draw: (Graphite2D.Port) -> Void) {
     guard let record = currentPort() else { return }
     let port = enginePort(record.pointee)
+    var recordings = Recordings[record]
+    port.regionRecording = recordings.region
+    port.openPolygon = recordings.polygon?.points
     draw(port)
     record.pointee.pnLoc = port.pen.location.c
+    record.pointee.pnVis = port.pen.visibility
+    recordings.region = port.regionRecording
+    recordings.polygon = port.openPolygon.map { ($0, recordings.polygon?.handle) }
+    Recordings[record] = recordings
 }
 
 /// Changes the current port's rectangles and visible region as the engine

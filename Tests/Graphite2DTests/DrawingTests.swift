@@ -68,7 +68,10 @@ import Graphite2D
         port.line(to: Point(v: 7, h: 7))
         #expect(port.pixels.map(snapshot) == bitmapSnapshotOfWhite(8, 8))
         #expect(port.pen.location == Point(v: 7, h: 7))
-        // Erasing and filling aren't the pen's.
+        // Nor does filling or erasing, until the pen is shown again.
+        port.perform(.fill(.black), rect: Rect(top: 0, left: 0, bottom: 1, right: 1))
+        #expect(port.pixels?.color(at: .zero) == .white)
+        port.showPen()
         port.perform(.fill(.black), rect: Rect(top: 0, left: 0, bottom: 1, right: 1))
         #expect(port.pixels?.color(at: .zero) == .black)
     }

@@ -129,62 +129,46 @@ public extension Region {
         }
     }
 
-    /// The pixels a polygon encloses, by the even-odd rule at their centers.
+    /// The pixels a polygon encloses, closed from its last point to its
+    /// first, by the even-odd rule: what Mac OS 9.2.2 painted for a polygon
+    /// and recorded for a path of lines
+    /// (ReferenceTests/Retro68/Polygon-macos-9.2.2-ppc.txt). Each edge
+    /// bounds a row where `line(from:to:pen:)`'s fixed-point slope puts it.
     static func polygon(_ polygon: Polygon) -> Region {
         let points = polygon.points
         guard points.count >= 3 else { return Region() }
-        let box = polygon.bounds
-        var bands: [Band] = []
-        for row in Int(box.top) ..< Int(box.bottom) {
-            let y = Double(row) + 0.5
-            var crossings: [Double] = []
-            for (index, a) in points.enumerated() {
-                let b = points[(index + 1) % points.count]
-                let ay = Double(a.v), by = Double(b.v)
-                guard (ay <= y && y < by) || (by <= y && y < ay) else { continue }
-                crossings.append(Double(a.h) + (y - ay) / (by - ay) * Double(Int(b.h) - Int(a.h)))
+        var crossings: [Int: [Int]] = [:]
+        for (index, a) in points.enumerated() {
+            let b = points[(index + 1) % points.count]
+            guard a.v != b.v else { continue }
+            let (upper, lower) = a.v < b.v ? (a, b) : (b, a)
+            let x = Int(upper.h), width = Int(lower.h) - x, height = Int(lower.v) - Int(upper.v)
+            let one: Int64 = 0x10000
+            let slope = Int64(abs(width)) * one / Int64(height)
+            func across(_ row: Int) -> Int { Int((one / 2 + slope / 2 + slope * Int64(row)) >> 16) }
+            for row in 0 ..< height {
+                // A shallow edge bounds the far end of the line's run in the
+                // row; a steep one the line's pixel, in the next row when it
+                // leans right.
+                let edge: Int
+                if width < 0 {
+                    edge = x - across(row) + (slope < one ? 0 : 1)
+                } else {
+                    edge = x + across(slope < one ? row + 1 : row)
+                }
+                crossings[Int(upper.v) + row, default: []].append(edge)
             }
-            crossings.sort()
+        }
+        var bands: [Band] = []
+        for (row, edges) in crossings {
+            let sorted = edges.sorted()
             var spans: [Span] = []
-            for pair in stride(from: 0, to: crossings.count - 1, by: 2) {
-                // Columns whose centers lie between the crossings.
-                let left = Int((crossings[pair] - 0.5).rounded(.up)), right = Int((crossings[pair + 1] - 0.5).rounded(.up))
-                if left < right { spans.append(Span(left: left, right: right)) }
+            for pair in stride(from: 0, to: sorted.count - 1, by: 2) where sorted[pair] < sorted[pair + 1] {
+                spans.append(Span(left: sorted[pair], right: sorted[pair + 1]))
             }
             if !spans.isEmpty { bands.append(Band(top: row, bottom: row + 1, spans: spans)) }
         }
-        return Region(bands: bands)
-    }
-
-    /// The region Mac OS 9.2.2 recorded for a framed polygon, or a path of
-    /// lines that came back to its start (ReferenceTests/Retro68/
-    /// RegionRecording-macos-9.2.2-ppc.txt): by the even-odd rule, in each
-    /// row a pair of crossings, taken where the edges meet the row's top,
-    /// covers the columns right of the first and left of the second's whole
-    /// column. Measured on one triangle; PaintPoly is not known to agree.
-    static func outlinedPolygon(_ polygon: Polygon) -> Region {
-        let points = polygon.points
-        guard points.count >= 3 else { return Region() }
-        let box = polygon.bounds
-        var bands: [Band] = []
-        for row in Int(box.top) ..< Int(box.bottom) {
-            let y = Double(row)
-            var crossings: [Double] = []
-            for (index, a) in points.enumerated() {
-                let b = points[(index + 1) % points.count]
-                let ay = Double(a.v), by = Double(b.v)
-                guard (ay <= y && y < by) || (by <= y && y < ay) else { continue }
-                crossings.append(Double(a.h) + (y - ay) / (by - ay) * Double(Int(b.h) - Int(a.h)))
-            }
-            crossings.sort()
-            var spans: [Span] = []
-            for pair in stride(from: 0, to: crossings.count - 1, by: 2) {
-                let left = Int(crossings[pair].rounded(.down)) + 1, right = Int(crossings[pair + 1].rounded(.down))
-                if left < right { spans.append(Span(left: left, right: right)) }
-            }
-            if !spans.isEmpty { bands.append(Band(top: row, bottom: row + 1, spans: spans)) }
-        }
-        return Region(bands: bands)
+        return Region(bands: bands.sorted { $0.top < $1.top })
     }
 
     /// A line from one point to another as Mac OS 9.2.2 draws it
