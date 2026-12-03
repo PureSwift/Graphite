@@ -1,8 +1,8 @@
 // QuickDraw's shapes as the regions they cover. A pixel is in a shape when
 // its center is, so a shape covers no more than its bounding rectangle;
 // frames are drawn inside it, the pen's width and height thick. Lines are
-// the pen's rectangle, hanging below and to the right of each point the
-// line passes through.
+// the pen's rectangle, hanging below and to the right of each pixel on the
+// line.
 
 import protocol Foundation.ContiguousBytes
 import GraphiteCore
@@ -187,29 +187,35 @@ public extension Region {
         return Region(bands: bands)
     }
 
-    /// A line from one point to another, each point it passes through
-    /// covered by the pen's rectangle, `pen.h` wide and `pen.v` high.
+    /// A line from one point to another as Mac OS 9.2.2 draws it
+    /// (ReferenceTests/Retro68/QuickDrawDrawing-macos-9.2.2-ppc.txt), whichever end it
+    /// starts at: row by row from the upper end, by a 16.16 fixed-point slope,
+    /// with the pen's rectangle, `pen.h` wide and `pen.v` high, hanging below
+    /// and to the right. A line leaning left mirrors one leaning right; exact
+    /// diagonals leaning left were not measured.
     static func line(from start: Point, to end: Point, pen: Point) -> Region {
         guard pen.h > 0, pen.v > 0 else { return Region() }
-        var x = Int(start.h), y = Int(start.v)
-        let endX = Int(end.h), endY = Int(end.v)
-        let dx = abs(endX - x), dy = -abs(endY - y)
-        let stepX = x < endX ? 1 : -1, stepY = y < endY ? 1 : -1
-        var error = dx + dy
+        let (upper, lower) = (end.v, end.h) < (start.v, start.h) ? (end, start) : (start, end)
+        let x = Int(upper.h), y = Int(upper.v)
+        let width = Int(lower.h) - x, height = Int(lower.v) - y
+        func rect(row: Int, left: Int, right: Int) -> Rect {
+            Rect(top: Int16(clamping: y + row), left: Int16(clamping: left),
+                 bottom: Int16(clamping: y + row + Int(pen.v)), right: Int16(clamping: right + Int(pen.h)))
+        }
+        guard height > 0 else { return Region(rect: rect(row: 0, left: x, right: x + width)) }
+        let one: Int64 = 0x10000, extent = Int64(abs(width))
+        let slope = extent * one / Int64(height)
+        // How far across the line is, halfway down a row.
+        func across(_ row: Int) -> Int64 { (one / 2 + slope / 2 + slope * Int64(row)) >> 16 }
         var rects: [Rect] = []
-        while true {
-            rects.append(Rect(top: Int16(clamping: y), left: Int16(clamping: x),
-                              bottom: Int16(clamping: y + Int(pen.v)), right: Int16(clamping: x + Int(pen.h))))
-            if x == endX && y == endY { break }
-            let doubled = 2 * error
-            if doubled >= dy {
-                error += dy
-                x += stepX
-            }
-            if doubled <= dx {
-                error += dx
-                y += stepY
-            }
+        for row in 0 ... height {
+            // A steep line has one column a row; a shallow one has those it
+            // crosses between the middle of the row above and of this one.
+            let first = slope < one ? across(row) : max(across(row - 1), 0)
+            let last = slope < one ? across(row) : across(row) - 1
+            let near = Int(min(first, extent)), far = Int(min(last, extent))
+            rects.append(width < 0 ? rect(row: row, left: x - far, right: x - near)
+                                   : rect(row: row, left: x + near, right: x + far))
         }
         return Region(unionOf: rects)
     }
