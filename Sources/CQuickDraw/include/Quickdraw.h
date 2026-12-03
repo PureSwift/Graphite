@@ -399,6 +399,42 @@ typedef PixPat* PixPatPtr;
 
 typedef PixPatPtr* PixPatHandle;
 
+#if __SIZEOF_POINTER__ == 8
+struct CGrafPort {
+    INTEGER device;
+    PixMapHandle portPixMap;
+    INTEGER portVersion;
+    INTEGER chExtra;
+    INTEGER pnLocHFrac;
+    Handle grafVars;
+    Rect portRect;
+    RgnHandle visRgn;
+    RgnHandle clipRgn;
+    PixPatHandle bkPixPat;
+    RGBColor rgbFgColor;
+    RGBColor rgbBkColor;
+    Point pnLoc;
+    Point pnSize;
+    INTEGER pnMode;
+    PixPatHandle pnPixPat;
+    PixPatHandle fillPixPat;
+    INTEGER pnVis;
+    INTEGER txFont;
+    Style txFace;
+    Byte filler;
+    INTEGER txMode;
+    INTEGER txSize;
+    Fixed spExtra;
+    LONGINT fgColor;
+    LONGINT bkColor;
+    INTEGER colrBit;
+    INTEGER patStretch;
+    Handle picSave;
+    Handle rgnSave;
+    Handle polySave;
+    CQDProcsPtr grafProcs;
+};
+#else
 struct CGrafPort {
     INTEGER device;
     PixMapHandle portPixMap;
@@ -433,6 +469,7 @@ struct CGrafPort {
     Handle polySave;
     CQDProcsPtr grafProcs;
 };
+#endif
 
 typedef CGrafPort* CGrafPtr;
 
@@ -838,11 +875,42 @@ typedef SProcRec* SProcPtr;
 
 typedef SProcPtr* SProcHndl;
 
+struct SProcRec {
+    SProcHndl nxtSrch;
+    ProcPtr srchProc;
+};
+
 typedef CProcRec* CProcPtr;
 
 typedef CProcPtr* CProcHndl;
 
+struct CProcRec {
+    CProcHndl nxtComp;
+    ProcPtr compProc;
+};
+
 typedef void (*DeviceLoopDrawingUPP)(INTEGER, INTEGER, GDHandle, LONGINT);
+
+struct GDevice {
+    INTEGER gdRefNum;
+    INTEGER gdID;
+    INTEGER gdType;
+    ITabHandle gdITable;
+    INTEGER gdResPref;
+    SProcHndl gdSearchProc;
+    CProcHndl gdCompProc;
+    INTEGER gdFlags;
+    PixMapHandle gdPMap;
+    LONGINT gdRefCon;
+    GDHandle gdNextGD;
+    Rect gdRect;
+    LONGINT gdMode;
+    INTEGER gdCCBytes;
+    INTEGER gdCCDepth;
+    Handle gdCCXData;
+    Handle gdCCXMask;
+    LONGINT gdReserved;
+};
 
 typedef uint32_t DeviceLoopFlags;
 
