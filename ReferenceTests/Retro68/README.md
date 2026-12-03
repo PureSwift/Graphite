@@ -790,3 +790,59 @@ quick for Mac OS to follow give a useless capture.
 
 Not captured: a drag at the limit's edges, a rear window released outside the
 limit (Graphite selects it), a drag with the Command key, and submenus.
+
+## Apple event data
+
+`AEDescLayoutCapture.c` dumps what the Apple Event Manager keeps in a
+descriptor's data handle: lists, records and events, empty and filled, nested,
+and after replacing and deleting. Programs that write that data themselves
+depend on it; BBEdit Lite 6.1 builds the event that opens its untitled window
+this way. It sends nothing, and writes `AEDescLayout.txt`. The output on Mac OS
+9.2.2 is `AEDescLayout-macos-9.2.2-ppc.txt` (CR line endings). All values are
+big-endian, and an item's data is padded to an even length that its size
+doesn't count.
+
+A list or record (type `list` or `reco`):
+
+| Offset | Size | Contents |
+|---|---|---|
+| 0 | 4 | 0 |
+| 4 | 4 | varies between runs of the same calls; leftover |
+| 8 | 4 | offset of the first item, 24 |
+| 12 | 4 | the descriptor's type (`optk` for an attribute got back) |
+| 16 | 4 | item count |
+| 20 | 4 | 0 |
+| 24 | | items |
+
+A list's item is its type, size and data; a record's is its keyword, type, size
+and data. A list or record inside another is its count, a zero long and its
+items: the outer 16 bytes are left out.
+
+An event (type `aevt`):
+
+| Offset | Size | Contents |
+|---|---|---|
+| 0 | 4 | 0 |
+| 4 | 4 | leftover |
+| 8 | 4 | offset of the first parameter |
+| 12 | 4 | count of the attributes in the attribute list below |
+| 16 | 4 | parameter count |
+| 20 | 30 | zero, through offset 49 |
+| 50 | 4 | event class |
+| 54 | 4 | event ID |
+| 58 | 4 | return ID |
+| 62 | | target address: type, size, data |
+| | 4 | `aevt` |
+| | 4 | the words 1 and 1 |
+| | | attributes: keyword, type, size, data |
+| | 4 | `;;;;` |
+| | | parameters: keyword, type, size, data |
+
+- The transaction ID is a listed attribute, and is left out when it is
+  `kAnyTransactionID`. With no target, the address has size 0 and a type that
+  is not meaningful.
+- `AEGetAttributeDesc` for a keyword that isn't there gave -1701 and left the
+  result typeNull with a nil handle.
+- A duplicate has the same bytes.
+
+Nothing replays this yet.
