@@ -15,6 +15,10 @@ public final class SystemFont: FontFace {
     /// Its size, whatever is asked for 0.
     public static var nativeSize: Int { 12 }
 
+    public var strikeSize: Int? { Self.nativeSize }
+
+    public var kerning: Int { -SystemFontGlyphs.leftMargin }
+
     private func scale(_ size: Int) -> (numerator: Int, denominator: Int) {
         let size = size <= 0 ? Self.nativeSize : size
         return (size, Self.nativeSize)

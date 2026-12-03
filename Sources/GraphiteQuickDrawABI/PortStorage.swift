@@ -103,6 +103,8 @@ func enginePort(_ record: CGrafPortRecord) -> Graphite2D.Port {
     port.pen = Graphite2D.PenState(location: GraphiteCore.Point(record.pnLoc), size: GraphiteCore.Point(record.pnSize),
                                    mode: TransferMode(rawValue: record.pnMode), pattern: Graphite2D.Pattern(record.pnPat),
                                    visibility: record.pnVis)
+    port.text = Graphite2D.TextSettings(font: record.txFont, face: record.txFace, size: record.txSize,
+                                        mode: TransferMode(rawValue: record.txMode), spaceExtra: Fixed(rawValue: record.spExtra))
     // In a black and white port every color but white is black, as Mac OS
     // 9.2.2 copied them.
     port.foreColor = Int32(record.fgColor) == 30 ? .white : .black
