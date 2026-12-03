@@ -1,0 +1,1 @@
+WaitNextEvent before the window: nothingShowHide A true: front A, A 0, B -1  GetNextEvent(activMask): nothingGetNextEvent activMask: front A, A 0, B -1event loop: front A, A 0, B -1  high level  update Alater: front A, A 0, B -1done
