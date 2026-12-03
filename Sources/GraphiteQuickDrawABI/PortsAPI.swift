@@ -56,6 +56,7 @@ public func InitPort(_ p: GrafPtr?) {
     record.txMode = TransferMode.srcOr.rawValue
     record.fgColor = 33
     record.bkColor = 30
+    Recordings.forget(p)
     p.pointee = record
     succeed()
 }
@@ -73,6 +74,9 @@ public func OpenPort(_ p: GrafPtr?) {
 @c @implementation
 public func ClosePort(_ p: GrafPtr?) {
     guard let p else { return fail() }
+    Recordings.forget(p)
+    p.pointee.rgnSave = nil
+    p.pointee.polySave = nil
     if let visible = p.pointee.visRgn { RegionStorage.dispose(visible) }
     if let clip = p.pointee.clipRgn { RegionStorage.dispose(clip) }
     p.pointee.visRgn = nil
