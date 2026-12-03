@@ -2,19 +2,27 @@
 // event (ReferenceTests/Retro68/AEDescLayout-macos-9.2.2-ppc.txt). Programs
 // that write that data themselves depend on it. The layout's own numbers are
 // big-endian, and a descriptor's bytes are copied as they are, so one made
-// with host numbers goes through toBigEndian() first.
+// with host numbers goes through toBigEndian() first. An object specifier's
+// handle is a record's without the header: its count, a zero and its items
+// (ObjectSpecifier-macos-9.2.2-ppc.txt).
 
 import GraphiteCore
 
 public extension Descriptor {
 
-    /// The data handle's bytes for a list, record or Apple event;
+    /// The data handle's bytes for a list, record, object specifier or Apple event;
     /// errAENotAEDesc for another descriptor, and errAEWrongDataType for an
     /// event inside one, whose layout isn't known.
     func classicData() throws(MacError) -> [UInt8] {
         if isAppleEvent { return try classicEventData() }
         guard isList || isKeyed else { throw .notDescriptor }
         var data = ClassicData()
+        if type == DescriptorType.objectSpecifier {
+            data.long(UInt32(items.count))
+            data.long(0)
+            try data.append(items, keyed: true, depth: 0)
+            return data.bytes
+        }
         data.long(0)
         data.long(0)                    // Left over from earlier use on Mac OS.
         data.long(UInt32(ClassicData.listHeader))
@@ -25,12 +33,18 @@ public extension Descriptor {
         return data.bytes
     }
 
-    /// A list, record or Apple event from its data handle's bytes;
+    /// A list, record, object specifier or Apple event from its data handle's bytes;
     /// errAECorruptData for bytes that don't hold what they say they do.
     init(type: FourCharCode, classicData bytes: [UInt8]) throws(MacError) {
         var data = ClassicData(bytes: bytes)
         if type == DescriptorType.appleEvent {
             self = try data.event()
+            return
+        }
+        if type == DescriptorType.objectSpecifier {
+            let count = try data.long()
+            _ = try data.long()
+            self.init(type: type, items: try data.items(count, keyed: true, depth: 0), isKeyed: true)
             return
         }
         let isList = type == DescriptorType.list
@@ -154,14 +168,15 @@ private struct ClassicData {
     mutating func descriptor(depth: Int) throws(MacError) -> Descriptor {
         let type = try code()
         let data = try value()
-        guard type == DescriptorType.list || type == DescriptorType.record else {
+        guard type == DescriptorType.list || type == DescriptorType.record
+                || type == DescriptorType.objectSpecifier else {
             return Descriptor(type: type, bytes: data)
         }
         guard depth < Self.maximumDepth else { throw MacError(-108) }
         var inner = ClassicData(bytes: data)
         let count = try inner.long()
         _ = try inner.long()
-        let keyed = type == DescriptorType.record
+        let keyed = type != DescriptorType.list
         return Descriptor(type: type, items: try inner.items(count, keyed: keyed, depth: depth + 1), isKeyed: keyed)
     }
 

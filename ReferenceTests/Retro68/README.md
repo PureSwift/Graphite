@@ -850,6 +850,26 @@ An event (type `aevt`):
 leftover long and padding byte. The null-target event is not compared: its
 target type is not meaningful.
 
+## Object specifiers
+
+`ObjectSpecifierCapture.c` builds object specifiers with `CreateObjSpecifier`
+and dumps their data handles; BBEdit Lite 6.1 builds the first one, every text
+window. The output is `ObjectSpecifier-macos-9.2.2-ppc.txt` (CR line endings).
+
+- A specifier is typed `'obj '`. Its data is the number of items, a zero and
+  the items `want`, `from`, `form` and `seld`, in that order, laid out as a
+  record's items: a record without its header. A specifier inside another is
+  the same bytes.
+- `form` is typed `'enum'`, and a null container is a `'null'` item of no
+  length.
+- Coercing a specifier to a record gives a record's header that still names
+  `'obj '`. `AECountItems` refuses the specifier itself with -1704.
+- With `disposeInputs` false both inputs are left as they were. With it true,
+  the key data was disposed of; a container of type `'long'` was left.
+
+`Descriptor.objectSpecifier(desiredClass:container:keyForm:keyData:)` builds
+one, and `ObjectSpecifierTests` compares its bytes with the capture.
+
 ## Control records
 
 `ControlRecordCapture.c` makes two scroll bars in a window of its own, the
