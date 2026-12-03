@@ -53,12 +53,22 @@ headers change only through `generate-headers.py <multiversal>`.
   arcs, regions and polygons;
 - `OpenRgn` and `CloseRgn`, `OpenPoly`, `ClosePoly`, `KillPoly` and
   `OffsetPoly`, and `MapPt`, `ScalePt`, `MapRect`, `MapRgn` and `MapPoly`;
-- `CopyBits` and `CopyMask` between black and white bitmaps.
+- `CopyBits` and `CopyMask`, between bitmaps and pixel maps of any depth;
+- graphics worlds: `NewGWorld`, `UpdateGWorld`, `DisposeGWorld`, `GetGWorld`,
+  `SetGWorld`, `GetGWorldDevice`, `GetGWorldPixMap`, `LockPixels`,
+  `UnlockPixels`, `GetPixBaseAddr`, `GetPixelsState`, `SetPixelsState`,
+  `AllowPurgePixels`, `NoPurgePixels`, `PixMap32Bit`, `QDDone` and
+  `OffscreenVersion`;
+- `GetMainDevice`, `GetDeviceList`, `GetNextDevice`, `GetGDevice` and
+  `SetGDevice`;
+- `RGBForeColor`, `RGBBackColor`, `GetForeColor`, `GetBackColor`, `GetCPixel`
+  and `SetCPixel`.
 
 Every other function in `symbols.txt` is exported as a stub that sets `unimpErr`
 (-4), which `QDError` returns, and gives zero; set
-`QUICKDRAW_TRACE_UNIMPLEMENTED` to have each one name itself. Color ports,
-GWorlds, `CopyDeepMask` and pictures are stubs.
+`QUICKDRAW_TRACE_UNIMPLEMENTED` to have each one name itself. Color ports of
+the program's own (`OpenCPort`), pixel patterns, palettes, `CopyDeepMask` and
+pictures are stubs.
 
 The behaviour is Graphite's engine's. The port, pen and text-setting calls
 replay what Mac OS 9.2.2 left in a GrafPort
@@ -72,7 +82,8 @@ rectangle differs. So are `CopyBits` and `CopyMask`
 (`ReferenceTests/Retro68/CopyBitsCapture.c`); only a source rectangle outside
 its bitmap differs, which Graphite doesn't read. Text is compared in a bitmap
 font of the probe's own (`ReferenceTests/Retro68/TextCapture.c`); a few pixels
-differ in bold condensed text and at 9 points.
+differ in bold condensed text and at 9 points. Graphics worlds are compared
+too (`ReferenceTests/Retro68/GWorldCapture.c`); what differs is listed below.
 
 ## Text and fonts
 
@@ -87,7 +98,23 @@ yet.
 
 There is no display. `qd.screenBits`, and so a new port, is 640 by 480 pixels of
 memory, 1 bit deep. A program that wants its pixels reads them there, or points
-the port at its own bitmap with `SetPortBits`.
+the port at its own bitmap with `SetPortBits`. Its device is the only one.
+
+## Graphics worlds
+
+A world is a color port with pixels of 1, 2, 4, 8, 16 or 32 bits, big-endian on
+every host. It differs from a Macintosh's in that:
+
+- depth 0 means the screen's, which is 1 bit here;
+- its pixels never move and are never purged: baseAddr is always a pointer, not
+  a handle, and `LockPixels` only sets the state;
+- `UpdateGWorld` keeps the world and its pixel map where they are. Without
+  `clipPix` or `stretchPix` it keeps the pixels there were, and `stretchPix`
+  does not mix colors as a Macintosh did;
+- disposing of the world that is the current port leaves no current port, so
+  drawing does nothing until one is set.
+
+`CharExtra` still does nothing, in a color port too.
 
 ## Structures and ownership
 
@@ -114,9 +141,16 @@ The program reads QuickDraw's structures, so their layout is part of the API.
   to NULL, so drawing in a closed port that is still current does nothing.
 - `InitGraf` takes the address of a `QDGlobals`' `thePort` and fills in the
   fields before it.
-- A line, shape or `GetPixel` needs `portBits.rowBytes` long enough for the
-  bounds; a port whose `rowBytes` has its high bits set (a color port) draws
-  nothing.
+- A line, shape or `GetPixel` needs `rowBytes` long enough for the bounds.
 
-`CGrafPort`, `PixMap` and the other structures a program reaches into come with
-the calls that use them.
+- A world's port, pixel map, color table and device are the library's, and
+  `DisposeGWorld` frees them (not a device the program gave with
+  `noNewDevice`). Their handles are not Memory Manager handles. The program
+  reads them; change a world's colors and bounds with calls.
+- The only color ports are the ones `NewGWorld` makes. `SetPort` takes one,
+  cast to `GrafPtr`, and `CopyBits` takes `&((GrafPtr)world)->portBits`.
+- On 64-bit hosts `CGrafPort`'s fields are in another order than a Macintosh's,
+  so that `portVersion` and `portPixMap` stay where `portBits` tells a color
+  port from a `GrafPort`. `portRect`, `visRgn` and `clipRgn` are at the same
+  offsets in both records; `pnLoc`, `txFont` and the later fields are not, so
+  read those through the right type.
