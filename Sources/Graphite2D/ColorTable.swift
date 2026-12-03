@@ -50,6 +50,17 @@ public struct RGBColor: Hashable, Sendable {
     public var green8: UInt8 { UInt8(green >> 8) }
     public var blue8: UInt8 { UInt8(blue >> 8) }
 
+    /// Each component's top four bits, repeated.
+    var coarse: RGBColor {
+        RGBColor(red: (red >> 12) * 0x1111, green: (green >> 12) * 0x1111, blue: (blue >> 12) * 0x1111)
+    }
+
+    /// The gray of the same luminance, by the weights 0.30, 0.59 and 0.11.
+    var gray: RGBColor {
+        let level = UInt16((Int(red) * 30 + Int(green) * 59 + Int(blue) * 11) / 100)
+        return RGBColor(red: level, green: level, blue: level)
+    }
+
     /// How far apart two colors are, for finding the nearest in a table.
     func distance(to other: RGBColor) -> Int {
         let r = Int(red >> 8) - Int(other.red >> 8)
@@ -89,6 +100,11 @@ public struct ColorTable: Hashable, Sendable {
     /// are reserved.
     public func index(of color: RGBColor, excluding reserved: Set<Int>) -> Int {
         if let exact = colors.indices.first(where: { colors[$0] == color && !reserved.contains($0) }) { return exact }
+        // As an inverse table of 4 bits a component finds it, but in a table of
+        // grays alone by luminance: Mac OS 9.2.2 gave green the lighter gray of
+        // the 2 bit table.
+        let grays = colors.allSatisfy { $0.red == $0.green && $0.green == $0.blue }
+        let color = grays ? color.gray : color.coarse
         var best = 0
         var bestDistance = Int.max
         for (index, candidate) in colors.enumerated() where !reserved.contains(index) {
@@ -107,7 +123,7 @@ public struct ColorTable: Hashable, Sendable {
         switch depth {
         case 1: return ColorTable(seed: 1, colors: [.white, .black])
         case 2: return ColorTable(seed: 2, colors: [
-            .white, RGBColor(red: 0xAAAA, green: 0xAAAA, blue: 0xAAAA), RGBColor(red: 0x5555, green: 0x5555, blue: 0x5555), .black,
+            .white, RGBColor(red: 0xACAC, green: 0xACAC, blue: 0xACAC), RGBColor(red: 0x5555, green: 0x5555, blue: 0x5555), .black,
         ])
         case 4: return standard4
         case 8: return standard8
@@ -115,13 +131,14 @@ public struct ColorTable: Hashable, Sendable {
         }
     }
 
-    /// The 16 colors of the system's 4-bit table.
+    /// The 16 colors of the system's 4-bit table, as Mac OS 9.2.2 gave them
+    /// (ReferenceTests/Retro68/GWorld-macos-9.2.2-ppc.txt).
     private static let standard4 = ColorTable(seed: 4, colors: [
-        (0xFF, 0xFF, 0xFF), (0xFC, 0xF3, 0x05), (0xFF, 0x64, 0x02), (0xDD, 0x08, 0x06),
-        (0xF2, 0x08, 0x84), (0x46, 0x00, 0xA5), (0x00, 0x00, 0xD4), (0x02, 0xAB, 0xEA),
-        (0x1F, 0xB7, 0x14), (0x00, 0x64, 0x11), (0x56, 0x2C, 0x05), (0x90, 0x71, 0x3A),
-        (0xC0, 0xC0, 0xC0), (0x80, 0x80, 0x80), (0x40, 0x40, 0x40), (0x00, 0x00, 0x00),
-    ].map { RGBColor(red8: $0.0, green8: $0.1, blue8: $0.2) })
+        (0xFFFF, 0xFFFF, 0xFFFF), (0xFC00, 0xF37D, 0x052F), (0xFFFF, 0x648A, 0x028C), (0xDD6B, 0x08C2, 0x06A2),
+        (0xF2D7, 0x0856, 0x84EC), (0x46E3, 0x0000, 0xA53E), (0x0000, 0x0000, 0xD400), (0x0241, 0xAB54, 0xEAFF),
+        (0x1F21, 0xB793, 0x1431), (0x0000, 0x64AF, 0x11B0), (0x5600, 0x2C9D, 0x0524), (0x90D7, 0x7160, 0x3A34),
+        (0xC000, 0xC000, 0xC000), (0x8000, 0x8000, 0x8000), (0x4000, 0x4000, 0x4000), (0x0000, 0x0000, 0x0000),
+    ].map { RGBColor(red: $0.0, green: $0.1, blue: $0.2) })
 
     /// The 256 colors of the system's 8-bit table: a 6×6×6 cube from white
     /// down without its black, then ramps of ten reds, greens, blues and
