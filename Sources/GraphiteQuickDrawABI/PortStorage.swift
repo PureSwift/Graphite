@@ -1,6 +1,7 @@
 // A GrafPort belongs to the program: it declares the record, reads its fields
 // and writes them. So the record is the port, and a call makes a Graphite2D
-// Port from it, over the same pixels, for as long as the call takes.
+// Port from it, over the same pixels, for as long as the call takes. A
+// graphics world's color port is read the same way, through PortRef.
 //
 // QuickDraw's globals are the program's too; InitGraf says where. The one
 // thing here is the screen: there is no display, so it is 640 by 480 pixels of
@@ -46,13 +47,13 @@ enum CurrentPort {
 }
 
 /// The current port, or nil with QDError set.
-func currentPort() -> GrafPtr? {
+func currentPort() -> PortRef? {
     guard let port = CurrentPort.port else {
         fail()
         return nil
     }
     succeed()
-    return port
+    return PortRef(port)
 }
 
 extension Graphite2D.Pattern {
@@ -73,10 +74,10 @@ private func region(of handle: RgnHandle?) -> Graphite2D.Region {
     handle.flatMap(RegionStorage.load) ?? Graphite2D.Region()
 }
 
-/// The record's bitmap as pixels; nil if it has no memory, covers nothing, has
+/// A GrafPort's bitmap as pixels; nil if it has no memory, covers nothing, has
 /// rows too short for its bounds, or has a rowBytes of 0x4000 or more, which
-/// is a color port's pixel map or not a bitmap.
-func pixels(of bits: CBitMap) -> PixelBuffer? {
+/// is not a bitmap.
+private func pixels(ofBitMap bits: CBitMap) -> PixelBuffer? {
     let bounds = GraphiteCore.Rect(bits.bounds)
     let rowBytes = Int(bits.rowBytes)
     guard let base = bits.baseAddr, !bounds.isEmpty, rowBytes >= (bounds.width + 7) / 8, rowBytes < 0x4000 else {
@@ -85,16 +86,39 @@ func pixels(of bits: CBitMap) -> PixelBuffer? {
     return PixelBuffer(wrapping: UnsafeMutableRawPointer(base), rowBytes: rowBytes, bounds: bounds, format: .indexed(depth: 1))
 }
 
+/// The pixels a BitMap a program passes stands for: its own, a PixMap's, or,
+/// for a color port's portBits, the world's.
+func pixels(of bits: UnsafePointer<CBitMap>) -> PixelBuffer? {
+    let rowBytes = UInt16(bitPattern: bits.pointee.rowBytes)
+    if rowBytes & 0xC000 == 0xC000 {
+        // portVersion lies where rowBytes does, and portPixMap where baseAddr does.
+        guard let base = bits.pointee.baseAddr else { return nil }
+        let map = PixMapHandle(OpaquePointer(base))
+        guard Worlds.world(map: map) != nil else { return nil }
+        return pixels(ofMap: map.pointee!)
+    }
+    if rowBytes & 0x8000 != 0 {
+        return pixels(ofMap: UnsafeRawPointer(bits).assumingMemoryBound(to: CPixMap.self))
+    }
+    return pixels(ofBitMap: bits.pointee)
+}
+
+/// The pixels a port draws in.
+func pixels(of port: PortRef) -> PixelBuffer? {
+    if port.isColor { return pixels(ofMap: port.color.pointee.portPixMap.pointee!) }
+    return pixels(ofBitMap: port.pointer.pointee.portBits)
+}
+
 /// A Graphite2D port with what the record says. It draws into the record's
 /// pixels.
-func enginePort(_ record: CGrafPortRecord) -> Graphite2D.Port {
+func enginePort(_ record: PortRef) -> Graphite2D.Port {
     let port: Graphite2D.Port
-    if let pixels = pixels(of: record.portBits) {
+    if let pixels = pixels(of: record) {
         port = Graphite2D.Port(pixels: pixels)
         port.portRect = GraphiteCore.Rect(record.portRect)
     } else {
         port = Graphite2D.Port(portRect: GraphiteCore.Rect(record.portRect))
-        port.pixelBounds = GraphiteCore.Rect(record.portBits.bounds)
+        port.pixelBounds = GraphiteCore.Rect(record.bounds)
     }
     port.visibleRegion = region(of: record.visRgn)
     port.clipRegion = region(of: record.clipRgn)
@@ -105,10 +129,15 @@ func enginePort(_ record: CGrafPortRecord) -> Graphite2D.Port {
                                    visibility: record.pnVis)
     port.text = Graphite2D.TextSettings(font: record.txFont, face: record.txFace, size: record.txSize,
                                         mode: TransferMode(rawValue: record.txMode), spaceExtra: Fixed(rawValue: record.spExtra))
-    // In a black and white port every color but white is black, as Mac OS
-    // 9.2.2 copied them.
-    port.foreColor = Int32(record.fgColor) == 30 ? .white : .black
-    port.backColor = Int32(record.bkColor) == 30 ? .white : .black
+    if record.isColor {
+        port.foreColor = Graphite2D.RGBColor(record.color.pointee.rgbFgColor)
+        port.backColor = Graphite2D.RGBColor(record.color.pointee.rgbBkColor)
+    } else {
+        // In a black and white port every color but white is black, as Mac OS
+        // 9.2.2 copied them.
+        port.foreColor = record.fgColor == 30 ? .white : .black
+        port.backColor = record.bkColor == 30 ? .white : .black
+    }
     return port
 }
 
@@ -116,28 +145,28 @@ func enginePort(_ record: CGrafPortRecord) -> Graphite2D.Port {
 /// location and visibility are all that is left in the record.
 func drawing(_ draw: (Graphite2D.Port) -> Void) {
     guard let record = currentPort() else { return }
-    let port = enginePort(record.pointee)
-    var recordings = Recordings[record]
+    let port = enginePort(record)
+    var recordings = Recordings[record.pointer]
     port.regionRecording = recordings.region
     port.openPolygon = recordings.polygon?.points
     draw(port)
-    record.pointee.pnLoc = port.pen.location.c
-    record.pointee.pnVis = port.pen.visibility
+    record.pnLoc = port.pen.location.c
+    record.pnVis = port.pen.visibility
     recordings.region = port.regionRecording
     recordings.polygon = port.openPolygon.map { ($0, recordings.polygon?.handle) }
-    Recordings[record] = recordings
+    Recordings[record.pointer] = recordings
 }
 
 /// Changes the current port's rectangles and visible region as the engine
 /// does for SetOrigin, PortSize and MovePortTo.
 func changingGeometry(_ change: (Graphite2D.Port) -> Void) {
     guard let record = currentPort() else { return }
-    let port = enginePort(record.pointee)
+    let port = enginePort(record)
     let visible = port.visibleRegion
     change(port)
-    record.pointee.portBits.bounds = port.pixelBounds.c
-    record.pointee.portRect = port.portRect.c
-    if port.visibleRegion != visible, let handle = record.pointee.visRgn {
+    record.bounds = port.pixelBounds.c
+    record.portRect = port.portRect.c
+    if port.visibleRegion != visible, let handle = record.visRgn {
         RegionStorage.store(port.visibleRegion, in: handle)
     }
 }
