@@ -43,7 +43,8 @@ headers change only through `generate-headers.py <multiversal>`.
 - points, rectangles, and the region calls that need no port, and `QDError`;
 - `InitGraf` and black and white ports: `OpenPort`, `InitPort`, `ClosePort`,
   `SetPort`, `GetPort`, `SetPortBits`, `PortSize`, `MovePortTo`, `SetOrigin`,
-  the clip calls, `LocalToGlobal`, `GlobalToLocal` and `GetPixel`;
+  the clip calls, `LocalToGlobal`, `GlobalToLocal`, `GetPixel`, `ScrollRect`
+  and `BitMapToRegion`;
 - the pen, `LineTo` and `Line`, `ForeColor`, `BackColor`, `BackPat`, and the
   port's text settings (no text is drawn yet);
 - frame, paint, erase, invert and fill of rectangles, ovals, round rectangles,
