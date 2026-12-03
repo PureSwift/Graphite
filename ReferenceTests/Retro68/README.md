@@ -575,3 +575,11 @@ from the Finder on Mac OS 9.2.2 in UTM. Its output is
   by `FrontWindow`.
 - `BeginUpdate` made visRgn the part to redraw and emptied updateRgn;
   `EndUpdate` put visRgn back.
+
+`GuestWindowRecord` is the record's 156 bytes, and `ClassicWindowDefinition`
+the frames measured for each procID; `ClassicWindowTests` checks both against
+the capture. The capture gives the structure regions' boxes, not their shapes.
+`StandardWindowDefinition`, which Carbon's window classes use, keeps its own
+frames. `WindowManager` does not yet do everything measured here: it keeps a
+hidden window's place in the list, keeps a window sent behind active, and
+`beginUpdate` sets the port's clip region too.
