@@ -187,7 +187,8 @@ public struct Picture {
 
         private func scale(_ value: Int16, _ from: Int16, _ fromLength: Int, _ to: Int16, _ toLength: Int) -> Int16 {
             guard fromLength != 0 else { return to }
-            return Int16(clamping: Int(to) + (Int(value) - Int(from)) * toLength / fromLength)
+            // The product can pass 32 bits.
+            return Int16(clamping: Int64(to) + (Int64(value) - Int64(from)) * Int64(toLength) / Int64(fromLength))
         }
 
         func point(_ point: Point) -> Point {

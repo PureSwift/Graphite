@@ -44,11 +44,14 @@ public func smallFract(fixed: Int32) -> UInt16 {
 
 private let one = 0x10000
 
+// Two fractions' product, or one shifted up to be divided, needs more than the
+// 32 bits an Int has on some machines.
+
 /// A product of fractions, to the nearest.
-private func times(_ a: Int, _ b: Int) -> Int { (a * b + 0x8000) >> 16 }
+private func times(_ a: Int, _ b: Int) -> Int { Int((Int64(a) * Int64(b) + 0x8000) >> 16) }
 
 /// A quotient as a fraction, to the nearest.
-private func over(_ a: Int, _ b: Int) -> Int { ((a << 16) + b / 2) / b }
+private func over(_ a: Int, _ b: Int) -> Int { Int(((Int64(a) << 16) + Int64(b / 2)) / Int64(b)) }
 
 private func clamped(_ value: Int) -> UInt16 { UInt16(max(0, min(value, 0xFFFF))) }
 
@@ -63,8 +66,8 @@ extension RGBColor {
         let (sixth, difference) = largest == Int(red) ? (0, Int(green) - Int(blue))
             : largest == Int(green) ? (2, Int(blue) - Int(red)) : (4, Int(red) - Int(green))
         // Down to a fraction of a sixth, then toward zero to one of the circle.
-        let part = difference << 16
-        let floored = part >= 0 ? part / delta : -((-part + delta - 1) / delta)
+        let part = Int64(difference) << 16, whole = Int64(delta)
+        let floored = Int(part >= 0 ? part / whole : -((-part + whole - 1) / whole))
         return UInt16(truncatingIfNeeded: (sixth * one + floored) / 6)
     }
 

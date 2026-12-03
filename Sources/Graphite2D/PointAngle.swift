@@ -43,8 +43,9 @@ extension Rect {
         } else if dv == 0 {
             half = 90
         } else {
-            let across = dh * height, down = dv * width
-            let slope = min((abs(across) << 16) / abs(down), Int(Int32.max))
+            // Either product, and the shifted one, can pass 32 bits.
+            let across = Int64(dh) * Int64(height), down = Int64(dv) * Int64(width)
+            let slope = Int(min((abs(across) << 16) / abs(down), Int64(Int32.max)))
             let degrees = slopes.firstIndex { slope < $0 + margin } ?? 90
             half = (across < 0) != (down < 0) ? degrees : 180 - degrees
         }
