@@ -63,6 +63,49 @@ import GraphiteWindows
         #expect(part(10, 10) == .noHit)
     }
 
+    /// The capture's two windows, ordered, hidden and updated as it did.
+    @Test func orderingAndUpdatesAsCaptured() throws {
+        let manager = WindowManager(quickDraw: QuickDraw(screens: [GraphicsDevice.screen(width: 640, height: 480)]))
+        let first = try manager.newWindow(bounds: Rect(top: 60, left: 40, bottom: 160, right: 240),
+                                          definition: ClassicWindowDefinition(procID: 0))
+        first.show()
+        let second = try manager.newWindow(bounds: Rect(top: 100, left: 100, bottom: 220, right: 300),
+                                           definition: ClassicWindowDefinition(procID: 4))
+        second.show()
+        func order() -> [ObjectIdentifier] { manager.windows.map { ObjectIdentifier($0) } }
+        let firstThenSecond = [ObjectIdentifier(first), ObjectIdentifier(second)]
+
+        first.select()
+        #expect(order() == firstThenSecond && first.isActive)
+        first.sendBehind(second)
+        #expect(order() == firstThenSecond.reversed())
+        #expect(!first.isActive && second.isActive)
+
+        // A move takes the pending update along: MoveWindow 20,50.
+        first.select()
+        first.move(h: 20, v: 50)
+        #expect(first.updateRegion.bounds == box(line("MoveWindow 20,50"), "updateRgn size 10 box"))
+
+        // BeginUpdate narrows visRgn to the invalid part and leaves clipRgn.
+        first.validate(first.contentRegion)
+        first.invalidate(Rect(top: 55, left: 25, bottom: 70, right: 50))
+        let clip = first.port.clipRegion
+        first.beginUpdate()
+        #expect(first.port.visibleRegion.bounds == box(line("BeginUpdate port"), "visRgn size 10 box"))
+        #expect(first.port.clipRegion == clip && first.updateRegion.isEmpty)
+        first.endUpdate()
+
+        // HideWindow of the front window: behind the next one.
+        first.hide()
+        #expect(manager.frontWindow === second && order() == firstThenSecond.reversed())
+        // ShowHide: back where it was, not active.
+        first.showHide(true)
+        #expect(first.isVisible && !first.isActive)
+        #expect(manager.frontWindow === second && order() == firstThenSecond.reversed())
+        first.showHide(false)
+        #expect(!first.isVisible && order() == firstThenSecond.reversed())
+    }
+
     @Test func recordHasTheCapturedLayout() throws {
         func offset(_ field: String) -> Int {
             Int(line("offset \(field)").split(separator: " ").last!)!
