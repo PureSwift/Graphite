@@ -800,7 +800,7 @@ depend on it; BBEdit Lite 6.1 builds the event that opens its untitled window
 this way. It sends nothing, and writes `AEDescLayout.txt`. The output on Mac OS
 9.2.2 is `AEDescLayout-macos-9.2.2-ppc.txt` (CR line endings). All values are
 big-endian, and an item's data is padded to an even length that its size
-doesn't count.
+doesn't count; the padding byte is whatever followed the data copied.
 
 A list or record (type `list` or `reco`):
 
@@ -845,4 +845,7 @@ An event (type `aevt`):
   result typeNull with a nil handle.
 - A duplicate has the same bytes.
 
-Nothing replays this yet.
+`DescriptorClassicDataTests` builds the same lists, records and events with
+`Descriptor.classicData()` and compares them byte for byte, apart from the
+leftover long and padding byte. The null-target event is not compared: its
+target type is not meaningful.
