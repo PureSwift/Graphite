@@ -6,10 +6,12 @@
 
 import GraphiteCore
 
-/// value × numerator ÷ denominator, rounded half away from zero.
+/// value × numerator ÷ denominator, rounded half away from zero. The product
+/// can pass 32 bits; a result far outside a coordinate's range is held there,
+/// for the caller to clamp.
 private func proportion(_ value: Int, _ numerator: Int, _ denominator: Int) -> Int {
-    let product = value * numerator
-    let magnitude = (2 * abs(product) + abs(denominator)) / (2 * abs(denominator))
+    let product = Int64(value) * Int64(numerator), divisor = abs(Int64(denominator))
+    let magnitude = Int(min((2 * abs(product) + divisor) / (2 * divisor), 0x10_0000))
     return (product < 0) != (denominator < 0) ? -magnitude : magnitude
 }
 
