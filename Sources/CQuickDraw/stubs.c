@@ -88,20 +88,6 @@ void MakeRGBPat(PixPatHandle ph, RGBColor * colorp)
     cquickdraw_unimplemented("MakeRGBPat");
 }
 
-INTEGER Random(void)
-{
-    cquickdraw_unimplemented("Random");
-    static INTEGER none;
-    return none;
-}
-
-void StuffHex(Ptr p, ConstStringPtr s)
-{
-    (void) p;
-    (void) s;
-    cquickdraw_unimplemented("StuffHex");
-}
-
 void DrawPicture(PicHandle pic, const Rect * destrp)
 {
     (void) pic;
@@ -134,14 +120,6 @@ void KillPicture(PicHandle pic)
 {
     (void) pic;
     cquickdraw_unimplemented("KillPicture");
-}
-
-void PtToAngle(const Rect * rp, Point p, INTEGER * angle)
-{
-    (void) rp;
-    (void) p;
-    (void) angle;
-    cquickdraw_unimplemented("PtToAngle");
 }
 
 void SetStdProcs(QDProcs * procs)
@@ -293,70 +271,11 @@ void CopyDeepMask(BitMap * srcBits, BitMap * maskBits, BitMap * dstBits, const R
     cquickdraw_unimplemented("CopyDeepMask");
 }
 
-int16_t GetPortTextFont(CGrafPtr p)
-{
-    (void) p;
-    cquickdraw_unimplemented("GetPortTextFont");
-    static int16_t none;
-    return none;
-}
-
-int16_t GetPortTextSize(CGrafPtr p)
-{
-    (void) p;
-    cquickdraw_unimplemented("GetPortTextSize");
-    static int16_t none;
-    return none;
-}
-
-int16_t GetPortTextFace(CGrafPtr p)
-{
-    (void) p;
-    cquickdraw_unimplemented("GetPortTextFace");
-    static int16_t none;
-    return none;
-}
-
 void QDFlushPortBuffer(CGrafPtr p, RgnHandle rgn)
 {
     (void) p;
     (void) rgn;
     cquickdraw_unimplemented("QDFlushPortBuffer");
-}
-
-void GetPortBounds(CGrafPtr p, Rect * r)
-{
-    (void) p;
-    (void) r;
-    cquickdraw_unimplemented("GetPortBounds");
-}
-
-void GetPortVisibleRegion(CGrafPtr p, RgnHandle rgn)
-{
-    (void) p;
-    (void) rgn;
-    cquickdraw_unimplemented("GetPortVisibleRegion");
-}
-
-void GetRegionBounds(RgnHandle rgn, Rect * r)
-{
-    (void) rgn;
-    (void) r;
-    cquickdraw_unimplemented("GetRegionBounds");
-}
-
-BitMap * GetPortBitMapForCopyBits(CGrafPtr p)
-{
-    (void) p;
-    cquickdraw_unimplemented("GetPortBitMapForCopyBits");
-    static BitMap * none;
-    return none;
-}
-
-void GetQDGlobalsScreenBits(BitMap * bm)
-{
-    (void) bm;
-    cquickdraw_unimplemented("GetQDGlobalsScreenBits");
 }
 
 void SetStdCProcs(CQDProcs * cProcs)
@@ -704,64 +623,6 @@ PixPatHandle GetPixPat(INTEGER p0)
     (void) p0;
     cquickdraw_unimplemented("GetPixPat");
     static PixPatHandle none;
-    return none;
-}
-
-void CMY2RGB(CMYColor * p0, RGBColor * p1)
-{
-    (void) p0;
-    (void) p1;
-    cquickdraw_unimplemented("CMY2RGB");
-}
-
-void RGB2CMY(RGBColor * p0, CMYColor * p1)
-{
-    (void) p0;
-    (void) p1;
-    cquickdraw_unimplemented("RGB2CMY");
-}
-
-void HSL2RGB(HSLColor * p0, RGBColor * p1)
-{
-    (void) p0;
-    (void) p1;
-    cquickdraw_unimplemented("HSL2RGB");
-}
-
-void RGB2HSL(RGBColor * p0, HSLColor * p1)
-{
-    (void) p0;
-    (void) p1;
-    cquickdraw_unimplemented("RGB2HSL");
-}
-
-void HSV2RGB(HSVColor * p0, RGBColor * p1)
-{
-    (void) p0;
-    (void) p1;
-    cquickdraw_unimplemented("HSV2RGB");
-}
-
-void RGB2HSV(RGBColor * p0, HSVColor * p1)
-{
-    (void) p0;
-    (void) p1;
-    cquickdraw_unimplemented("RGB2HSV");
-}
-
-SmallFract Fix2SmallFract(Fixed p0)
-{
-    (void) p0;
-    cquickdraw_unimplemented("Fix2SmallFract");
-    static SmallFract none;
-    return none;
-}
-
-Fixed SmallFract2Fix(SmallFract p0)
-{
-    (void) p0;
-    cquickdraw_unimplemented("SmallFract2Fix");
-    static Fixed none;
     return none;
 }
 
