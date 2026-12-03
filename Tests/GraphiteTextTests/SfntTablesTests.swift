@@ -158,4 +158,36 @@ import GraphiteText
             }
         }
     }
+
+    /// Values past a 32-bit Int's, and ones whose sums would pass it.
+    @Test(arguments: [0x7FFF_FFFF, 0x8000_0000, 0xFFFF_FFFF] as [UInt32])
+    func oversizedTableFieldsLeaveTheTableOut(value: UInt32) throws {
+        let field = withUnsafeBytes(of: value.bigEndian) { Array($0) }
+        // The first table's offset and length.
+        for offset in [20, 24] {
+            var bytes = font
+            bytes.replaceSubrange(offset ..< offset + 4, with: field)
+            let tables = try SfntTables(font: bytes)
+            #expect(tables.table("head") == nil)
+            #expect(tables.table("post") == post())
+        }
+    }
+
+    @Test(arguments: [0x7FFF_FFFF, 0x8000_0000, 0xFFFF_FFFF] as [UInt32])
+    func oversizedCollectionFieldsAreAParameterError(value: UInt32) {
+        func collection(count: UInt32, offset: UInt32) -> [UInt8] {
+            var writer = BigEndianWriter()
+            writer.write(FourCharCode("ttcf").rawValue)
+            writer.write(UInt32(0x0001_0000))
+            writer.write(count)
+            writer.write(offset)
+            return writer.bytes
+        }
+        #expect(throws: MacError.parameter) { try SfntTables(font: collection(count: 1, offset: value)) }
+        // A count of faces the file can't hold, and a face far into it:
+        // four bytes each would pass a 32-bit Int.
+        for index in [1, 0x2000_0000, Int(Int32.max) - 1] {
+            #expect(throws: MacError.parameter) { try SfntTables(font: collection(count: value, offset: 16), index: index) }
+        }
+    }
 }
