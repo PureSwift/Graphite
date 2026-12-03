@@ -83,6 +83,14 @@ public protocol FontFace: AnyObject, Sendable {
     /// from its plain glyphs.
     func hasStyle(_ style: TextStyle) -> Bool
 
+    /// The one size a bitmap face's glyphs are drawn for, which QuickDraw
+    /// stretches to others; nil for a face that draws any size itself.
+    var strikeSize: Int? { get }
+
+    /// How far left of the pen the face's glyphs reach at its strike's size:
+    /// 0 or less.
+    var kerning: Int { get }
+
     func metrics(size: Int) -> FontMetrics
 
     /// A character's image; nil for one the face hasn't.
@@ -108,6 +116,8 @@ public protocol FontFace: AnyObject, Sendable {
 
 public extension FontFace {
     func hasStyle(_ style: TextStyle) -> Bool { style.isEmpty }
+    var strikeSize: Int? { nil }
+    var kerning: Int { 0 }
     func table(_ tag: FourCharCode) -> [UInt8]? { nil }
     var horizontalMetrics: HorizontalFontMetrics? { nil }
 
