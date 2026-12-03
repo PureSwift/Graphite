@@ -1,0 +1,143 @@
+/*
+ * Ports and drawing from C, against the installed library:
+ *
+ *   cc -I<prefix>/include/QuickDraw drawing.c -L<prefix>/lib -lQuickDraw
+ *
+ * It prints nothing but a count when every check holds.
+ */
+#include <stdio.h>
+#include <string.h>
+
+#include <Quickdraw.h>
+
+static int failures, checks;
+
+#define CHECK(condition)                                            \
+    do {                                                            \
+        checks++;                                                   \
+        if (!(condition)) {                                         \
+            failures++;                                             \
+            printf("%s:%d: %s\n", __FILE__, __LINE__, #condition);  \
+        }                                                           \
+    } while (0)
+
+static QDGlobals qd;
+static GrafPort port;
+static unsigned char pixels[4 * 16];
+
+/* The black pixels of the 32 by 16 bitmap. */
+static int black(void)
+{
+    int count = 0, h, v;
+    for (v = 0; v < 16; v++)
+        for (h = 0; h < 32; h++)
+            count += (pixels[v * 4 + h / 8] >> (7 - h % 8)) & 1;
+    return count;
+}
+
+static void clear(void)
+{
+    memset(pixels, 0, sizeof pixels);
+}
+
+int main(void)
+{
+    BitMap bits;
+    Rect box, r;
+    RgnHandle rgn;
+    GrafPtr current;
+
+    InitGraf(&qd.thePort);
+    CHECK(qd.thePort == NULL);
+    CHECK(qd.screenBits.rowBytes == 80);
+    CHECK(qd.screenBits.bounds.right == 640 && qd.screenBits.bounds.bottom == 480);
+    CHECK(qd.gray.pat[0] == 0xAA && qd.gray.pat[1] == 0x55);
+    CHECK(qd.black.pat[7] == 0xFF && qd.white.pat[7] == 0);
+    CHECK(qd.arrow.hotSpot.h == 1 && qd.arrow.hotSpot.v == 1);
+
+    OpenPort(&port);
+    GetPort(&current);
+    CHECK(current == &port && qd.thePort == &port);
+
+    SetRect(&box, 0, 0, 32, 16);
+    bits.baseAddr = (Ptr)pixels;
+    bits.rowBytes = 4;
+    bits.bounds = box;
+    SetPortBits(&bits);
+    port.portRect = box;
+    RectRgn(port.visRgn, &box);
+
+    SetRect(&r, 2, 2, 10, 6);
+    PaintRect(&r);
+    CHECK(black() == 32);
+    CHECK(GetPixel(2, 2) && GetPixel(9, 5));
+    CHECK(!GetPixel(10, 2) && !GetPixel(2, 6));
+    InvertRect(&r);
+    CHECK(black() == 0);
+
+    FrameRect(&r);
+    CHECK(black() == 8 * 4 - 6 * 2);
+    EraseRect(&box);
+    CHECK(black() == 0);
+
+    FillRect(&box, &qd.gray);
+    CHECK(black() == 32 * 16 / 2);
+    CHECK(port.fillPat.pat[0] == 0xAA);
+
+    clear();
+    ClipRect(&r);
+    PaintRect(&box);
+    CHECK(black() == 32);
+    ClipRect(&box);
+
+    clear();
+    MoveTo(0, 0);
+    LineTo(31, 0);
+    CHECK(black() == 32 && port.pnLoc.h == 31 && port.pnLoc.v == 0);
+    Line(0, 15);
+    CHECK(black() == 32 + 15 && port.pnLoc.v == 15);
+
+    clear();
+    HidePen();
+    PaintRect(&box);
+    LineTo(0, 0);
+    CHECK(black() == 0 && port.pnLoc.h == 0);
+    ShowPen();
+
+    SetOrigin(100, 200);
+    SetRect(&r, 100, 200, 101, 201);
+    RectRgn(port.clipRgn, &port.portRect);
+    PaintRect(&r);
+    CHECK(black() == 1 && pixels[0] == 0x80);
+    SetOrigin(0, 0);
+    ClipRect(&box);
+
+    clear();
+    rgn = NewRgn();
+    SetRectRgn(rgn, 1, 1, 5, 5);
+    PaintRgn(rgn);
+    CHECK(black() == 16);
+    DisposeRgn(rgn);
+
+    clear();
+    SetRect(&r, 0, 0, 16, 16);
+    PaintOval(&r);
+    CHECK(black() > 16 * 16 / 2 && black() < 16 * 16);
+    CHECK(GetPixel(8, 8) && !GetPixel(0, 0));
+
+    clear();
+    PaintArc(&r, 0, 90);
+    CHECK(GetPixel(10, 4) && !GetPixel(4, 4) && !GetPixel(10, 12));
+
+    clear();
+    PaintRoundRect(&r, 8, 8);
+    CHECK(GetPixel(8, 8) && !GetPixel(0, 0));
+
+    ClosePort(&port);
+    clear();
+    PaintRect(&box);
+    CHECK(black() == 0);
+
+    printf("%d checks, %d failures\n", checks, failures);
+    return failures != 0;
+}
