@@ -159,7 +159,7 @@ let package = Package(
         // QuickDraw's C functions over Graphite2D, one `@c @implementation` each.
         .target(
             name: "GraphiteQuickDrawABI",
-            dependencies: ["CQuickDraw", "GraphiteCore", "Graphite2D"]
+            dependencies: ["CQuickDraw", "GraphiteCore", "Graphite2D", "GraphiteText"]
         ),
         .target(
             name: "GraphiteText",
@@ -249,6 +249,6 @@ let package = Package(
         .testTarget(name: "GraphiteEventsTests", dependencies: ["GraphiteEvents"]),
         .testTarget(name: "GraphiteMemoryTests", dependencies: ["GraphiteMemory"]),
         .testTarget(name: "GraphiteMixedModeTests", dependencies: ["GraphiteMixedMode", "GraphiteMemory"]),
-        .testTarget(name: "GraphiteQuickDrawABITests", dependencies: ["GraphiteQuickDrawABI", "CQuickDraw"])
+        .testTarget(name: "GraphiteQuickDrawABITests", dependencies: ["GraphiteQuickDrawABI", "CQuickDraw", "GraphiteCore", "GraphiteText"])
     ]
 )
