@@ -70,8 +70,8 @@ public struct AppleDouble: Hashable, Sendable {
             entries = []
             for _ in 0 ..< count {
                 let id = try reader.read(UInt32.self)
-                let offset = Int(try reader.read(UInt32.self))
-                let length = Int(try reader.read(UInt32.self))
+                let offset = Int(clamping: try reader.read(UInt32.self))
+                let length = Int(clamping: try reader.read(UInt32.self))
                 let entry = try reader.subreader(at: offset, count: length)
                 entries.append(Entry(id: EntryID(rawValue: id), bytes: Array(entry.bytes)))
             }
