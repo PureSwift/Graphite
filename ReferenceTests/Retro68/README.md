@@ -253,10 +253,8 @@ UTM setup above.
   `Line(4,4)` gave a staircase of pixels, which Graphite doesn't reproduce.)
   `LineTo` moved the pen as usual, and `FramePoly` left it at the polygon's
   last point.
-- A polygon's region covers, in each row, the columns right of the left
-  edge's crossing and left of the right edge's, the crossings taken at the
-  row's top: a triangle with its left edge at column 2 starts at column 3.
-  Only one triangle was measured.
+- A polygon's region is bounded in each row by its edges; the rule was
+  measured later, under Polygons and mapping below.
 - A second `OpenRgn` started the region over, and `CloseRgn` with none open
   gave an empty region, with no error.
 
@@ -615,3 +613,32 @@ UTM. It writes `QDDraw.txt`, kept here as
 every line. Five pictures still differ, 51 pixels in all, and the test lists
 them: a 9 by 51 oval; filled and framed round rectangles with 16 by 10
 corners; and `PaintArc` where an arc's angles end.
+
+## Polygons and mapping
+
+`PolygonCapture.c` records polygons with `OpenPoly`, draws them, looks at the
+pen while `OpenPoly` and `OpenRgn` are open, and calls `MapPt`, `ScalePt`,
+`MapRect`, `MapPoly` and `MapRgn`. It draws only in a port of its own over a
+bitmap in memory. It ran from the Finder on Mac OS 9.2.2 in UTM. It writes
+`Polygon.txt`, kept here as `Polygon-macos-9.2.2-ppc.txt` (CR line endings).
+
+- `OpenPoly` and `OpenRgn` hid the pen (pnVis -1) and marked polySave or
+  rgnSave; closing showed it again. After `ShowPen` lines drew as usual, and
+  were still recorded.
+- With the pen hidden nothing was drawn: `PaintPoly` and `FillPoly` left no
+  pixel.
+- A polygon held the start of its first line and the end of each. `MoveTo` and
+  rectangle calls added nothing; a polygon without a line had no points and an
+  empty box.
+- `PaintPoly` filled what recording the same lines as a region gave, closing
+  an open polygon. Each edge bounded a row at a point on the fixed point slope
+  `LineTo` uses: a shallow edge at the far end of the line's run in that row;
+  a steep one at the line's pixel there, or, leaning right, at the next row's.
+- `FramePoly` left the pen at the polygon's last point.
+- `MapPt` rounded halves away from zero, and took an empty source as 1 wide or
+  high. `ScalePt` gave at least 1 for a positive size and 0 otherwise, and did
+  nothing for an empty source. `MapRect` and `MapRgn` mapped corners.
+  `MapPoly` did nothing if either rectangle was empty.
+
+`PolygonCaptureTests` makes the probe's calls through libQuickDraw and compares
+every line. Twelve differ, all mapping into an inverted rectangle.
