@@ -1,5 +1,5 @@
 # libQuickDraw: QuickDraw's C API, for programs written against the classic
-# Macintosh's Quickdraw.h, over Graphite2D.
+# Macintosh's Quickdraw.h, over Graphite2D and GraphiteText.
 #
 # One shared library, from GraphiteQuickDrawABI's Swift and CQuickDraw's stubs,
 # exporting exactly the functions the headers declare: the ELF version script or
@@ -10,11 +10,11 @@
 #
 # After swift-scene's QuickDraw3DLibrary.cmake.
 #
-#   graphite_add_quickdraw_library(<engine target>)
+#   graphite_add_quickdraw_library(<engine target>...)
 
 include(GNUInstallDirs)
 
-function(graphite_add_quickdraw_library engine)
+function(graphite_add_quickdraw_library)
   set(source_dir ${PROJECT_SOURCE_DIR}/Sources)
   file(GLOB abi_sources CONFIGURE_DEPENDS ${source_dir}/GraphiteQuickDrawABI/*.swift)
 
@@ -34,7 +34,7 @@ function(graphite_add_quickdraw_library engine)
   endif()
   # The headers for the C, and their module map for the Swift.
   target_include_directories(QuickDraw PRIVATE ${source_dir}/CQuickDraw/include)
-  target_link_libraries(QuickDraw PRIVATE ${engine})
+  target_link_libraries(QuickDraw PRIVATE ${ARGN})
 
   if(APPLE)
     # CMake gives a Swift link no Mach-O versions of its own.
