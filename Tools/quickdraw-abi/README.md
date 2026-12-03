@@ -46,7 +46,9 @@ headers change only through `generate-headers.py <multiversal>`.
   the clip calls, `LocalToGlobal`, `GlobalToLocal`, `GetPixel`, `ScrollRect`
   and `BitMapToRegion`;
 - the pen, `LineTo` and `Line`, `ForeColor`, `BackColor`, `BackPat`, and the
-  port's text settings (no text is drawn yet);
+  port's text settings;
+- `DrawChar`, `DrawString`, `DrawText`, `CharWidth`, `StringWidth`,
+  `TextWidth`, `MeasureText`, `GetFontInfo` and `CharExtra`;
 - frame, paint, erase, invert and fill of rectangles, ovals, round rectangles,
   arcs, regions and polygons;
 - `OpenRgn` and `CloseRgn`, `OpenPoly`, `ClosePoly`, `KillPoly` and
@@ -56,7 +58,7 @@ headers change only through `generate-headers.py <multiversal>`.
 Every other function in `symbols.txt` is exported as a stub that sets `unimpErr`
 (-4), which `QDError` returns, and gives zero; set
 `QUICKDRAW_TRACE_UNIMPLEMENTED` to have each one name itself. Color ports,
-GWorlds, `CopyDeepMask`, pictures and text are stubs.
+GWorlds, `CopyDeepMask` and pictures are stubs.
 
 The behaviour is Graphite's engine's. The port, pen and text-setting calls
 replay what Mac OS 9.2.2 left in a GrafPort
@@ -68,7 +70,18 @@ Polygons, region recording and mapping are compared too
 (`ReferenceTests/Retro68/PolygonCapture.c`); only mapping into an inverted
 rectangle differs. So are `CopyBits` and `CopyMask`
 (`ReferenceTests/Retro68/CopyBitsCapture.c`); only a source rectangle outside
-its bitmap differs, which Graphite doesn't read.
+its bitmap differs, which Graphite doesn't read. Text is compared in a bitmap
+font of the probe's own (`ReferenceTests/Retro68/TextCapture.c`); a few pixels
+differ in bold condensed text and at 9 points.
+
+## Text and fonts
+
+There is no Font Manager in this library, so a program written in C has no way
+to add a font: every `TextFont` draws in the built-in 12 point system font, from
+Pomme, stretched to other sizes. It has printable ASCII only and its glyphs are
+not Chicago's, so widths and pixels differ from a Macintosh's. With Graphite's
+`FreeType` option on, the library also links FreeType, though it doesn't use it
+yet.
 
 ## The screen
 
