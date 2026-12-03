@@ -1,6 +1,6 @@
 // Drawing in a port, as QuickDraw draws: every shape becomes the region it
 // covers, which is drawn with a pattern and a transfer mode, clipped to the
-// port's rectangle, clip region and visible region. A pattern's bits are
+// port's pixels, clip region and visible region. A pattern's bits are
 // the foreground color and its clear bits the background color. Patterns
 // repeat from the origin of the port's local coordinates, as Mac OS 9.2.2
 // drew them.
