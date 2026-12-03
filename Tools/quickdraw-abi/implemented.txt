@@ -111,3 +111,12 @@ MapRgn
 MapPoly
 CopyBits
 CopyMask
+DrawChar
+DrawString
+DrawText
+CharWidth
+StringWidth
+TextWidth
+MeasureText
+GetFontInfo
+CharExtra
