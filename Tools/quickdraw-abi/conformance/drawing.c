@@ -181,6 +181,25 @@ int main(void)
         CHECK(point.h == 3 && point.v == 8);
     }
 
+    {
+        static unsigned char dots[2 * 4] = { 0xC0, 0x00, 0xC0, 0x00, 0, 0, 0, 0 };
+        BitMap source;
+        Rect from, to;
+
+        source.baseAddr = (Ptr)dots;
+        source.rowBytes = 2;
+        SetRect(&source.bounds, 0, 0, 16, 4);
+        clear();
+        SetRect(&from, 0, 0, 2, 2);
+        SetRect(&to, 4, 4, 8, 8);
+        CopyBits(&source, &port.portBits, &from, &to, srcCopy, NULL);
+        CHECK(black() == 16 && GetPixel(4, 4) && GetPixel(7, 7));
+        CopyMask(&source, &source, &port.portBits, &from, &from, &to);
+        CHECK(black() == 16);
+        CopyBits(&source, &port.portBits, &from, &to, srcXor, NULL);
+        CHECK(black() == 0 && QDError() == noErr);
+    }
+
     ClosePort(&port);
     clear();
     PaintRect(&box);
