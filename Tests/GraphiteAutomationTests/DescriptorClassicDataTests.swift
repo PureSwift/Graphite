@@ -125,4 +125,22 @@ import GraphiteAutomation
         #expect(throws: MacError(-1702)) { try Descriptor(type: "aevt", classicData: list) }
         #expect(throws: MacError(-1704)) { try long(1).classicData() }
     }
+
+    /// Values past a 32-bit Int's, and ones whose sums would pass it.
+    @Test(arguments: [0x7FFF_FFFF, 0x8000_0000, 0xFFFF_FFFF] as [UInt32])
+    func oversizedSizesAndOffsetsAreCorrupt(value: UInt32) throws {
+        let field = withUnsafeBytes(of: value.bigEndian) { Array($0) }
+        let list = try Descriptor.list([long(1)]).classicData()
+        // Where a list's items start, and its one item's size: its last four
+        // bytes before the number.
+        for offset in [8, list.count - 8] {
+            var bytes = list
+            bytes.replaceSubrange(offset ..< offset + 4, with: field)
+            #expect(throws: MacError(-1702)) { try Descriptor(type: "list", classicData: bytes) }
+        }
+        // Where an event's parameters start.
+        var event = captured("event without key1")
+        event.replaceSubrange(8 ..< 12, with: field)
+        #expect(throws: MacError(-1702)) { try Descriptor(type: "aevt", classicData: event) }
+    }
 }
