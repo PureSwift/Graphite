@@ -57,8 +57,10 @@ GWorlds, `CopyBits`, polygons, region recording, pictures and text are stubs.
 
 The behaviour is Graphite's engine's. The port, pen and text-setting calls
 replay what Mac OS 9.2.2 left in a GrafPort
-(`ReferenceTests/Retro68/GrafPortCapture.c`); the pixels the shape calls draw
-have not been compared with Mac OS through this API.
+(`ReferenceTests/Retro68/GrafPortCapture.c`). The pixels of filling, lines,
+shapes, pen modes, `ScrollRect` and `BitMapToRegion` are compared with Mac OS
+9.2.2's (`ReferenceTests/Retro68/QuickDrawDrawingCapture.c`); some ovals,
+round rectangles and filled arcs still differ by single pixels at their edges.
 
 ## The screen
 
