@@ -16,15 +16,6 @@ void CopyBits(BitMap * src_bitmap, BitMap * dst_bitmap, const Rect * src_rect, c
     cquickdraw_unimplemented("CopyBits");
 }
 
-void ScrollRect(Rect * rp, INTEGER dh, INTEGER dv, RgnHandle updatergn)
-{
-    (void) rp;
-    (void) dh;
-    (void) dv;
-    (void) updatergn;
-    cquickdraw_unimplemented("ScrollRect");
-}
-
 void ColorBit(INTEGER b)
 {
     (void) b;
@@ -1493,15 +1484,6 @@ LONGINT OffscreenVersion(void)
 {
     cquickdraw_unimplemented("OffscreenVersion");
     static LONGINT none;
-    return none;
-}
-
-OSErr BitMapToRegion(RgnHandle p0, const BitMap * p1)
-{
-    (void) p0;
-    (void) p1;
-    cquickdraw_unimplemented("BitMapToRegion");
-    static OSErr none;
     return none;
 }
 

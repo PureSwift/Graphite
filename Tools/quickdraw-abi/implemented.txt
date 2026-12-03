@@ -45,6 +45,8 @@ ClipRect
 LocalToGlobal
 GlobalToLocal
 GetPixel
+ScrollRect
+BitMapToRegion
 HidePen
 ShowPen
 GetPen
