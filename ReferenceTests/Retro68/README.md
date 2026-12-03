@@ -580,6 +580,10 @@ from the Finder on Mac OS 9.2.2 in UTM. Its output is
 the frames measured for each procID; `ClassicWindowTests` checks both against
 the capture. The capture gives the structure regions' boxes, not their shapes.
 `StandardWindowDefinition`, which Carbon's window classes use, keeps its own
-frames. `WindowManager` does not yet do everything measured here: it keeps a
-hidden window's place in the list, keeps a window sent behind active, and
-`beginUpdate` sets the port's clip region too.
+frames.
+
+`WindowManager` follows the capture too: hiding the front window puts it
+behind the next one, an active window sent behind stops being active,
+`beginUpdate` narrows the visible region and leaves the clip region, `showHide`
+shows or hides a window where it is, and a moved window takes its update
+region with it.
