@@ -67,9 +67,10 @@ import GraphiteWindows
         // Drawing is held to the update region, in the port's local
         // coordinates, and the update region is spent.
         #expect(window.updateRegion.isEmpty)
-        let clip = Region(rect: Rect(top: 20, left: 20, bottom: 30, right: 30))
-        #expect(window.port.clipRegion == clip)
-        #expect(window.port.visibleRegion == clip)
+        let area = Region(rect: Rect(top: 20, left: 20, bottom: 30, right: 30))
+        #expect(window.port.visibleRegion == area)
+        // The clip region stays the program's.
+        #expect(window.port.clipRegion == Region(rect: Rect(top: -32767, left: -32767, bottom: 32767, right: 32767)))
         window.port.perform(.paint, rect: Rect(top: 0, left: 0, bottom: 100, right: 100))
         #expect(window.pixels.color(at: Point(v: 25, h: 25)) == .black)
         #expect(window.pixels.color(at: Point(v: 50, h: 50)) == .white)

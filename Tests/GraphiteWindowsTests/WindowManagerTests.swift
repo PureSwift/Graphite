@@ -28,9 +28,10 @@ import GraphiteWindows
         #expect(listed(manager.windows) == listed([first, second]))
         first.sendBehind(second)
         #expect(listed(manager.windows) == listed([second, first]))
-        // Hidden windows keep their place in the list.
+        // Hiding the front window puts it behind the next one.
         second.hide()
         #expect(manager.frontWindow === first)
+        #expect(listed(manager.windows) == listed([first, second]))
         second.show()
         #expect(manager.frontWindow === second)
     }

@@ -52,8 +52,7 @@ public final class Window {
     /// The update region, in global coordinates: what needs drawing.
     public internal(set) var updateRegion = Region()
 
-    /// What the port's clip and visible regions were before BeginUpdate.
-    var savedClipRegion: Region?
+    /// What the port's visible region was before BeginUpdate.
     var savedVisibleRegion: Region?
 
     /// LockPortBits and UnlockPortBits: the buffer stays where it is
@@ -326,6 +325,12 @@ public final class Window {
         manager?.hide(self)
     }
 
+    /// ShowHide: shown or hidden where it is, neither reordered nor made
+    /// active.
+    public func showHide(_ show: Bool) {
+        manager?.showHide(self, show)
+    }
+
     /// SelectWindow: to the front, and active. A hidden window is shown.
     public func select() {
         manager?.select(self)
@@ -366,6 +371,7 @@ public final class Window {
     /// Moves the window, sizes its buffer to its content if the content
     /// grew or shrank, and tells the Window Manager.
     internal func apply(structure: Rect) {
+        let oldOrigin = uncollapsedContentBounds.topLeft
         let oldSize = Point(v: Int16(uncollapsedContentBounds.height), h: Int16(uncollapsedContentBounds.width))
         if isCollapsed {
             uncollapsedStructure = structure
@@ -379,6 +385,12 @@ public final class Window {
             rebuildContent(ofSize: size)
             // The buffer starts over: the content needs drawing, whole.
             if !attributes.contains(.noUpdates) { updateRegion = Region(rect: content) }
+        } else {
+            // A move takes the content along: what needed drawing still does,
+            // where it is now, and what was seen needn't be drawn again.
+            let dh = content.left &- oldOrigin.h, dv = content.top &- oldOrigin.v
+            updateRegion = updateRegion.offsetBy(dh: dh, dv: dv)
+            visibleRegion = visibleRegion.offsetBy(dh: dh, dv: dv)
         }
         manager?.recompute()
     }

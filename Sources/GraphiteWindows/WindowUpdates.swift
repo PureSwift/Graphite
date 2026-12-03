@@ -37,29 +37,25 @@ public extension Window {
     }
 
     /// BeginUpdate: holds the window's drawing to the part that needs it.
-    /// The port's clip region is saved and set to the update region within
-    /// the visible region — the two the same part, in the port's local
-    /// coordinates — and the update region is emptied: what's drawn once
-    /// is drawn. EndUpdate brings the saved regions back.
+    /// The port's visible region is saved and narrowed to the update region
+    /// within it, in the port's local coordinates, and the update region is
+    /// emptied: what's drawn once is drawn. The clip region stays the
+    /// program's, as Mac OS 9.2.2 left it. EndUpdate brings the visible
+    /// region back.
     func beginUpdate() {
         guard savedVisibleRegion == nil else { return }
         let origin = contentBounds.topLeft
         let update = updateRegion.offsetBy(dh: -origin.h, dv: -origin.v)
         let area = update.intersection(port.visibleRegion)
-        savedClipRegion = port.clipRegion
         savedVisibleRegion = port.visibleRegion
         port.visibleRegion = area
-        port.clipRegion = area
         updateRegion = Region()
     }
 
-    /// EndUpdate: the clip and visible regions back as BeginUpdate found
-    /// them.
+    /// EndUpdate: the visible region back as BeginUpdate found it.
     func endUpdate() {
-        guard let clip = savedClipRegion, let visible = savedVisibleRegion else { return }
-        port.clipRegion = clip
+        guard let visible = savedVisibleRegion else { return }
         port.visibleRegion = visible
-        savedClipRegion = nil
         savedVisibleRegion = nil
     }
 
