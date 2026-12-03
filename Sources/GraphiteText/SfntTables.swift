@@ -24,9 +24,11 @@ public struct SfntTables: Sendable {
             var tag = try reader.read(UInt32.self)
             if tag == FourCharCode("ttcf").rawValue {
                 try reader.skip(4)                                      // version
-                let count = Int(try reader.read(UInt32.self))
-                guard index >= 0, index < count else { throw MacError.parameter }
-                try reader.seek(to: Int(try reader.peek(UInt32.self, at: 12 + 4 * index)))
+                let count = Int(clamping: try reader.read(UInt32.self))
+                // The count may be more than the file can hold, and `4 * index`
+                // must not overflow on a 32-bit CPU.
+                guard index >= 0, index < count, index <= (font.count - 16) / 4 else { throw MacError.parameter }
+                try reader.seek(to: Int(clamping: try reader.peek(UInt32.self, at: 12 + 4 * index)))
                 tag = try reader.read(UInt32.self)
             }
             guard tag == 0x0001_0000 || [FourCharCode("true"), "OTTO", "typ1"].contains(FourCharCode(tag)) else {
@@ -37,8 +39,8 @@ public struct SfntTables: Sendable {
             for _ in 0 ..< count {
                 let name = FourCharCode(try reader.read(UInt32.self))
                 try reader.skip(4)                                      // checksum
-                let offset = Int(try reader.read(UInt32.self))
-                let length = Int(try reader.read(UInt32.self))
+                let offset = Int(clamping: try reader.read(UInt32.self))
+                let length = Int(clamping: try reader.read(UInt32.self))
                 // A table past the end of the file is not there; the first of a tag wins.
                 guard offset <= font.count, length <= font.count - offset, directory[name] == nil else { continue }
                 directory[name] = offset ..< offset + length

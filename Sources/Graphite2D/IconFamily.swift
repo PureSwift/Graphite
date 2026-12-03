@@ -23,11 +23,11 @@ public struct IconFamily: Sendable {
         var reader = BigEndianReader(bytes)
         do {
             guard try reader.read(UInt32.self) == FourCharCode("icns").rawValue else { throw MacError.parameter }
-            let length = min(Int(try reader.read(UInt32.self)), reader.count)
+            let length = min(Int(clamping: try reader.read(UInt32.self)), reader.count)
             members = [:]
             while reader.offset + 8 <= length {
                 let type = FourCharCode(try reader.read(UInt32.self))
-                let size = Int(try reader.read(UInt32.self))
+                let size = Int(clamping: try reader.read(UInt32.self))
                 guard size >= 8 else { throw MacError.parameter }
                 members[type] = Array(try reader.readBytes(size - 8))
             }
@@ -161,6 +161,9 @@ public struct ColorIcon: Sendable {
             try reader.skip(8 + 4)                                      // its bounds, iconData
             let height = bounds.height, width = bounds.width
             guard width > 0, height > 0, width <= 1024, height <= 1024, [1, 2, 4, 8].contains(depth) else { throw MacError.parameter }
+            // Each row holds all its pixels and mask bits, so indexing them
+            // stays inside.
+            guard rowBytes >= (width * depth + 7) / 8, maskRowBytes >= (width + 7) / 8 else { throw MacError.parameter }
             let mask = Array(try reader.readBytes(maskRowBytes * height))
             try reader.skip(bitmapRowBytes * height)
             let tableStart = reader.offset

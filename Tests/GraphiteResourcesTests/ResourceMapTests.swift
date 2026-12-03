@@ -100,4 +100,17 @@ import GraphiteResources
         #expect(version.numVersion == 0x0102_6003)
         #expect(throws: MacError.mapRead) { try VersionResource(bytes: [1, 2, 3]) }
     }
+
+    /// Values past a 32-bit Int's, and ones whose sums would pass it.
+    @Test(arguments: [0x7FFF_FFFF, 0x8000_0000, 0xFFFF_FFFF] as [UInt32])
+    func oversizedLengthsAndOffsetsThrow(value: UInt32) throws {
+        let fork = try ResourceMap.write(Self.resources)
+        let field = withUnsafeBytes(of: value.bigEndian) { Array($0) }
+        // The header's two offsets and two lengths, then the first resource's length.
+        for offset in [0, 4, 8, 12, 256] {
+            var bytes = fork
+            bytes.replaceSubrange(offset ..< offset + 4, with: field)
+            #expect(throws: MacError.mapRead) { try ResourceMap(parsing: bytes) }
+        }
+    }
 }

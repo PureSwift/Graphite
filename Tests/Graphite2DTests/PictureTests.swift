@@ -292,4 +292,37 @@ private struct PictureWriter {
         // A PICT file's 512-byte header.
         #expect(try Picture(file: [UInt8](repeating: 0, count: 512) + bytes).operations.count == 2)
     }
+
+    /// Values past a 32-bit Int's, and ones whose sums would pass it.
+    @Test(arguments: [0x7FFF_FFFF, 0x8000_0000, 0xFFFF_FFFF] as [UInt32])
+    func oversizedLengthsAreAParameterError(value: UInt32) {
+        // A reserved opcode skipped by its long length.
+        for opcode: UInt16 in [0x00D0, 0x8100, 0x8200] {
+            var picture = PictureWriter(frame: frame)
+            picture.opcode(opcode)
+            picture.writer.write(value)
+            let bytes = picture.end()
+            #expect(throws: MacError.parameter) { try Picture(bytes: bytes) }
+        }
+        // A compressed image's matte, mask and image description sizes.
+        func compressed(matteSize: UInt32 = 0, maskSize: UInt32 = 0, descriptionSize: UInt32 = 86) -> [UInt8] {
+            var body = BigEndianWriter()
+            body.writeZeros(2 + 36)                                 // version, matrix
+            body.write(matteSize)
+            body.writeZeros(8 + 2 + 8 + 4)                          // matteRect, mode, source, accuracy
+            body.write(maskSize)
+            body.write(descriptionSize)
+            body.writeZeros(82)
+            var picture = PictureWriter(frame: frame)
+            picture.opcode(0x8200)
+            picture.writer.write(UInt32(body.count))
+            picture.writer.write(bytes: body.bytes)
+            return picture.end()
+        }
+        #expect(throws: Never.self) { try Picture(bytes: compressed()) }
+        for bytes in [compressed(matteSize: value), compressed(maskSize: value),
+                      compressed(matteSize: value, maskSize: value), compressed(descriptionSize: value)] {
+            #expect(throws: MacError.parameter) { try Picture(bytes: bytes) }
+        }
+    }
 }

@@ -119,10 +119,10 @@ public struct ResourceMap: Hashable, Sendable {
         guard bytes.count >= 16 else { throw .endOfFile }
         do {
             var header = BigEndianReader(bytes)
-            let dataOffset = Int(try header.read(UInt32.self))
-            let mapOffset = Int(try header.read(UInt32.self))
-            let dataLength = Int(try header.read(UInt32.self))
-            let mapLength = Int(try header.read(UInt32.self))
+            let dataOffset = Int(clamping: try header.read(UInt32.self))
+            let mapOffset = Int(clamping: try header.read(UInt32.self))
+            let dataLength = Int(clamping: try header.read(UInt32.self))
+            let mapLength = Int(clamping: try header.read(UInt32.self))
             guard dataOffset <= bytes.count, dataLength <= bytes.count - dataOffset,
                   mapOffset <= bytes.count, mapLength <= bytes.count - mapOffset, mapLength >= 28 else { throw MacError.mapRead }
             let map = try BigEndianReader(bytes).subreader(at: mapOffset, count: mapLength)
@@ -154,7 +154,7 @@ public struct ResourceMap: Hashable, Sendable {
                         name = PascalString(bytes: try map.subreader(at: at + 1, count: length).bytes)
                     }
                     guard offset + 4 <= dataLength else { throw MacError.mapRead }
-                    let length = Int(try header.peek(UInt32.self, at: dataOffset + offset))
+                    let length = Int(clamping: try header.peek(UInt32.self, at: dataOffset + offset))
                     guard length <= dataLength - offset - 4 else { throw MacError.mapRead }
                     let start = dataOffset + offset + 4
                     entries.append(Entry(resource: Resource(type: type, id: id, name: name, attributes: attributes), data: start ..< start + length))

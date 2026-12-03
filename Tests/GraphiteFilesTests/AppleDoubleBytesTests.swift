@@ -34,4 +34,16 @@ import GraphiteFiles
         #expect(throws: MacError.parameter) { try AppleDouble(bytes: Data([1, 2, 3, 4, 5, 6, 7, 8])) }
         #expect(throws: MacError.parameter) { try AppleDouble(bytes: Data(file().prefix(30))) }
     }
+
+    /// Values past a 32-bit Int's, and ones whose sums would pass it.
+    @Test(arguments: [0x7FFF_FFFF, 0x8000_0000, 0xFFFF_FFFF] as [UInt32])
+    func oversizedEntriesAreAParameterError(value: UInt32) {
+        let field = withUnsafeBytes(of: value.bigEndian) { Array($0) }
+        // The first entry's offset and length.
+        for offset in [30, 34] {
+            var bytes = file()
+            bytes.replaceSubrange(offset ..< offset + 4, with: field)
+            #expect(throws: MacError.parameter) { try AppleDouble(bytes: bytes) }
+        }
+    }
 }

@@ -84,3 +84,70 @@ jobs:
         run: swift test
       - name: Build and test without FreeType
         run: swift test --disable-default-traits --scratch-path .build-notrait
+
+  armv7:
+    name: Linux (armv7, build)
+    runs-on: ubuntu-latest
+    # Swift's modules only load in the compiler that built them, so the
+    # image's version and the SDK's must be the same.
+    container: swift:6.4.3-trixie
+    env:
+      SWIFT_VERSION: "6.4.3"
+      SDK_SHA256: 243184bf809a3a17d36b9b411e353e8ad07585cdbff1129dd1bb969882352a0f
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates curl git
+      - name: Cache the armv7 SDK
+        id: cache-sdk
+        uses: actions/cache@v4
+        with:
+          path: /opt/armv7-sdk
+          key: armv7-sdk-${{ env.SWIFT_VERSION }}-trixie-${{ env.SDK_SHA256 }}
+      # Swift has no official 32-bit ARM SDK: this is the community's.
+      - name: Download the armv7 SDK
+        if: steps.cache-sdk.outputs.cache-hit != 'true'
+        run: |
+          name="swift-$SWIFT_VERSION-RELEASE-debian-trixie-armv7-sdk.tar.gz"
+          curl -fsSLo /tmp/sdk.tar.gz \
+            "https://github.com/swift-embedded-linux/armhf-debian/releases/download/$SWIFT_VERSION/$name"
+          echo "$SDK_SHA256  /tmp/sdk.tar.gz" | sha256sum -c -
+          mkdir -p /opt/armv7-sdk
+          tar -xzf /tmp/sdk.tar.gz -C /opt/armv7-sdk
+      - name: Describe the destination
+        run: |
+          sdk="/opt/armv7-sdk/swift-$SWIFT_VERSION-RELEASE-debian-trixie-armv7/debian-trixie"
+          plugins="$(dirname "$(command -v swiftc)")/../lib/swift/host/plugins"
+          cat > armv7.json <<JSON
+          {
+            "version": 1,
+            "sdk": "$sdk",
+            "toolchain-bin-dir": "$(dirname "$(command -v swiftc)")",
+            "target": "armv7-unknown-linux-gnueabihf",
+            "dynamic-library-extension": "so",
+            "extra-cc-flags": ["-march=armv7-a", "-mfpu=neon", "-mfloat-abi=hard", "-D_FILE_OFFSET_BITS=64", "-fPIC"],
+            "extra-swiftc-flags": [
+              "-target", "armv7-unknown-linux-gnueabihf", "-use-ld=lld", "-Xcc", "--gcc-toolchain=$sdk/usr",
+              "-resource-dir", "$sdk/usr/lib/swift", "-sdk", "$sdk", "-latomic",
+              "-plugin-path", "$plugins", "-plugin-path", "$plugins/testing"
+            ],
+            "extra-cpp-flags": []
+          }
+          JSON
+      - name: Swift version
+        run: swift --version
+      # Without FreeType, whose armv7 library the SDK lacks, and without the
+      # Cacao host, renderer and demo, whose libraries it lacks too. The
+      # test targets are compiled, not run. A destination file needs the
+      # native build system.
+      - name: Build
+        run: |
+          targets="Graphite GraphiteMemory GraphiteMixedMode GraphiteQuickDrawABI"
+          for name in Core Tasks Files Resources Automation 2D Text Sound Windows Menus Controls Dialogs Events Memory MixedMode QuickDrawABI; do
+            targets="$targets Graphite${name}Tests"
+          done
+          for target in $targets; do
+            swift build --build-system native --destination armv7.json --disable-default-traits --target "$target"
+          done

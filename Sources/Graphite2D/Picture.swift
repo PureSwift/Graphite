@@ -274,7 +274,7 @@ private struct Parser {
 
     private mutating func skipWordLength() throws { try reader.skip(Int(try reader.read(UInt16.self))) }
 
-    private mutating func skipLongLength() throws { try reader.skip(Int(try reader.read(UInt32.self))) }
+    private mutating func skipLongLength() throws { try reader.skip(Int(clamping: try reader.read(UInt32.self))) }
 
     private mutating func operation(_ opcode: Int) throws -> Picture.Operation? {
         switch opcode {
@@ -434,27 +434,30 @@ private struct Parser {
     /// CompressedQuickTime: its matrix's translation and scale place the
     /// image's source rectangle; its image description says the codec.
     private mutating func compressedImage() throws -> Picture.Operation? {
-        let length = Int(try reader.read(UInt32.self))
+        let length = Int(clamping: try reader.read(UInt32.self))
         var data = try reader.subreader(length)
         try data.skip(2)                                                // version
         var matrix: [Int32] = []
         for _ in 0 ..< 9 { matrix.append(Int32(bitPattern: try data.read(UInt32.self))) }
-        let matteSize = Int(try data.read(UInt32.self))
+        let matteSize = Int(clamping: try data.read(UInt32.self))
         try data.skip(8)                                                // matteRect
         let mode = TransferMode(rawValue: Int16(bitPattern: try data.read(UInt16.self)))
         let source = try PicturePixels.readRect(&data)
         try data.skip(4)                                                // accuracy
-        let maskSize = Int(try data.read(UInt32.self))
-        try data.skip(matteSize + maskSize)
+        let maskSize = Int(clamping: try data.read(UInt32.self))
+        // One at a time: their sum can overflow on a 32-bit CPU.
+        try data.skip(matteSize)
+        try data.skip(maskSize)
         let descriptionStart = data.offset
-        let descriptionSize = Int(try data.read(UInt32.self))
+        let descriptionSize = Int(clamping: try data.read(UInt32.self))
         let codec = FourCharCode(try data.read(UInt32.self))
         try data.seek(to: descriptionStart + 32)
         let width = Int(try data.read(UInt16.self)), height = Int(try data.read(UInt16.self))
         try data.seek(to: descriptionStart + 44)
-        let dataSize = Int(try data.read(UInt32.self))
+        let dataSize = Int(clamping: try data.read(UInt32.self))
         try data.seek(to: descriptionStart + 82)
         let depth = Int(try data.read(UInt16.self))
+        guard descriptionSize <= data.count - descriptionStart else { throw MacError.parameter }
         try data.seek(to: descriptionStart + descriptionSize)
         let image = Array(try data.readBytes(min(dataSize, data.remaining)))
         // The matrix's scale (Fixed) and translation (Fixed) place the

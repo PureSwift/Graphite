@@ -52,7 +52,7 @@ public extension Descriptor {
         let start = try data.long()
         data.position = 16
         let count = try data.long()
-        data.position = Int(start)
+        data.position = Int(clamping: start)
         self.init(type: type, items: try data.items(count, keyed: !isList, depth: 0), isKeyed: !isList)
     }
 
@@ -159,7 +159,7 @@ private struct ClassicData {
     mutating func code() throws(MacError) -> FourCharCode { FourCharCode(rawValue: try long()) }
 
     mutating func value() throws(MacError) -> [UInt8] {
-        let size = Int(try long())
+        let size = Int(clamping: try long())
         guard size <= bytes.count - position else { throw .corruptData }
         defer { position += size + (size & 1) }
         return Array(bytes[position ..< position + size])
@@ -224,7 +224,7 @@ private struct ClassicData {
                                               descriptor: Descriptor(type: DescriptorType.sInt32, bytes: big(0))))
         }
         attributes += listed
-        position = Int(parameters)
+        position = Int(clamping: parameters)
         return Descriptor(type: DescriptorType.appleEvent, items: try items(parameterCount, keyed: true, depth: 0),
                           attributes: attributes, isKeyed: true)
     }

@@ -64,8 +64,8 @@ public struct Cursor: Hashable, Sendable {
         do {
             var reader = BigEndianReader(source)
             try reader.skip(2)                                          // crsrType
-            let mapOffset = Int(try reader.read(UInt32.self))
-            let dataOffset = Int(try reader.read(UInt32.self))
+            let mapOffset = Int(clamping: try reader.read(UInt32.self))
+            let dataOffset = Int(clamping: try reader.read(UInt32.self))
             try reader.skip(4 + 2 + 4)                                  // crsrXData, crsrXValid, crsrXHandle
             let data = try (0 ..< 16).map { _ throws(BigEndianReadError) in try reader.read(UInt16.self) }
             let mask = try (0 ..< 16).map { _ throws(BigEndianReadError) in try reader.read(UInt16.self) }
@@ -78,9 +78,11 @@ public struct Cursor: Hashable, Sendable {
             try map.skip(2 + 2 + 4 + 4 + 4 + 2)
             let depth = Int(try map.read(UInt16.self))
             try map.skip(2 + 2 + 4)
-            let tableOffset = Int(try map.read(UInt32.self))
+            let tableOffset = Int(clamping: try map.read(UInt32.self))
             let width = right - left, height = bottom - top
             guard width > 0, height > 0, width <= 64, height <= 64, [1, 2, 4, 8].contains(depth) else { throw MacError.parameter }
+            // Each row holds all its pixels, so indexing them stays inside.
+            guard rowBytes >= (width * depth + 7) / 8 else { throw MacError.parameter }
             var tableReader = try BigEndianReader(source).subreader(at: tableOffset, count: 8)
             try tableReader.skip(6)
             let entries = Int(try tableReader.read(UInt16.self)) + 1

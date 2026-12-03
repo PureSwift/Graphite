@@ -114,6 +114,13 @@ import Graphite2D
         #expect(icon.image == [0xFFFF_0000, 0x0000_00FF, 0xFF00_00FF, 0x00FF_0000])
         #expect(icon.pixels.value(column: 0, row: 1) == 0xFF00_00FF)
         #expect(throws: MacError.self) { try ColorIcon(cicn: Array(writer.bytes.prefix(60))) }
+        // Rows too short for the icon's width: the pixel map's at 4, the
+        // mask's at 54.
+        for (offset, rowBytes) in [(4, 0), (4, 1), (54, 0)] as [(Int, UInt8)] {
+            var short = writer.bytes
+            short[offset + 1] = rowBytes
+            #expect(throws: MacError.parameter) { try ColorIcon(cicn: short) }
+        }
     }
 }
 
@@ -170,5 +177,39 @@ import Graphite2D
         #expect(cursor.colorWidth == 2)
         #expect(cursor.argb == [0xFF00_FF00, 0xFFFF_FFFF, 0xFFFF_FFFF, 0xFF00_FF00])
         #expect(throws: MacError.self) { try Cursor(crsr: Array(writer.bytes.prefix(100))) }
+        // Rows too short for the cursor's width: the pixel map's rowBytes.
+        for rowBytes: UInt8 in [0, 1] {
+            var short = writer.bytes
+            short[101] = rowBytes
+            #expect(throws: MacError.parameter) { try Cursor(crsr: short) }
+        }
+    }
+
+    /// Values past a 32-bit Int's, and ones whose sums would pass it.
+    @Test(arguments: [0x7FFF_FFFF, 0x8000_0000, 0xFFFF_FFFF] as [UInt32])
+    func oversizedColorCursorOffsetsAreAParameterError(value: UInt32) {
+        // A record whose pixel map is at 96 and pixels at 146.
+        func record(map: UInt32 = 96, pixels: UInt32 = 146, table: UInt32 = 150) -> [UInt8] {
+            var writer = BigEndianWriter()
+            writer.write(UInt16(0x8001))
+            writer.write(map)
+            writer.write(pixels)
+            writer.writeZeros(86)
+            writer.writeZeros(4)
+            writer.write(UInt16(0x8000 | 2))
+            for value: Int16 in [0, 0, 2, 2] { writer.write(UInt16(bitPattern: value)) }
+            writer.writeZeros(2 + 2 + 4 + 4 + 4 + 2)
+            writer.write(UInt16(8))
+            writer.writeZeros(2 + 2 + 4)
+            writer.write(table)
+            writer.writeZeros(4)
+            writer.write(bytes: [1, 0, 0, 1])
+            writer.write(bytes: ColorTable(colors: [.white, .black]).clut)
+            return writer.bytes
+        }
+        #expect(throws: Never.self) { try Cursor(crsr: record()) }
+        for bytes in [record(map: value), record(pixels: value), record(table: value)] {
+            #expect(throws: MacError.parameter) { try Cursor(crsr: bytes) }
+        }
     }
 }

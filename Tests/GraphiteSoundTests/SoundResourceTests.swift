@@ -280,4 +280,21 @@ import GraphiteSound
             if let sound = try? SampledSound(snd: bytes) { _ = try? sound.pcm16() }
         }
     }
+
+    /// Values past a 32-bit Int's, and ones whose sums would pass it.
+    @Test(arguments: [0x7FFF_FFFF, 0x8000_0000, 0xFFFF_FFFF] as [UInt32])
+    func oversizedFields(value: UInt32) throws {
+        let field = withUnsafeBytes(of: value.bigEndian) { Array($0) }
+        // The bufferCmd's offset to the header, the last four bytes before it.
+        let header = standard([128, 129])
+        var resource = format1(header)
+        let at = resource.count - header.count - 4
+        resource.replaceSubrange(at ..< at + 4, with: field)
+        #expect(throws: MacError.badFormat) { try SoundResource.headerOffset(in: resource) }
+        #expect(throws: MacError.badFormat) { try SampledSound(snd: resource) }
+        // Loop points past the samples don't trap.
+        let looped = try SampledSound(header: standard([128, 129], loopStart: 0, loopEnd: value))
+        #expect(looped.loop == 0 ..< Int(clamping: value))
+        _ = try SampledSound(header: standard([128, 129], loopStart: value, loopEnd: value))
+    }
 }

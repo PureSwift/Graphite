@@ -32,4 +32,22 @@ import Graphite2D
         #expect(throws: MacError.parameter) { try IconFamily(icns: Data([0, 1, 2, 3])) }
         #expect(throws: MacError.parameter) { try IconFamily(icns: Data()) }
     }
+
+    /// Values past a 32-bit Int's, and ones whose sums would pass it.
+    @Test(arguments: [0x7FFF_FFFF, 0x8000_0000, 0xFFFF_FFFF] as [UInt32])
+    func oversizedSizes(value: UInt32) throws {
+        func file(length: UInt32, size: UInt32) -> [UInt8] {
+            var writer = BigEndianWriter()
+            writer.write(FourCharCode("icns").rawValue)
+            writer.write(length)
+            writer.write(FourCharCode("ICN#").rawValue)
+            writer.write(size)
+            writer.writeZeros(8)
+            return writer.bytes
+        }
+        // A member past the end.
+        #expect(throws: MacError.parameter) { try IconFamily(icns: file(length: 24, size: value)) }
+        // The family's length stops at the bytes there are.
+        #expect(try IconFamily(icns: file(length: value, size: 16)).members.count == 1)
+    }
 }
