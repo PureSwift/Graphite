@@ -110,7 +110,11 @@ public struct TransferMode: RawRepresentable, Hashable, Sendable {
             )
         }
         switch base {
-        case .blend: return each { source, destination, weight in (source * weight + destination * (0xFFFF - weight)) / 0xFFFF }
+        case .blend:
+            // A component times a weight can pass 32 bits.
+            return each { source, destination, weight in
+                Int((Int64(source) * Int64(weight) + Int64(destination) * Int64(0xFFFF - weight)) / 0xFFFF)
+            }
         case .addPin: return each { source, destination, pin in min(source + destination, pin) }
         case .addOver: return each { source, destination, _ in (source + destination) & 0xFFFF }
         case .subPin: return each { source, destination, pin in max(destination - source, 0xFFFF - pin) }
