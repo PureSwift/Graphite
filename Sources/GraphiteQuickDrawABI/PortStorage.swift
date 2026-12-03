@@ -74,12 +74,14 @@ private func region(of handle: RgnHandle?) -> Graphite2D.Region {
 }
 
 /// The record's bitmap as pixels; nil if it has no memory, covers nothing, has
-/// rows too short for its bounds, or is a color port's pixel map, whose
-/// rowBytes has its high bits set.
+/// rows too short for its bounds, or has a rowBytes of 0x4000 or more, which
+/// is a color port's pixel map or not a bitmap.
 private func pixels(of bits: CBitMap) -> PixelBuffer? {
     let bounds = GraphiteCore.Rect(bits.bounds)
     let rowBytes = Int(bits.rowBytes)
-    guard let base = bits.baseAddr, !bounds.isEmpty, rowBytes >= (bounds.width + 7) / 8 else { return nil }
+    guard let base = bits.baseAddr, !bounds.isEmpty, rowBytes >= (bounds.width + 7) / 8, rowBytes < 0x4000 else {
+        return nil
+    }
     return PixelBuffer(wrapping: UnsafeMutableRawPointer(base), rowBytes: rowBytes, bounds: bounds, format: .indexed(depth: 1))
 }
 
