@@ -78,9 +78,9 @@ public struct GraphicsWorldFlags: OptionSet, Hashable, Sendable {
     /// pixelsLocked.
     public static var pixelsLocked: GraphicsWorldFlags { GraphicsWorldFlags(rawValue: 1 << 7) }
     /// clipPix: UpdateGWorld keeps the pixels, clipped to the new bounds.
-    public static var clipPixels: GraphicsWorldFlags { GraphicsWorldFlags(rawValue: 1 << 0) }
+    public static var clipPixels: GraphicsWorldFlags { GraphicsWorldFlags(rawValue: 1 << 28) }
     /// stretchPix: UpdateGWorld scales the pixels to the new bounds.
-    public static var stretchPixels: GraphicsWorldFlags { GraphicsWorldFlags(rawValue: 1 << 1) }
+    public static var stretchPixels: GraphicsWorldFlags { GraphicsWorldFlags(rawValue: 1 << 29) }
 }
 
 public final class GraphicsWorld {
