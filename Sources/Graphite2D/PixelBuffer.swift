@@ -78,6 +78,10 @@ public final class PixelBuffer {
     /// because a program keeps them for its own use (ReserveEntry).
     public var reservedEntries: Set<Int> = []
 
+    /// The high byte a color is stored with in 32-bit pixels: opaque, for a
+    /// host that composites them; Mac OS left it 0.
+    public var alphaByte: UInt8 = 0xFF
+
     /// Whether the memory is the buffer's to free.
     private let ownsMemory: Bool
 
@@ -164,12 +168,12 @@ public final class PixelBuffer {
     // MARK: Colors
 
     /// A color as this buffer stores it: the nearest index in its table, or
-    /// its bits; 32-bit pixels opaque.
+    /// its bits; 32-bit pixels with `alphaByte`.
     public func value(for color: RGBColor) -> UInt32 {
         switch format {
         case .indexed: UInt32(colorTable.index(of: color, excluding: reservedEntries))
         case .rgb555: UInt32(color.red >> 11) << 10 | UInt32(color.green >> 11) << 5 | UInt32(color.blue >> 11)
-        case .argb32: 0xFF00_0000 | UInt32(color.red8) << 16 | UInt32(color.green8) << 8 | UInt32(color.blue8)
+        case .argb32: UInt32(alphaByte) << 24 | UInt32(color.red8) << 16 | UInt32(color.green8) << 8 | UInt32(color.blue8)
         }
     }
 

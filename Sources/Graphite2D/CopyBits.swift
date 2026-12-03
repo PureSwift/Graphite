@@ -27,6 +27,7 @@ public extension Port {
         if let mask { area = area.intersection(mask) }
         guard !area.isEmpty, !sourceRect.isEmpty, !destinationRect.isEmpty else { return }
         let isBitmap = source.format.depth == 1
+        let ink = inkColor
         // A copy within the same memory reads it as it was.
         let source = source.baseAddress == pixels.baseAddress ? source.duplicate() : source
         // The same pixels, unscaled, in the same format and table: copied as
@@ -49,9 +50,9 @@ public extension Port {
                     if isBitmap {
                         // The arithmetic modes see the colorized pixel; the
                         // boolean ones only whether it is set.
-                        let drawn = mode.booleanOperation != nil || value != 0 ? foreColor : backColor
+                        let drawn = mode.booleanOperation != nil || value != 0 ? ink : backColor
                         color = mode.combine(isForeground: value != 0, drawn: drawn, existing: existing,
-                                             fore: foreColor, back: backColor, opColor: opColor)
+                                             fore: ink, back: backColor, opColor: opColor)
                     } else {
                         color = combine(source.color(for: value), existing: existing, mode: mode)
                     }

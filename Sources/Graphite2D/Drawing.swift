@@ -32,10 +32,21 @@ public extension Port {
         draw(clipped: region.intersection(drawableRegion), pattern: pattern, mode: mode)
     }
 
+    /// The foreground color as indexed pixels show it: if it and a different
+    /// background color have the same pixel value, the inverse of that value,
+    /// as Color QuickDraw kept them apart.
+    internal var inkColor: RGBColor {
+        guard let pixels, pixels.format.isIndexed, foreColor != backColor else { return foreColor }
+        let back = pixels.value(for: backColor)
+        guard pixels.value(for: foreColor) == back else { return foreColor }
+        return pixels.color(for: ~back & (1 << UInt32(pixels.format.depth) - 1))
+    }
+
     /// Draws a region already clipped to what may be drawn, which must lie
     /// within the pixels.
     internal func draw(clipped area: Region, pattern: Pattern, mode: TransferMode) {
         guard let pixels, !area.isEmpty else { return }
+        let foreColor = inkColor
         // The fast case: one color copied over what is there.
         if mode.base == .patCopy, pattern.isSolid {
             let value = pixels.value(for: pattern.rows[0] == 0 ? backColor : foreColor)

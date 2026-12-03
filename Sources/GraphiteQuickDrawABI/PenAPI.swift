@@ -5,9 +5,9 @@ import CQuickDraw
 import GraphiteCore
 import Graphite2D
 
-private func port(_ change: (inout CGrafPortRecord) -> Void) {
+private func port(_ change: (PortRef) -> Void) {
     guard let record = currentPort() else { return }
-    change(&record.pointee)
+    change(record)
 }
 
 @c @implementation
@@ -77,12 +77,6 @@ public func LineTo(_ h: Int16, _ v: Int16) {
 public func Line(_ dh: Int16, _ dv: Int16) {
     drawing { $0.line(dh: dh, dv: dv) }
 }
-
-@c @implementation
-public func ForeColor(_ c: Int32) { port { $0.fgColor = c } }
-
-@c @implementation
-public func BackColor(_ c: Int32) { port { $0.bkColor = c } }
 
 @c @implementation
 public func BackPat(_ pp: UnsafePointer<CQuickDraw.Pattern>?) {

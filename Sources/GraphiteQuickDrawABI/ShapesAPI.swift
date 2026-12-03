@@ -23,7 +23,7 @@ func filling(_ pattern: UnsafePointer<CQuickDraw.Pattern>?) -> ShapeOperation? {
         fail()
         return nil
     }
-    port.pointee.fillPat = pattern.pointee
+    port.fillPat = pattern.pointee
     return .fill(Graphite2D.Pattern(pattern.pointee))
 }
 

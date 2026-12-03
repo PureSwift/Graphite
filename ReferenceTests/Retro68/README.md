@@ -705,3 +705,39 @@ ran from the Finder on Mac OS 9.2.2 in UTM. It writes `Text.txt`, kept here as
 `TextCaptureTests` makes the probe's calls through libQuickDraw and compares
 every line. Three differ: a pixel at the right edge of bold condensed text, and
 a few pixels of the two pictures shrunk to 9 points.
+
+## GWorlds
+
+`GWorldCapture.c` records what `NewGWorld` makes at every depth (the port,
+pixel map, color table and device), rowBytes for a range of widths, its flags
+and errors, `SetGWorld` and `SetPort`, the `LockPixels` calls, drawing and the
+color calls in a world, `CopyBits` between every pair of depths and
+`UpdateGWorld`. It ran from the Finder on Mac OS 9.2.2 in UTM, with a screen 32
+bits deep. It writes `GWorld.txt`, kept here as `GWorld-macos-9.2.2-ppc.txt`
+(CR line endings).
+
+- A row was its pixels rounded up to a long, four bytes more, rounded up to 16.
+  The pixel map's rowBytes had its high bit set.
+- The port was a `CGrafPort`: portVersion `0xC001`, pnLocHFrac `0x8000`. An
+  indexed world's color table had the depth as its seed, flags `0x8000` and
+  zero entry values; a direct world's had a size of 0.
+- A depth of 3 gave `cDepthErr` (-157); -1, empty bounds and `noNewDevice`
+  without a device gave `paramErr`. 24 made a world of the screen's depth, as 0
+  did.
+- `SetGWorld` of a world used the world's device, whatever was passed.
+  `SetPort` left the device alone.
+- `UpdateGWorld` returned flags saying what changed; a new size with neither
+  `clipPix` nor `stretchPix` returned `stretchPix`.
+- A color matched the table with each component cut to 4 bits, unless it was in
+  the table exactly. A table of grays only matched by luminance.
+- Where the foreground and background colors differed but had the same pixel
+  value, the foreground drew as the inverse of that value.
+
+`GWorldCaptureTests` makes the probe's calls through libQuickDraw and compares
+every line, leaving out what differs by design: the pixel map's reserved long,
+its baseAddr before `LockPixels`, and whether `UpdateGWorld` made a new world
+or pixel map. 15 lines differ, and the test lists them: the main device and
+what depths 0 and 24 make, as the screen here is 1 bit deep; the pixels
+`UpdateGWorld` leaves with no flags or stretches with `stretchPix`; and the
+flags it returns for smaller bounds.
+

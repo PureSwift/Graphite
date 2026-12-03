@@ -26,16 +26,16 @@ public func OpenPoly() -> PolyHandle? {
     guard let record = currentPort() else { return nil }
     let handle = PolygonStorage.make()
     drawing { $0.beginPolygon() }
-    var recordings = Recordings[record]
+    var recordings = Recordings[record.pointer]
     recordings.polygon?.handle = handle
-    Recordings[record] = recordings
+    Recordings[record.pointer] = recordings
     return handle
 }
 
 @c @implementation
 public func ClosePoly() {
     guard let record = currentPort() else { return }
-    let handle = Recordings[record].polygon?.handle
+    let handle = Recordings[record.pointer].polygon?.handle
     var polygon: Graphite2D.Polygon?
     drawing { polygon = $0.endPolygon() }
     if let handle, let polygon { PolygonStorage.store(polygon, in: handle) }

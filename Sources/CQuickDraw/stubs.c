@@ -255,22 +255,6 @@ INTEGER StdTxMeas(INTEGER n, Ptr p, Point * nump, Point * denp, FontInfo * finfo
     return none;
 }
 
-void GetCPixel(INTEGER h, INTEGER v, RGBColor * colorp)
-{
-    (void) h;
-    (void) v;
-    (void) colorp;
-    cquickdraw_unimplemented("GetCPixel");
-}
-
-void SetCPixel(INTEGER h, INTEGER v, RGBColor * colorp)
-{
-    (void) h;
-    (void) v;
-    (void) colorp;
-    cquickdraw_unimplemented("SetCPixel");
-}
-
 void SeedCFill(BitMap * srcbp, BitMap * dstbp, const Rect * srcrp, const Rect * dstrp, INTEGER seedh, INTEGER seedv, ProcPtr matchprocp, LONGINT matchdata)
 {
     (void) srcbp;
@@ -399,30 +383,6 @@ void CloseCPort(CGrafPtr p0)
     cquickdraw_unimplemented("CloseCPort");
 }
 
-void RGBForeColor(RGBColor * p0)
-{
-    (void) p0;
-    cquickdraw_unimplemented("RGBForeColor");
-}
-
-void RGBBackColor(RGBColor * p0)
-{
-    (void) p0;
-    cquickdraw_unimplemented("RGBBackColor");
-}
-
-void GetForeColor(RGBColor * p0)
-{
-    (void) p0;
-    cquickdraw_unimplemented("GetForeColor");
-}
-
-void GetBackColor(RGBColor * p0)
-{
-    (void) p0;
-    cquickdraw_unimplemented("GetBackColor");
-}
-
 void PenPixPat(PixPatHandle p0)
 {
     (void) p0;
@@ -518,51 +478,16 @@ void SetDeviceAttribute(GDHandle p0, INTEGER p1, Boolean p2)
     cquickdraw_unimplemented("SetDeviceAttribute");
 }
 
-void SetGDevice(GDHandle p0)
-{
-    (void) p0;
-    cquickdraw_unimplemented("SetGDevice");
-}
-
 void DisposeGDevice(GDHandle p0)
 {
     (void) p0;
     cquickdraw_unimplemented("DisposeGDevice");
 }
 
-GDHandle GetGDevice(void)
-{
-    cquickdraw_unimplemented("GetGDevice");
-    static GDHandle none;
-    return none;
-}
-
-GDHandle GetDeviceList(void)
-{
-    cquickdraw_unimplemented("GetDeviceList");
-    static GDHandle none;
-    return none;
-}
-
-GDHandle GetMainDevice(void)
-{
-    cquickdraw_unimplemented("GetMainDevice");
-    static GDHandle none;
-    return none;
-}
-
 GDHandle GetMaxDevice(const Rect * p0)
 {
     (void) p0;
     cquickdraw_unimplemented("GetMaxDevice");
-    static GDHandle none;
-    return none;
-}
-
-GDHandle GetNextDevice(GDHandle p0)
-{
-    (void) p0;
-    cquickdraw_unimplemented("GetNextDevice");
     static GDHandle none;
     return none;
 }
@@ -1105,101 +1030,6 @@ void GetCWMgrPort(CGrafPtr * p0)
     cquickdraw_unimplemented("GetCWMgrPort");
 }
 
-QDErr NewGWorld(GWorldPtr * p0, INTEGER p1, const Rect * p2, CTabHandle p3, GDHandle p4, GWorldFlags p5)
-{
-    (void) p0;
-    (void) p1;
-    (void) p2;
-    (void) p3;
-    (void) p4;
-    (void) p5;
-    cquickdraw_unimplemented("NewGWorld");
-    static QDErr none;
-    return none;
-}
-
-Boolean LockPixels(PixMapHandle p0)
-{
-    (void) p0;
-    cquickdraw_unimplemented("LockPixels");
-    static Boolean none;
-    return none;
-}
-
-void UnlockPixels(PixMapHandle p0)
-{
-    (void) p0;
-    cquickdraw_unimplemented("UnlockPixels");
-}
-
-GWorldFlags UpdateGWorld(GWorldPtr * p0, INTEGER p1, const Rect * p2, CTabHandle p3, GDHandle p4, GWorldFlags p5)
-{
-    (void) p0;
-    (void) p1;
-    (void) p2;
-    (void) p3;
-    (void) p4;
-    (void) p5;
-    cquickdraw_unimplemented("UpdateGWorld");
-    static GWorldFlags none;
-    return none;
-}
-
-void DisposeGWorld(GWorldPtr p0)
-{
-    (void) p0;
-    cquickdraw_unimplemented("DisposeGWorld");
-}
-
-void GetGWorld(CGrafPtr * p0, GDHandle * p1)
-{
-    (void) p0;
-    (void) p1;
-    cquickdraw_unimplemented("GetGWorld");
-}
-
-void SetGWorld(CGrafPtr p0, GDHandle p1)
-{
-    (void) p0;
-    (void) p1;
-    cquickdraw_unimplemented("SetGWorld");
-}
-
-void AllowPurgePixels(PixMapHandle p0)
-{
-    (void) p0;
-    cquickdraw_unimplemented("AllowPurgePixels");
-}
-
-void NoPurgePixels(PixMapHandle p0)
-{
-    (void) p0;
-    cquickdraw_unimplemented("NoPurgePixels");
-}
-
-GWorldFlags GetPixelsState(PixMapHandle p0)
-{
-    (void) p0;
-    cquickdraw_unimplemented("GetPixelsState");
-    static GWorldFlags none;
-    return none;
-}
-
-void SetPixelsState(PixMapHandle p0, GWorldFlags p1)
-{
-    (void) p0;
-    (void) p1;
-    cquickdraw_unimplemented("SetPixelsState");
-}
-
-Ptr GetPixBaseAddr(PixMapHandle p0)
-{
-    (void) p0;
-    cquickdraw_unimplemented("GetPixBaseAddr");
-    static Ptr none;
-    return none;
-}
-
 QDErr NewScreenBuffer(const Rect * p0, Boolean p1, GDHandle * p2, PixMapHandle * p3)
 {
     (void) p0;
@@ -1215,30 +1045,6 @@ void DisposeScreenBuffer(PixMapHandle p0)
 {
     (void) p0;
     cquickdraw_unimplemented("DisposeScreenBuffer");
-}
-
-GDHandle GetGWorldDevice(GWorldPtr p0)
-{
-    (void) p0;
-    cquickdraw_unimplemented("GetGWorldDevice");
-    static GDHandle none;
-    return none;
-}
-
-Boolean PixMap32Bit(PixMapHandle p0)
-{
-    (void) p0;
-    cquickdraw_unimplemented("PixMap32Bit");
-    static Boolean none;
-    return none;
-}
-
-PixMapHandle GetGWorldPixMap(GWorldPtr p0)
-{
-    (void) p0;
-    cquickdraw_unimplemented("GetGWorldPixMap");
-    static PixMapHandle none;
-    return none;
 }
 
 QDErr NewTempScreenBuffer(const Rect * p0, Boolean p1, GDHandle * p2, PixMapHandle * p3)
@@ -1274,21 +1080,6 @@ void CTabChanged(CTabHandle p0)
 {
     (void) p0;
     cquickdraw_unimplemented("CTabChanged");
-}
-
-Boolean QDDone(GrafPtr p0)
-{
-    (void) p0;
-    cquickdraw_unimplemented("QDDone");
-    static Boolean none;
-    return none;
-}
-
-LONGINT OffscreenVersion(void)
-{
-    cquickdraw_unimplemented("OffscreenVersion");
-    static LONGINT none;
-    return none;
 }
 
 LONGINT Entry2Index(INTEGER p0)

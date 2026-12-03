@@ -220,6 +220,43 @@ int main(void)
         CHECK(QDError() == noErr);
     }
 
+    {
+        GWorldPtr world = NULL;
+        CGrafPtr old;
+        GDHandle device;
+        PixMapHandle map;
+        RGBColor red = { 0xFFFF, 0, 0 }, color;
+        Rect all;
+
+        SetRect(&all, 0, 0, 32, 16);
+        CHECK(NewGWorld(&world, 32, &all, NULL, NULL, 0) == noErr && world != NULL);
+        map = GetGWorldPixMap(world);
+        CHECK(map == world->portPixMap && (**map).pixelSize == 32);
+        CHECK(((GrafPtr)world)->portRect.right == 32 && ((GrafPtr)world)->visRgn == world->visRgn);
+        GetGWorld(&old, &device);
+        CHECK(old == (CGrafPtr)&port && device == GetMainDevice());
+        SetGWorld(world, NULL);
+        CHECK(GetGDevice() == GetGWorldDevice(world) && (**GetGDevice()).gdRect.bottom == 16);
+        CHECK(LockPixels(map) && GetPixBaseAddr(map) == (**map).baseAddr);
+        EraseRect(&all);
+        RGBForeColor(&red);
+        PaintRect(&all);
+        GetCPixel(3, 3, &color);
+        CHECK(color.red == 0xFFFF && color.green == 0 && color.blue == 0);
+        CHECK(world->fgColor == 0xFF0000);
+        ForeColor(blackColor);
+        SetGWorld(old, device);
+        clear();
+        CopyBits(&((GrafPtr)world)->portBits, &port.portBits, &all, &all, srcCopy, NULL);
+        CHECK(black() == 32 * 16);
+        UnlockPixels(map);
+        SetRect(&all, 0, 0, 64, 16);
+        UpdateGWorld(&world, 8, &all, NULL, NULL, clipPix);
+        CHECK(QDError() == noErr && world->portRect.right == 64 && (**world->portPixMap).pixelSize == 8);
+        DisposeGWorld(world);
+        CHECK(QDError() == noErr);
+    }
+
     ClosePort(&port);
     clear();
     PaintRect(&box);
