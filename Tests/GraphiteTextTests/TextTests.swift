@@ -56,10 +56,10 @@ import GraphiteText
         italic.text.face = TextStyle.italic.rawValue
         italic.move(to: Point(v: 12, h: 1))
         italic.drawText("I".unicodeScalars, fonts: fonts)
-        // A pixel to the right every four rows up.
+        // A pixel to the right every two rows up.
         let top = snapshot(italic, rows: 3 ..< 4, columns: 0 ..< 8), bottom = snapshot(italic, rows: 11 ..< 12, columns: 0 ..< 8)
         #expect(top.firstIndex(of: "#")! > bottom.firstIndex(of: "#")!)
-        #expect(italic.fontInfo(fonts: fonts).widMax > port().fontInfo(fonts: fonts).widMax)
+        #expect(italic.fontInfo(fonts: fonts).widMax == port().fontInfo(fonts: fonts).widMax)
     }
 
     @Test func outline() {
@@ -135,6 +135,17 @@ import GraphiteText
         #expect(port.pixels?.color(at: Point(v: 5, h: 5)) == .white)
         // The pen moves all the same.
         #expect(port.pen.location.h == 1 + 2 * 8)
+    }
+
+    @Test func bitmapFontRejectsWhatIsNotAFont() {
+        #expect(BitmapFont(familyName: "Nothing", size: 12, resource: []) == nil)
+        #expect(BitmapFont(familyName: "Nothing", size: 12, resource: [UInt8](repeating: 0, count: 8)) == nil)
+        // A header that promises a strike and tables it hasn't.
+        var header: [UInt8] = [0x90, 0, 0, 32, 0, 122, 0, 10, 0xFF, 0xFE, 0xFF, 0xFD, 0, 12, 0, 12, 0, 100, 0, 9, 0, 3, 0, 1, 0, 3]
+        #expect(BitmapFont(familyName: "Nothing", size: 12, resource: header) == nil)
+        // Not 1 bit.
+        header[1] = 0x04
+        #expect(BitmapFont(familyName: "Nothing", size: 12, resource: header) == nil)
     }
 
     @Test func registry() {
