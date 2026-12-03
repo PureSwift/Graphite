@@ -4,6 +4,8 @@
 [![Platforms](https://img.shields.io/badge/platform-linux%20%7C%20macOS-lightgrey.svg)](https://swift.org)
 [![License](https://img.shields.io/badge/license-MIT-71787A.svg)](https://tldrlegal.com/license/mit-license)
 
+<img width="1024" height="768" alt="image" src="https://github.com/user-attachments/assets/a990d32b-e710-4e43-8ece-ca7fe16d97c0" />
+
 The Mac Toolbox of the Carbon era, in pure Swift: QuickDraw; the Resource,
 File, Window, Menu, Control and Dialog Managers; Carbon Events, Apple
 Events, fonts and the Sound Manager, as Swift types with their own API.
