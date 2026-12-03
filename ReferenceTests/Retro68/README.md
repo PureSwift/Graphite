@@ -885,7 +885,15 @@ runs per row of pixels, from two pixels outside the structure.
 - The pictures include what was behind the window where the structure box
   does not cover it, and its shadow.
 - The VM keeps both scroll arrows together at the end of each bar.
-- Nothing draws from this capture yet.
+- `PlatinumDocumentFrame` and `PlatinumScrollBar` draw all ten pictures pixel
+  for pixel (`WindowFrameDrawingTests`), apart from the title's text, which is
+  in Charcoal.
+- A horizontal scroll bar was a vertical one on its side, and the edges of the
+  frame repeated along their length.
+- Not captured: a window without a close or zoom box, pressed boxes and parts,
+  an active bar highlighted 255, a proportional thumb, how wide a break a title
+  gets in the stripes (56 pixels for "untitled"), and where a thumb goes when
+  its place isn't a whole pixel.
 
 ## Control records
 
