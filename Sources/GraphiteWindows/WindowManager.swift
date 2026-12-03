@@ -232,8 +232,15 @@ public final class WindowManager {
         recompute()
     }
 
+    /// Hiding the front window of its layer also moves it behind the next
+    /// one, as Mac OS 9.2.2 did (ReferenceTests/Retro68/WindowRecord-
+    /// macos-9.2.2-ppc.txt).
     internal func hide(_ window: Window) {
         guard window.isVisible else { return }
+        let peers = windows.filter { $0.isVisible && $0.windowClass.layer == window.windowClass.layer }
+        if peers.first === window, peers.count > 1 {
+            move(window, behind: peers[1])
+        }
         window.isVisible = false
         if activeWindow === window { activeWindow = nextActive(ofScope: .all) }
         if activeFloatingWindow === window { activeFloatingWindow = nextActive(ofScope: .independent) }
@@ -254,11 +261,31 @@ public final class WindowManager {
         recompute()
     }
 
+    /// An active window sent behind another of its scope stops being active,
+    /// and the one now in front becomes so.
     internal func sendBehind(_ window: Window, behind other: Window) {
         guard window !== other else { return }
+        move(window, behind: other)
+        if activeWindow === window { activeWindow = nextActive(ofScope: .all) }
+        if activeFloatingWindow === window { activeFloatingWindow = nextActive(ofScope: .independent) }
+        recompute()
+    }
+
+    private func move(_ window: Window, behind other: Window) {
         boxes.removeAll { $0.window === window }
-        let index = boxes.firstIndex { $0.window === other } ?? boxes.endIndex
-        boxes.insert(WindowBox(window), at: index + 1)
+        let index = boxes.firstIndex { $0.window === other }.map { $0 + 1 } ?? boxes.endIndex
+        boxes.insert(WindowBox(window), at: index)
+    }
+
+    /// ShowHide: shows or hides a window where it is in the list, without
+    /// bringing it forward or making it active.
+    internal func showHide(_ window: Window, _ show: Bool) {
+        guard window.isVisible != show else { return }
+        window.isVisible = show
+        if !show {
+            if activeWindow === window { activeWindow = nil }
+            if activeFloatingWindow === window { activeFloatingWindow = nil }
+        }
         recompute()
     }
 
