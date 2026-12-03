@@ -200,6 +200,26 @@ int main(void)
         CHECK(black() == 0 && QDError() == noErr);
     }
 
+    {
+        /* The built-in font: no other can be added from C. */
+        static unsigned char hi[] = { 2, 'H', 'i' };
+        FontInfo info;
+        short places[3];
+
+        clear();
+        TextSize(12);
+        GetFontInfo(&info);
+        CHECK(info.ascent > 0 && info.widMax > 0);
+        MoveTo(1, 12);
+        DrawString(hi);
+        CHECK(black() > 0 && port.pnLoc.h == 1 + StringWidth(hi));
+        CHECK(StringWidth(hi) == CharWidth('H') + CharWidth('i'));
+        CHECK(TextWidth((Ptr)hi, 1, 2) == StringWidth(hi));
+        MeasureText(2, (Ptr)(hi + 1), (Ptr)places);
+        CHECK(places[0] == 0 && places[1] == CharWidth('H') && places[2] == StringWidth(hi));
+        CHECK(QDError() == noErr);
+    }
+
     ClosePort(&port);
     clear();
     PaintRect(&box);
