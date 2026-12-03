@@ -1,5 +1,5 @@
 // QuickDraw's patterns, eight rows of eight bits that repeat across a port
-// from its origin, and the transfer modes that say how what is drawn meets
+// from its local coordinates' origin, and the transfer modes that say how what is drawn meets
 // what is there.
 
 import GraphiteCore
