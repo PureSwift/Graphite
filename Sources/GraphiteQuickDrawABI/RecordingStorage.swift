@@ -31,8 +31,8 @@ struct Recordings {
         set {
             let key = UnsafeMutableRawPointer(port)
             open[key] = newValue.region == nil && newValue.polygon == nil ? nil : newValue
-            port.pointee.rgnSave = newValue.region == nil ? nil : mark
-            port.pointee.polySave = newValue.polygon == nil ? nil : mark
+            PortRef(port).rgnSave = newValue.region == nil ? nil : mark
+            PortRef(port).polySave = newValue.polygon == nil ? nil : mark
         }
     }
 
