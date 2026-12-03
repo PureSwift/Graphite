@@ -114,6 +114,13 @@ import Graphite2D
         #expect(icon.image == [0xFFFF_0000, 0x0000_00FF, 0xFF00_00FF, 0x00FF_0000])
         #expect(icon.pixels.value(column: 0, row: 1) == 0xFF00_00FF)
         #expect(throws: MacError.self) { try ColorIcon(cicn: Array(writer.bytes.prefix(60))) }
+        // Rows too short for the icon's width: the pixel map's at 4, the
+        // mask's at 54.
+        for (offset, rowBytes) in [(4, 0), (4, 1), (54, 0)] as [(Int, UInt8)] {
+            var short = writer.bytes
+            short[offset + 1] = rowBytes
+            #expect(throws: MacError.parameter) { try ColorIcon(cicn: short) }
+        }
     }
 }
 
