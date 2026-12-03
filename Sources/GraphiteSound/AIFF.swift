@@ -39,8 +39,8 @@ public extension SampledSound {
         var reader = BigEndianReader(data)
         do {
             guard try reader.read(UInt32.self) == FourCharCode("FORM").rawValue else { throw MacError.badFileFormat }
-            let formSize = Int(try reader.read(UInt32.self))
-            let end = min(data.count, 8 + formSize)
+            let formSize = Int(clamping: try reader.read(UInt32.self))
+            let end = 8 + min(formSize, data.count - 8)
             let formType = FourCharCode(try reader.read(UInt32.self))
             guard formType == "AIFF" || formType == "AIFC" else { throw MacError.badFileFormat }
 
@@ -52,13 +52,13 @@ public extension SampledSound {
 
             while reader.offset + 8 <= end {
                 let id = FourCharCode(try reader.read(UInt32.self))
-                let size = Int(try reader.read(UInt32.self))
+                let size = Int(clamping: try reader.read(UInt32.self))
                 let body = reader.offset
                 guard size <= data.count - body else { throw MacError.badFileFormat }
                 switch id {
                 case "COMM":
                     let channels = Int(try reader.read(UInt16.self))
-                    let frames = Int(try reader.read(UInt32.self))
+                    let frames = Int(clamping: try reader.read(UInt32.self))
                     let bits = Int(try reader.read(UInt16.self))
                     let rate = try reader.readExtended80().doubleValue
                     var encoding = SoundEncoding.signedBigEndian
@@ -73,7 +73,7 @@ public extension SampledSound {
                     let count = Int(try reader.read(UInt16.self))
                     for _ in 0 ..< count {
                         let marker = try reader.read(UInt16.self)
-                        markers[marker] = Int(try reader.read(UInt32.self))
+                        markers[marker] = Int(clamping: try reader.read(UInt32.self))
                         // The name, a Pascal string padded to an even length.
                         let length = Int(try reader.read(UInt8.self))
                         try reader.skip(length + (length + 1) % 2)
@@ -86,10 +86,9 @@ public extension SampledSound {
                     let loopEnd = try reader.read(UInt16.self)
                     if playMode == 1 { loopMarkers = (begin, loopEnd) }
                 case "SSND":
-                    let offset = Int(try reader.read(UInt32.self))
+                    let offset = Int(clamping: try reader.read(UInt32.self))
                     try reader.skip(4)                                  // blockSize
-                    let start = body + 8 + offset
-                    if start <= body + size { samples = start ..< body + size }
+                    if offset <= size - 8 { samples = body + 8 + offset ..< body + size }
                 default:
                     break
                 }

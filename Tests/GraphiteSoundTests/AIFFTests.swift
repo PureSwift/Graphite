@@ -236,4 +236,32 @@ import GraphiteSound
             if let sound = try? SampledSound(aiff: bytes) { _ = try? sound.pcm16() }
         }
     }
+
+    /// Values past a 32-bit Int's, and ones whose sums would pass it.
+    @Test(arguments: [0x7FFF_FFFF, 0x8000_0000, 0xFFFF_FFFF] as [UInt32])
+    func oversizedFields(value: UInt32) throws {
+        let field = withUnsafeBytes(of: value.bigEndian) { Array($0) }
+        let good = file([common(frames: 1), soundData([0, 9])])
+        // The form's size is only a limit on where chunks are looked for.
+        var form = good
+        form.replaceSubrange(4 ..< 8, with: field)
+        #expect(try SampledSound(aiff: form).pcm16() == [9])
+        // The common chunk's size.
+        var chunkSize = good
+        chunkSize.replaceSubrange(16 ..< 20, with: field)
+        #expect(throws: MacError.badFileFormat) { try SampledSound(aiff: chunkSize) }
+        // The sound data chunk's offset.
+        #expect(throws: MacError.badFileFormat) {
+            try SampledSound(aiff: file([common(frames: 1), soundData([0, 9], offset: value)]))
+        }
+        // More frames than there are is the sound there is, and a loop to
+        // a marker past it is kept for the player to cut short.
+        let long = try SampledSound(aiff: file([
+            common(frames: value), markers([(1, 0, "a"), (2, value, "b")]), instrument(playMode: 1, begin: 1, end: 2),
+            soundData([0, 9]),
+        ]))
+        #expect(long.count == Int(clamping: value))
+        #expect(long.loop == 0 ..< Int(clamping: value))
+        #expect(try long.pcm16() == [9])
+    }
 }
