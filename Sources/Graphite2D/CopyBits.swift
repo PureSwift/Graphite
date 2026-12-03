@@ -142,8 +142,9 @@ public extension Port {
 /// The source coordinate a destination pixel's center falls on.
 private func scale(_ value: Int16, from origin: Int16, _ length: Int, to sourceOrigin: Int16, _ sourceLength: Int) -> Int16 {
     guard length != sourceLength else { return sourceOrigin &+ (value &- origin) }
-    let offset = (2 * (Int(value) - Int(origin)) + 1) * sourceLength / (2 * length)
-    return Int16(clamping: Int(sourceOrigin) + offset)
+    // The product can pass 32 bits.
+    let offset = (2 * (Int64(value) - Int64(origin)) + 1) * Int64(sourceLength) / (2 * Int64(length))
+    return Int16(clamping: Int64(sourceOrigin) + offset)
 }
 
 /// The source coordinates a destination coordinate takes. A bitmap shrunk to
