@@ -741,3 +741,24 @@ what depths 0 and 24 make, as the screen here is 1 bit deep; the pixels
 `UpdateGWorld` leaves with no flags or stretches with `stretchPix`; and the
 flags it returns for smaller bounds.
 
+## Window and menu tracking
+
+`TrackingCapture.c` records what `TrackGoAway`, `DragWindow` and `MenuSelect`
+do with a press and release of the mouse, into
+`Tracking-macos-9.2.2-ppc.txt` (CR line endings). It needs someone, or
+something, at the mouse: the front window's title says what to do at each of
+its 12 steps. The button has to stay down while the pointer moves; drags too
+quick for Mac OS to follow give a useless capture.
+
+- `TrackGoAway` answers true where the button is released on the close box.
+- `DragWindow` moves the window as far as the pointer moved. Released outside
+  its limit rectangle, even by 14 pixels, the window stays where it was. A
+  window behind comes to the front.
+- A release on a dimmed item or outside the menus answers 0, and `MenuChoice`
+  still names the menu, with the dimmed item's number or 0. A choice leaves
+  the menu's title hilited.
+- A click on a title leaves the menu open.
+- Menu items are 16 pixels tall and a separator 6.
+
+Not captured: a drag at the limit's edges, a rear window released outside the
+limit (Graphite selects it), a drag with the Command key, and submenus.
