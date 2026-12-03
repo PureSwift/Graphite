@@ -78,6 +78,20 @@ class Header:
         self.seen.add(name)
         return True
 
+    def define(self, name: str, members: list[dict]) -> str:
+        """A struct's definition."""
+        def body(list):
+            return f"struct {name} {{\n" + "".join(f"    {declare(m['name'], m['type'])};\n" for m in list) + "};"
+        if name != "CGrafPort":
+            return body(members)
+        # With 8 byte pointers, Mac OS's order would put portRect, visRgn and clipRgn
+        # elsewhere than a GrafPort has them, and programs reach a color port through
+        # a GrafPtr. This order keeps those three where they are.
+        order = ["device", "portPixMap", "portVersion", "chExtra", "pnLocHFrac", "grafVars"]
+        named = {m["name"]: m for m in members}
+        wide = [named[n] for n in order] + [m for m in members if m["name"] not in order]
+        return f"#if __SIZEOF_POINTER__ == 8\n{body(wide)}\n#else\n{body(members)}\n#endif"
+
     def add(self, entry: dict) -> None:
         if "enum" in entry:
             enum = entry["enum"]
@@ -111,10 +125,10 @@ class Header:
             if self.new(name):
                 forward = f"typedef struct {name} {name};"
                 self.forward.append(unless_apple(forward) if name in APPLE else forward)
-                if struct.get("members"):
-                    members = "".join(f"    {declare(m['name'], m['type'])};\n" for m in struct["members"])
-                    text = f"struct {name} {{\n{members}}};"
-                    self.body.append(unless_apple(text) if name in APPLE else text)
+            # A struct may be named on its own before its members are given.
+            if struct.get("members") and name not in SKIPPED and self.new("members " + name):
+                text = self.define(name, struct["members"])
+                self.body.append(unless_apple(text) if name in APPLE else text)
         elif "funptr" in entry:
             funptr = entry["funptr"]
             if self.new(funptr["name"]):
