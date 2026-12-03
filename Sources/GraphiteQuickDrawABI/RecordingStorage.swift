@@ -1,0 +1,50 @@
+// What OpenRgn and OpenPoly have gathered for a port. A call's Graphite2D Port
+// lasts no longer than the call, so what is being recorded is kept here, by the
+// port's address, until CloseRgn or ClosePoly. The record's rgnSave and
+// polySave are only marked, not NULL, while there is something; nothing here
+// is read through them.
+
+import CQuickDraw
+import GraphiteCore
+import Graphite2D
+
+struct Recordings {
+
+    var region: RegionRecording?
+
+    /// The polygon so far, and the handle ClosePoly fills; nil once KillPoly
+    /// has freed it.
+    var polygon: (points: Graphite2D.Polygon, handle: PolyHandle?)?
+
+    nonisolated(unsafe) private static var open: [UnsafeMutableRawPointer: Recordings] = [:]
+
+    /// What rgnSave and polySave point to while recording: a handle to
+    /// nothing, never freed.
+    nonisolated(unsafe) private static let mark: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?> = {
+        let master = UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>.allocate(capacity: 1)
+        master.initialize(to: nil)
+        return master
+    }()
+
+    static subscript(port: GrafPtr) -> Recordings {
+        get { open[UnsafeMutableRawPointer(port)] ?? Recordings() }
+        set {
+            let key = UnsafeMutableRawPointer(port)
+            open[key] = newValue.region == nil && newValue.polygon == nil ? nil : newValue
+            port.pointee.rgnSave = newValue.region == nil ? nil : mark
+            port.pointee.polySave = newValue.polygon == nil ? nil : mark
+        }
+    }
+
+    /// Drops a port's recordings, for InitPort and ClosePort.
+    static func forget(_ port: GrafPtr) {
+        open[UnsafeMutableRawPointer(port)] = nil
+    }
+
+    /// Stops ClosePoly from filling a handle that is being freed.
+    static func forget(_ handle: PolyHandle) {
+        for (key, recordings) in open where recordings.polygon?.handle == handle {
+            open[key]?.polygon?.handle = nil
+        }
+    }
+}
