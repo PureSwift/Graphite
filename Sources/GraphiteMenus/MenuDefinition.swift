@@ -33,10 +33,37 @@ public protocol MenuDefinition: Sendable {
 
     /// mChooseMsg: the item a point of the menu is on, nil for none.
     func hitTest(_ point: Point, in bounds: Rect, itemCount: Int) -> Int?
+
+    /// How tall an item is; a definition's items are all `itemHeight` unless
+    /// it says otherwise.
+    func height(of item: MenuItem) -> Int16
+}
+
+extension MenuDefinition {
+
+    public func height(of item: MenuItem) -> Int16 { itemHeight }
+
+    /// mSizeMsg's height for a menu's own items.
+    public func menuHeight(of items: [MenuItem]) -> Int16 {
+        Int16(clamping: items.reduce(0) { $0 + Int(height(of: $1)) })
+    }
+
+    /// The rectangle one of a menu's items occupies in its bounds.
+    public func itemRect(at index: Int, in bounds: Rect, items: [MenuItem]) -> Rect {
+        let top = bounds.top &+ menuHeight(of: Array(items.prefix(index)))
+        let height = items.indices.contains(index) ? height(of: items[index]) : itemHeight
+        return Rect(top: top, left: bounds.left, bottom: top &+ height, right: bounds.right)
+    }
+
+    /// mChooseMsg: which of a menu's items a point is on, nil for none.
+    public func hitTest(_ point: Point, in bounds: Rect, items: [MenuItem]) -> Int? {
+        guard bounds.contains(point) else { return nil }
+        return items.indices.first { itemRect(at: $0, in: bounds, items: items).contains(point) }
+    }
 }
 
 /// The standard menu definition, the classic's look: a bar 20 pixels tall,
-/// items 16, and a column each for the icon, the mark and the key
+/// items 16, separators 6, and a column each for the icon, the mark and the key
 /// equivalent that the menu's items use, two pixels of margin around.
 public struct StandardMenuDefinition: MenuDefinition {
 
@@ -51,6 +78,9 @@ public struct StandardMenuDefinition: MenuDefinition {
     public var menuBarHeight: Int16 { 20 }
 
     public var itemHeight: Int16 { 16 }
+
+    /// A separator is shorter, as Mac OS 9.2.2 measured a menu with one.
+    public func height(of item: MenuItem) -> Int16 { item.isSeparator ? 6 : itemHeight }
 
     public func menuHeight(itemCount: Int) -> Int16 {
         Int16(clamping: itemCount) * itemHeight
