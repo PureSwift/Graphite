@@ -133,6 +133,17 @@ int main(void)
     PaintRoundRect(&r, 8, 8);
     CHECK(GetPixel(8, 8) && !GetPixel(0, 0));
 
+    clear();
+    SetRect(&r, 0, 0, 1, 1);
+    PaintRect(&r);
+    rgn = NewRgn();
+    ScrollRect(&box, 4, 2, rgn);
+    CHECK(black() == 1 && GetPixel(4, 2));
+    CHECK((**rgn).rgnBBox.right == 32 && (**rgn).rgnBBox.bottom == 16);
+    CHECK(BitMapToRegion(rgn, &port.portBits) == noErr);
+    CHECK((**rgn).rgnSize == 10 && (**rgn).rgnBBox.left == 4 && (**rgn).rgnBBox.top == 2);
+    DisposeRgn(rgn);
+
     ClosePort(&port);
     clear();
     PaintRect(&box);
