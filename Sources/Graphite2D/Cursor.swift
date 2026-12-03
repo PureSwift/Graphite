@@ -81,6 +81,8 @@ public struct Cursor: Hashable, Sendable {
             let tableOffset = Int(clamping: try map.read(UInt32.self))
             let width = right - left, height = bottom - top
             guard width > 0, height > 0, width <= 64, height <= 64, [1, 2, 4, 8].contains(depth) else { throw MacError.parameter }
+            // Each row holds all its pixels, so indexing them stays inside.
+            guard rowBytes >= (width * depth + 7) / 8 else { throw MacError.parameter }
             var tableReader = try BigEndianReader(source).subreader(at: tableOffset, count: 8)
             try tableReader.skip(6)
             let entries = Int(try tableReader.read(UInt16.self)) + 1

@@ -170,6 +170,12 @@ import Graphite2D
         #expect(cursor.colorWidth == 2)
         #expect(cursor.argb == [0xFF00_FF00, 0xFFFF_FFFF, 0xFFFF_FFFF, 0xFF00_FF00])
         #expect(throws: MacError.self) { try Cursor(crsr: Array(writer.bytes.prefix(100))) }
+        // Rows too short for the cursor's width: the pixel map's rowBytes.
+        for rowBytes: UInt8 in [0, 1] {
+            var short = writer.bytes
+            short[101] = rowBytes
+            #expect(throws: MacError.parameter) { try Cursor(crsr: short) }
+        }
     }
 
     /// Values past a 32-bit Int's, and ones whose sums would pass it.
