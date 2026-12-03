@@ -927,3 +927,43 @@ output is `ControlRecord-macos-9.2.2-ppc.txt` (CR line endings).
 `GuestControlRecord` is the record's bytes, and `GuestControlRecordTests`
 replays the offsets, the values and the rectangles. Parts and drawing are not
 replayed.
+
+## Activate events
+
+Three probes show which Window Manager calls bring activate events. Each has
+BBEdit Lite 6.1's SIZE flags for the events it gets, ran from the Finder on Mac
+OS 9.2.2 in UTM, and writes a line per step with the front window and each
+window's hilited, then a line per event. Their outputs (CR line endings) are
+`ActivateEvents-`, `FirstWindow-` and `LaunchSequence-macos-9.2.2-ppc.txt`.
+
+`ActivateEventCapture.c` makes and orders two windows:
+
+- `ShowWindow` or `NewWindow` of a new front window, `SelectWindow`,
+  `HideWindow` of the front window and `DisposeWindow` of it brought activate
+  events: the window going inactive first, then the one becoming active, both
+  before update events. A disposed window got none.
+- `ShowHide`, `HiliteWindow`, `SendBehind` of a window already behind and
+  `BringToFront` brought none, and neither did `SelectWindow` of the highlighted
+  front window.
+- A window selected and deselected between two event calls was told nothing.
+- `GetNextEvent` with `updateMask` left the activate events waiting.
+- `SelectWindow` of a hidden window, with no other shown, highlighted it and
+  brought its activate event.
+- A window shown with `ShowHide` before the program's first event call was
+  highlighted once the program asked for events, with no activate event.
+
+`FirstWindowCapture.c` shows a window as BBEdit shows its untitled one
+(invisible, `SendBehind` nil, `HiliteWindow` false, `ShowHide` true) after the
+program has been in its event loop:
+
+- It stayed unhighlighted, with only an update event.
+- `SelectWindow` of the front window, unhighlighted, brought its activate event.
+
+`LaunchSequenceCapture.c` makes the event calls BBEdit makes before that
+window, with their masks and sleep, and `GetNextEvent` with `activMask` after
+it, as BBEdit does. There was no activate event, and the window stayed
+unhighlighted. BBEdit's window is active on the same system, so something of
+BBEdit's launch is not reproduced here.
+
+Graphite has no event queue, so nothing here replays these: swift-pef's
+`GuestActivateEventTests` follows them.
