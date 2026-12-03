@@ -18,7 +18,7 @@ private func shape(_ handle: RgnHandle?, _ operation: ShapeOperation) {
 
 /// The fill with a pattern, which the port keeps; nil without a pattern or a
 /// port.
-private func filling(_ pattern: UnsafePointer<CQuickDraw.Pattern>?) -> ShapeOperation? {
+func filling(_ pattern: UnsafePointer<CQuickDraw.Pattern>?) -> ShapeOperation? {
     guard let pattern, let port = currentPort() else {
         fail()
         return nil
