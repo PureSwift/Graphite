@@ -81,12 +81,6 @@ INTEGER * GetMaskTable(void)
     return none;
 }
 
-void CharExtra(Fixed Extra)
-{
-    (void) Extra;
-    cquickdraw_unimplemented("CharExtra");
-}
-
 void MakeRGBPat(PixPatHandle ph, RGBColor * colorp)
 {
     (void) ph;
@@ -259,66 +253,6 @@ INTEGER StdTxMeas(INTEGER n, Ptr p, Point * nump, Point * denp, FontInfo * finfo
     cquickdraw_unimplemented("StdTxMeas");
     static INTEGER none;
     return none;
-}
-
-void MeasureText(INTEGER n, Ptr text, Ptr chars)
-{
-    (void) n;
-    (void) text;
-    (void) chars;
-    cquickdraw_unimplemented("MeasureText");
-}
-
-void DrawChar(CharParameter thec)
-{
-    (void) thec;
-    cquickdraw_unimplemented("DrawChar");
-}
-
-void DrawString(ConstStringPtr s)
-{
-    (void) s;
-    cquickdraw_unimplemented("DrawString");
-}
-
-void DrawText(Ptr tb, INTEGER fb, INTEGER bc)
-{
-    (void) tb;
-    (void) fb;
-    (void) bc;
-    cquickdraw_unimplemented("DrawText");
-}
-
-INTEGER CharWidth(CharParameter thec)
-{
-    (void) thec;
-    cquickdraw_unimplemented("CharWidth");
-    static INTEGER none;
-    return none;
-}
-
-INTEGER StringWidth(ConstStringPtr s)
-{
-    (void) s;
-    cquickdraw_unimplemented("StringWidth");
-    static INTEGER none;
-    return none;
-}
-
-INTEGER TextWidth(Ptr tb, INTEGER fb, INTEGER bc)
-{
-    (void) tb;
-    (void) fb;
-    (void) bc;
-    cquickdraw_unimplemented("TextWidth");
-    static INTEGER none;
-    return none;
-}
-
-void GetFontInfo(FontInfo * ip)
-{
-    (void) ip;
-    cquickdraw_unimplemented("GetFontInfo");
 }
 
 void GetCPixel(INTEGER h, INTEGER v, RGBColor * colorp)
