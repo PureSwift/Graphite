@@ -24,6 +24,7 @@ cmake -B build -G Ninja -DGRAPHITE_FREETYPE=OFF && cmake --build build --target 
 sh Tools/quickdraw-abi/check-exports.sh build/lib/libQuickDraw.dylib   # or .so
 cmake --build build && cmake --install build --prefix <prefix>   # installs all of Graphite
 cc -I<prefix>/include/QuickDraw Tools/quickdraw-abi/conformance/pure.c -L<prefix>/lib -lQuickDraw
+cc -I<prefix>/include/QuickDraw Tools/quickdraw-abi/conformance/drawing.c -L<prefix>/lib -lQuickDraw
 ```
 
 `swift build --product QuickDraw` builds the same code for development, without
@@ -37,13 +38,32 @@ headers change only through `generate-headers.py <multiversal>`.
 
 ## What is implemented
 
-`implemented.txt` lists it: the point and rectangle calls, the region calls that
-need no port, and `QDError`. Every other function in `symbols.txt` is exported as
-a stub that sets `unimpErr` (-4), which `QDError` returns, and gives zero; set
-`QUICKDRAW_TRACE_UNIMPLEMENTED` to have each one name itself.
+`implemented.txt` lists it:
 
-The behaviour is Graphite's engine's. These C calls have not been compared with
-Mac OS.
+- points, rectangles, and the region calls that need no port, and `QDError`;
+- `InitGraf` and black and white ports: `OpenPort`, `InitPort`, `ClosePort`,
+  `SetPort`, `GetPort`, `SetPortBits`, `PortSize`, `MovePortTo`, `SetOrigin`,
+  the clip calls, `LocalToGlobal`, `GlobalToLocal` and `GetPixel`;
+- the pen, `LineTo` and `Line`, `ForeColor`, `BackColor`, `BackPat`, and the
+  port's text settings (no text is drawn yet);
+- frame, paint, erase, invert and fill of rectangles, ovals, round rectangles,
+  arcs and regions.
+
+Every other function in `symbols.txt` is exported as a stub that sets `unimpErr`
+(-4), which `QDError` returns, and gives zero; set
+`QUICKDRAW_TRACE_UNIMPLEMENTED` to have each one name itself. Color ports,
+GWorlds, `CopyBits`, polygons, region recording, pictures and text are stubs.
+
+The behaviour is Graphite's engine's. The port, pen and text-setting calls
+replay what Mac OS 9.2.2 left in a GrafPort
+(`ReferenceTests/Retro68/GrafPortCapture.c`); the pixels the shape calls draw
+have not been compared with Mac OS through this API.
+
+## The screen
+
+There is no display. `qd.screenBits`, and so a new port, is 640 by 480 pixels of
+memory, 1 bit deep. A program that wants its pixels reads them there, or points
+the port at its own bitmap with `SetPortBits`.
 
 ## Structures and ownership
 
@@ -60,5 +80,15 @@ The program reads QuickDraw's structures, so their layout is part of the API.
   Macintosh would have faulted.
 - `QDError` and the library as a whole are for one thread at a time.
 
-`GrafPort`, `CGrafPort`, `PixMap` and the other structures a program reaches into
-come with the calls that use them.
+- `GrafPort` is the program's own record, in the host's layout, and the library
+  keeps nothing about a port outside it: a program may write its fields.
+  `OpenPort` makes `visRgn` and `clipRgn`; `ClosePort` frees them and sets them
+  to NULL, so drawing in a closed port that is still current does nothing.
+- `InitGraf` takes the address of a `QDGlobals`' `thePort` and fills in the
+  fields before it.
+- A line, shape or `GetPixel` needs `portBits.rowBytes` long enough for the
+  bounds; a port whose `rowBytes` has its high bits set (a color port) draws
+  nothing.
+
+`CGrafPort`, `PixMap` and the other structures a program reaches into come with
+the calls that use them.

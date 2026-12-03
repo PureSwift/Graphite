@@ -25,18 +25,6 @@ void ScrollRect(Rect * rp, INTEGER dh, INTEGER dv, RgnHandle updatergn)
     cquickdraw_unimplemented("ScrollRect");
 }
 
-void ForeColor(LONGINT c)
-{
-    (void) c;
-    cquickdraw_unimplemented("ForeColor");
-}
-
-void BackColor(LONGINT c)
-{
-    (void) c;
-    cquickdraw_unimplemented("BackColor");
-}
-
 void ColorBit(INTEGER b)
 {
     (void) b;
@@ -76,97 +64,10 @@ void ShieldCursor(Rect * rp, Point p)
     cquickdraw_unimplemented("ShieldCursor");
 }
 
-void InitGraf(GrafPtr * gp)
-{
-    (void) gp;
-    cquickdraw_unimplemented("InitGraf");
-}
-
-void SetPort(GrafPtr p)
-{
-    (void) p;
-    cquickdraw_unimplemented("SetPort");
-}
-
-void InitPort(GrafPtr p)
-{
-    (void) p;
-    cquickdraw_unimplemented("InitPort");
-}
-
-void OpenPort(GrafPtr p)
-{
-    (void) p;
-    cquickdraw_unimplemented("OpenPort");
-}
-
-void ClosePort(GrafPtr p)
-{
-    (void) p;
-    cquickdraw_unimplemented("ClosePort");
-}
-
-void GetPort(GrafPtr * pp)
-{
-    (void) pp;
-    cquickdraw_unimplemented("GetPort");
-}
-
 void GrafDevice(INTEGER d)
 {
     (void) d;
     cquickdraw_unimplemented("GrafDevice");
-}
-
-void SetPortBits(BitMap * bm)
-{
-    (void) bm;
-    cquickdraw_unimplemented("SetPortBits");
-}
-
-void PortSize(INTEGER w, INTEGER h)
-{
-    (void) w;
-    (void) h;
-    cquickdraw_unimplemented("PortSize");
-}
-
-void MovePortTo(INTEGER lg, INTEGER tg)
-{
-    (void) lg;
-    (void) tg;
-    cquickdraw_unimplemented("MovePortTo");
-}
-
-void SetOrigin(INTEGER h, INTEGER v)
-{
-    (void) h;
-    (void) v;
-    cquickdraw_unimplemented("SetOrigin");
-}
-
-void SetClip(RgnHandle r)
-{
-    (void) r;
-    cquickdraw_unimplemented("SetClip");
-}
-
-void GetClip(RgnHandle r)
-{
-    (void) r;
-    cquickdraw_unimplemented("GetClip");
-}
-
-void ClipRect(Rect * r)
-{
-    (void) r;
-    cquickdraw_unimplemented("ClipRect");
-}
-
-void BackPat(const Pattern * pp)
-{
-    (void) pp;
-    cquickdraw_unimplemented("BackPat");
 }
 
 void SeedFill(Ptr srcp, Ptr dstp, INTEGER srcr, INTEGER dstr, INTEGER height, INTEGER width, INTEGER seedh, INTEGER seedv)
@@ -231,15 +132,6 @@ INTEGER Random(void)
     return none;
 }
 
-Boolean GetPixel(INTEGER h, INTEGER v)
-{
-    (void) h;
-    (void) v;
-    cquickdraw_unimplemented("GetPixel");
-    static Boolean none;
-    return none;
-}
-
 void StuffHex(Ptr p, ConstStringPtr s)
 {
     (void) p;
@@ -287,86 +179,6 @@ void MapPoly(PolyHandle poly, const Rect * srcr, const Rect * dstr)
     cquickdraw_unimplemented("MapPoly");
 }
 
-void HidePen(void)
-{
-    cquickdraw_unimplemented("HidePen");
-}
-
-void ShowPen(void)
-{
-    cquickdraw_unimplemented("ShowPen");
-}
-
-void GetPen(Point * ptp)
-{
-    (void) ptp;
-    cquickdraw_unimplemented("GetPen");
-}
-
-void GetPenState(PenState * ps)
-{
-    (void) ps;
-    cquickdraw_unimplemented("GetPenState");
-}
-
-void SetPenState(PenState * ps)
-{
-    (void) ps;
-    cquickdraw_unimplemented("SetPenState");
-}
-
-void PenSize(INTEGER w, INTEGER h)
-{
-    (void) w;
-    (void) h;
-    cquickdraw_unimplemented("PenSize");
-}
-
-void PenMode(INTEGER m)
-{
-    (void) m;
-    cquickdraw_unimplemented("PenMode");
-}
-
-void PenPat(const Pattern * pp)
-{
-    (void) pp;
-    cquickdraw_unimplemented("PenPat");
-}
-
-void PenNormal(void)
-{
-    cquickdraw_unimplemented("PenNormal");
-}
-
-void MoveTo(INTEGER h, INTEGER v)
-{
-    (void) h;
-    (void) v;
-    cquickdraw_unimplemented("MoveTo");
-}
-
-void Move(INTEGER dh, INTEGER dv)
-{
-    (void) dh;
-    (void) dv;
-    cquickdraw_unimplemented("Move");
-}
-
-void LineTo(INTEGER h, INTEGER v)
-{
-    (void) h;
-    (void) v;
-    cquickdraw_unimplemented("LineTo");
-}
-
-void Line(INTEGER dh, INTEGER dv)
-{
-    (void) dh;
-    (void) dv;
-    cquickdraw_unimplemented("Line");
-}
-
 void DrawPicture(PicHandle pic, const Rect * destrp)
 {
     (void) pic;
@@ -399,18 +211,6 @@ void KillPicture(PicHandle pic)
 {
     (void) pic;
     cquickdraw_unimplemented("KillPicture");
-}
-
-void LocalToGlobal(Point * pt)
-{
-    (void) pt;
-    cquickdraw_unimplemented("LocalToGlobal");
-}
-
-void GlobalToLocal(Point * pt)
-{
-    (void) pt;
-    cquickdraw_unimplemented("GlobalToLocal");
 }
 
 PolyHandle OpenPoly(void)
@@ -456,181 +256,6 @@ void CloseRgn(RgnHandle rh)
 {
     (void) rh;
     cquickdraw_unimplemented("CloseRgn");
-}
-
-void FrameRect(const Rect * r)
-{
-    (void) r;
-    cquickdraw_unimplemented("FrameRect");
-}
-
-void PaintRect(const Rect * r)
-{
-    (void) r;
-    cquickdraw_unimplemented("PaintRect");
-}
-
-void EraseRect(const Rect * r)
-{
-    (void) r;
-    cquickdraw_unimplemented("EraseRect");
-}
-
-void InvertRect(const Rect * r)
-{
-    (void) r;
-    cquickdraw_unimplemented("InvertRect");
-}
-
-void FillRect(const Rect * r, const Pattern * pat)
-{
-    (void) r;
-    (void) pat;
-    cquickdraw_unimplemented("FillRect");
-}
-
-void FrameOval(const Rect * r)
-{
-    (void) r;
-    cquickdraw_unimplemented("FrameOval");
-}
-
-void PaintOval(const Rect * r)
-{
-    (void) r;
-    cquickdraw_unimplemented("PaintOval");
-}
-
-void EraseOval(const Rect * r)
-{
-    (void) r;
-    cquickdraw_unimplemented("EraseOval");
-}
-
-void InvertOval(const Rect * r)
-{
-    (void) r;
-    cquickdraw_unimplemented("InvertOval");
-}
-
-void FillOval(const Rect * r, const Pattern * pat)
-{
-    (void) r;
-    (void) pat;
-    cquickdraw_unimplemented("FillOval");
-}
-
-void FrameRoundRect(const Rect * r, INTEGER ow, INTEGER oh)
-{
-    (void) r;
-    (void) ow;
-    (void) oh;
-    cquickdraw_unimplemented("FrameRoundRect");
-}
-
-void PaintRoundRect(const Rect * r, INTEGER ow, INTEGER oh)
-{
-    (void) r;
-    (void) ow;
-    (void) oh;
-    cquickdraw_unimplemented("PaintRoundRect");
-}
-
-void EraseRoundRect(const Rect * r, INTEGER ow, INTEGER oh)
-{
-    (void) r;
-    (void) ow;
-    (void) oh;
-    cquickdraw_unimplemented("EraseRoundRect");
-}
-
-void InvertRoundRect(const Rect * r, INTEGER ow, INTEGER oh)
-{
-    (void) r;
-    (void) ow;
-    (void) oh;
-    cquickdraw_unimplemented("InvertRoundRect");
-}
-
-void FillRoundRect(const Rect * r, INTEGER ow, INTEGER oh, const Pattern * pat)
-{
-    (void) r;
-    (void) ow;
-    (void) oh;
-    (void) pat;
-    cquickdraw_unimplemented("FillRoundRect");
-}
-
-void FrameArc(const Rect * r, INTEGER start, INTEGER angle)
-{
-    (void) r;
-    (void) start;
-    (void) angle;
-    cquickdraw_unimplemented("FrameArc");
-}
-
-void PaintArc(const Rect * r, INTEGER start, INTEGER angle)
-{
-    (void) r;
-    (void) start;
-    (void) angle;
-    cquickdraw_unimplemented("PaintArc");
-}
-
-void EraseArc(const Rect * r, INTEGER start, INTEGER angle)
-{
-    (void) r;
-    (void) start;
-    (void) angle;
-    cquickdraw_unimplemented("EraseArc");
-}
-
-void InvertArc(const Rect * r, INTEGER start, INTEGER angle)
-{
-    (void) r;
-    (void) start;
-    (void) angle;
-    cquickdraw_unimplemented("InvertArc");
-}
-
-void FillArc(const Rect * r, INTEGER start, INTEGER angle, const Pattern * pat)
-{
-    (void) r;
-    (void) start;
-    (void) angle;
-    (void) pat;
-    cquickdraw_unimplemented("FillArc");
-}
-
-void FrameRgn(RgnHandle rh)
-{
-    (void) rh;
-    cquickdraw_unimplemented("FrameRgn");
-}
-
-void PaintRgn(RgnHandle rh)
-{
-    (void) rh;
-    cquickdraw_unimplemented("PaintRgn");
-}
-
-void EraseRgn(RgnHandle rh)
-{
-    (void) rh;
-    cquickdraw_unimplemented("EraseRgn");
-}
-
-void InvertRgn(RgnHandle rh)
-{
-    (void) rh;
-    cquickdraw_unimplemented("InvertRgn");
-}
-
-void FillRgn(RgnHandle rh, const Pattern * pat)
-{
-    (void) rh;
-    (void) pat;
-    cquickdraw_unimplemented("FillRgn");
 }
 
 void FramePoly(PolyHandle poly)
@@ -781,36 +406,6 @@ void MeasureText(INTEGER n, Ptr text, Ptr chars)
     (void) text;
     (void) chars;
     cquickdraw_unimplemented("MeasureText");
-}
-
-void TextFont(INTEGER f)
-{
-    (void) f;
-    cquickdraw_unimplemented("TextFont");
-}
-
-void TextFace(INTEGER thef)
-{
-    (void) thef;
-    cquickdraw_unimplemented("TextFace");
-}
-
-void TextMode(INTEGER m)
-{
-    (void) m;
-    cquickdraw_unimplemented("TextMode");
-}
-
-void TextSize(INTEGER s)
-{
-    (void) s;
-    cquickdraw_unimplemented("TextSize");
-}
-
-void SpaceExtra(Fixed e)
-{
-    (void) e;
-    cquickdraw_unimplemented("SpaceExtra");
 }
 
 void DrawChar(CharParameter thec)
