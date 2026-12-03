@@ -77,11 +77,13 @@ public extension Port {
 
     /// ScrollRect: the pixels in a rectangle moved by (dh, dv), and the part
     /// left behind erased. Returns that part, which the program redraws
-    /// (the update region).
+    /// (the update region). The port's rectangle does not limit it: Mac OS
+    /// 9.2.2 scrolled all of a rectangle that reached past it, within the
+    /// pixels, clip region and visible region.
     @discardableResult
     func scroll(_ rect: Rect, dh: Int16, dv: Int16) -> Region {
         guard let pixels else { return Region() }
-        let area = drawableRegion.intersection(Region(rect: rect))
+        let area = Region(rect: rect.intersection(pixelBounds)).intersection(clipRegion).intersection(visibleRegion)
         guard !area.isEmpty else { return Region() }
         let bounds = area.bounds
         let moved = area.offsetBy(dh: dh, dv: dv).intersection(area)
@@ -97,7 +99,7 @@ public extension Port {
         }
         for (point, value) in copies { pixels.setValue(value, at: point) }
         let update = Region(rect: bounds).intersection(area).subtracting(moved)
-        draw(update, pattern: backPattern, mode: .patCopy)
+        draw(clipped: update, pattern: backPattern, mode: .patCopy)
         return update
     }
 

@@ -81,11 +81,13 @@ import Graphite2D
         #expect(port.pixels?.color(at: Point(v: 0, h: 0)) == .black)
         // patOr leaves what the pattern's clear bits fall on.
         #expect(port.pixels?.color(at: Point(v: 0, h: 1)) == .white)
-        // The pattern is the port's, from its pixels' origin.
+        // The pattern repeats from the local coordinates' origin, wherever
+        // the pixels are.
         port.setOrigin(h: 1, v: 0)
         port.pen.mode = .patCopy
         port.perform(.paint, rect: Rect(top: 4, left: 1, bottom: 5, right: 3))
-        #expect(port.pixels?.color(at: Point(v: 4, h: 1)) == .black)
+        #expect(port.pixels?.color(at: Point(v: 4, h: 1)) == .white)
+        #expect(port.pixels?.color(at: Point(v: 4, h: 2)) == .black)
     }
 
     @Test func frameRegion() throws {

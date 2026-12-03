@@ -1,7 +1,9 @@
 // Drawing in a port, as QuickDraw draws: every shape becomes the region it
 // covers, which is drawn with a pattern and a transfer mode, clipped to the
 // port's rectangle, clip region and visible region. A pattern's bits are
-// the foreground color and its clear bits the background color.
+// the foreground color and its clear bits the background color. Patterns
+// repeat from the origin of the port's local coordinates, as Mac OS 9.2.2
+// drew them.
 
 import GraphiteCore
 
@@ -27,10 +29,13 @@ public extension Port {
     /// Draws a region with a pattern and mode, in the port's colors, where
     /// the port can draw.
     func draw(_ region: Region, pattern: Pattern, mode: TransferMode) {
-        guard let pixels else { return }
-        let area = region.intersection(drawableRegion)
-        guard !area.isEmpty else { return }
-        let origin = pixelBounds.topLeft
+        draw(clipped: region.intersection(drawableRegion), pattern: pattern, mode: mode)
+    }
+
+    /// Draws a region already clipped to what may be drawn, which must lie
+    /// within the pixels.
+    internal func draw(clipped area: Region, pattern: Pattern, mode: TransferMode) {
+        guard let pixels, !area.isEmpty else { return }
         // The fast case: one color copied over what is there.
         if mode.base == .patCopy, pattern.isSolid {
             let value = pixels.value(for: pattern.rows[0] == 0 ? backColor : foreColor)
@@ -41,7 +46,7 @@ public extension Port {
             for v in rect.top ..< rect.bottom {
                 for h in rect.left ..< rect.right {
                     let point = Point(v: v, h: h)
-                    let isSet = pattern.isSet(at: point - origin)
+                    let isSet = pattern.isSet(at: point)
                     guard let existing = pixels.color(at: point) else { continue }
                     let color = mode.combine(isForeground: isSet, drawn: foreColor, existing: existing,
                                              fore: foreColor, back: backColor, opColor: opColor)

@@ -587,3 +587,31 @@ behind the next one, an active window sent behind stops being active,
 `beginUpdate` narrows the visible region and leaves the clip region, `showHide`
 shows or hides a window where it is, and a moved window takes its update
 region with it.
+
+## QuickDraw drawing
+
+`QuickDrawDrawingCapture.c` draws in a port of its own over a 64 by 32 pixel
+bitmap in memory, never the screen, and prints the bitmap's rows after filling,
+erasing and painting with ports whose bounds and port rectangle are moved about,
+ovals, round rectangles, arcs, lines, frames, regions, the pattern modes,
+`ScrollRect` and `BitMapToRegion`. It ran from the Finder on Mac OS 9.2.2 in
+UTM. It writes `QDDraw.txt`, kept here as
+`QuickDrawDrawing-macos-9.2.2-ppc.txt` (CR line endings).
+
+- Patterns repeated from the origin of the port's local coordinates, not from
+  the corner of its bitmap or of its port rectangle.
+- A line was drawn from its upper end, whichever end it started at, by a fixed
+  point slope: a steep line has one pixel a row, where it crosses the middle of
+  the row; a shallow line has, in each row, the pixels from where it crosses
+  the middle of the row above to where it crosses the middle of this one. A
+  line leaning left mirrored one leaning right. The pen hangs below and to the
+  right. Exact diagonals leaning left were not drawn.
+- `ScrollRect` was not limited by the port rectangle: with it shrunk, all of
+  the rectangle given still scrolled, within the bitmap, clipRgn and visRgn.
+  Whether other drawing stops at the port rectangle was not measured, since
+  visRgn matched it in every case.
+
+`DrawingCaptureTests` makes the probe's calls through libQuickDraw and compares
+every line. Five pictures still differ, 51 pixels in all, and the test lists
+them: a 9 by 51 oval; filled and framed round rectangles with 16 by 10
+corners; and `PaintArc` where an arc's angles end.
