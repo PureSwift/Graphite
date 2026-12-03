@@ -64,7 +64,7 @@ import GraphiteCore
 
     @Test func roundTrips() {
         let values: [Double] = [0, -0.0, 1, -1, 0.5, 3.141592653589793, 1e-300, -1e300, .leastNonzeroMagnitude,
-                                .leastNormalMagnitude, .greatestFiniteMagnitude, 5e-324 * 3, .infinity, -.infinity]
+                                .leastNormalMagnitude, .greatestFiniteMagnitude, Double(bitPattern: 1), 5e-324 * 3, .infinity, -.infinity]
         for value in values {
             let extended = Extended80(value)
             #expect(extended.doubleValue == value, "\(value)")
@@ -75,7 +75,9 @@ import GraphiteCore
     }
 
     @Test func normalizesDenormals() {
-        let extended = Extended80(Double.leastNonzeroMagnitude)
+        // The smallest denormal, which `leastNonzeroMagnitude` isn't on
+        // 32-bit ARM.
+        let extended = Extended80(Double(bitPattern: 1))
         #expect(extended.mantissa == 1 << 63)
         #expect(extended.exponent == -1074)
     }

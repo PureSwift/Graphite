@@ -78,7 +78,10 @@ public struct Extended80: Hashable, Sendable {
         if leading > Double.greatestFiniteMagnitude.exponent {
             return Double(sign: sign, exponent: 0, significand: .infinity)
         }
-        if leading < Double.leastNonzeroMagnitude.exponent - 1 {
+        // Below half the smallest denormal, 2^-1074. Not asked of
+        // `leastNonzeroMagnitude`, which on 32-bit ARM is the smallest
+        // normal number.
+        if leading < -1075 {
             return Double(sign: sign, exponent: 0, significand: 0)
         }
         return Double(sign: sign, exponent: exponent - 63, significand: Double(mantissa))
