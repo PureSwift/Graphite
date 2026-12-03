@@ -870,6 +870,23 @@ window. The output is `ObjectSpecifier-macos-9.2.2-ppc.txt` (CR line endings).
 `Descriptor.objectSpecifier(desiredClass:container:keyForm:keyData:)` builds
 one, and `ObjectSpecifierTests` compares its bytes with the capture.
 
+## Window frames
+
+`WindowFrameCapture.c` draws a zoomable document window with a close box
+(procID 8, as BBEdit Lite 6.1 opens) and its two scroll bars on a 32-bit
+screen, and reads the screen back: two sizes, each active with the bars
+highlighted 254, with nothing to scroll, at two thumb positions, and
+inactive. The output is `WindowFrame-macos-9.2.2-ppc.txt` (CR line endings):
+each picture's structure and content boxes, then a line of `count*rrggbb`
+runs per row of pixels, from two pixels outside the structure.
+
+- The structure is 22 pixels above the content, 6 left and 7 right and below,
+  as the window record capture found.
+- The pictures include what was behind the window where the structure box
+  does not cover it, and its shadow.
+- The VM keeps both scroll arrows together at the end of each bar.
+- Nothing draws from this capture yet.
+
 ## Control records
 
 `ControlRecordCapture.c` makes two scroll bars in a window of its own, the
