@@ -31,12 +31,18 @@ public final class Control {
     /// GetControlValue, SetControlValue: the control's setting — a button's
     /// 0, a checkbox's or radio button's 0 or 1, a scroll bar's place in
     /// its range, a pop-up menu's chosen item from 1.
-    public var value: Int32 = 0 {
-        didSet { value = min(max(value, minimum), max(minimum, maximum)) }
+    public var value: Int32 {
+        get { pinnedValue }
+        set { pinnedValue = min(max(newValue, minimum), max(minimum, maximum)) }
     }
 
-    /// GetControlMinimum, SetControlMinimum.
-    public var minimum: Int32 = 0
+    private var pinnedValue: Int32 = 0
+
+    /// GetControlMinimum, SetControlMinimum. A scroll bar's value moves into
+    /// the new range, as Mac OS 9.2.2 moved it.
+    public var minimum: Int32 = 0 {
+        didSet { pinScrollBar() }
+    }
 
     /// GetControlMaximum, SetControlMaximum. A scroll bar whose maximum
     /// meets its minimum is inactive, as the classic's definition made it,
@@ -44,7 +50,16 @@ public final class Control {
     /// menu's resource ID in its minimum and its title's width in its
     /// maximum, so a maximum below a minimum is allowed: the classic's own
     /// fields were the program's to read.
-    public var maximum: Int32 = 0
+    ///
+    /// A scroll bar's value moves into the new range, and to a maximum that
+    /// is below the minimum.
+    public var maximum: Int32 = 0 {
+        didSet { pinScrollBar() }
+    }
+
+    private func pinScrollBar() {
+        if kind == .scrollBar { pinnedValue = min(max(pinnedValue, minimum), maximum) }
+    }
 
     /// GetControlReference, SetControlReference: whatever the program
     /// keeps with the control. A pop-up menu keeps its menu's resource ID.
