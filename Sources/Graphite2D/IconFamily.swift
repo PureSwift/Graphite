@@ -23,11 +23,11 @@ public struct IconFamily: Sendable {
         var reader = BigEndianReader(bytes)
         do {
             guard try reader.read(UInt32.self) == FourCharCode("icns").rawValue else { throw MacError.parameter }
-            let length = min(Int(try reader.read(UInt32.self)), reader.count)
+            let length = min(Int(clamping: try reader.read(UInt32.self)), reader.count)
             members = [:]
             while reader.offset + 8 <= length {
                 let type = FourCharCode(try reader.read(UInt32.self))
-                let size = Int(try reader.read(UInt32.self))
+                let size = Int(clamping: try reader.read(UInt32.self))
                 guard size >= 8 else { throw MacError.parameter }
                 members[type] = Array(try reader.readBytes(size - 8))
             }
