@@ -182,7 +182,7 @@ let package = Package(
         ),
         .target(
             name: "GraphiteControls",
-            dependencies: ["GraphiteCore"]
+            dependencies: ["GraphiteCore", "Graphite2D"]
         ),
         .target(
             name: "GraphiteDialogs",
@@ -231,7 +231,7 @@ let package = Package(
         ),
         .testTarget(
             name: "GraphiteWindowsTests",
-            dependencies: ["GraphiteWindows", "Graphite2D"]
+            dependencies: ["GraphiteWindows", "GraphiteControls", "Graphite2D"]
         ),
         .testTarget(
             name: "GraphiteMenusTests",
@@ -239,7 +239,7 @@ let package = Package(
         ),
         .testTarget(
             name: "GraphiteControlsTests",
-            dependencies: ["GraphiteControls"]
+            dependencies: ["GraphiteControls", "Graphite2D"]
         ),
         .testTarget(
             name: "GraphiteDialogsTests",
