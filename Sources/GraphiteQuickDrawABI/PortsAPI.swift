@@ -36,7 +36,7 @@ public func InitGraf(_ gp: UnsafeMutablePointer<GrafPtr?>?) {
 /// it has none.
 @c @implementation
 public func InitPort(_ p: GrafPtr?) {
-    guard let p else { return fail() }
+    guard let p, !PortRef(p).isColor else { return fail() }
     CurrentPort.port = p
     let visible = p.pointee.visRgn ?? RegionStorage.make()
     let clip = p.pointee.clipRgn ?? RegionStorage.make()
@@ -64,7 +64,7 @@ public func InitPort(_ p: GrafPtr?) {
 /// InitPort on a record that holds nothing yet.
 @c @implementation
 public func OpenPort(_ p: GrafPtr?) {
-    guard let p else { return fail() }
+    guard let p, !PortRef(p).isColor else { return fail() }
     p.pointee.visRgn = nil
     p.pointee.clipRgn = nil
     InitPort(p)
@@ -73,7 +73,7 @@ public func OpenPort(_ p: GrafPtr?) {
 /// Frees the port's regions. A current port stays current, and draws nothing.
 @c @implementation
 public func ClosePort(_ p: GrafPtr?) {
-    guard let p else { return fail() }
+    guard let p, !PortRef(p).isColor else { return fail() }
     Recordings.forget(p)
     p.pointee.rgnSave = nil
     p.pointee.polySave = nil
@@ -100,8 +100,9 @@ public func GetPort(_ pp: UnsafeMutablePointer<GrafPtr?>?) {
 
 @c @implementation
 public func SetPortBits(_ bm: UnsafeMutablePointer<CQuickDraw.BitMap>?) {
-    guard let bm, let port = currentPort() else { return fail() }
-    port.pointee.portBits = bm.pointee
+    // A color port's pixels are a pixel map's, which SetPortPix would change.
+    guard let bm, let port = currentPort(), !port.isColor else { return fail() }
+    port.pointer.pointee.portBits = bm.pointee
 }
 
 @c @implementation
@@ -122,31 +123,31 @@ public func SetOrigin(_ h: Int16, _ v: Int16) {
 @c @implementation
 public func SetClip(_ r: RgnHandle?) {
     guard let port = currentPort() else { return }
-    CopyRgn(r, port.pointee.clipRgn)
+    CopyRgn(r, port.clipRgn)
 }
 
 @c @implementation
 public func GetClip(_ r: RgnHandle?) {
     guard let port = currentPort() else { return }
-    CopyRgn(port.pointee.clipRgn, r)
+    CopyRgn(port.clipRgn, r)
 }
 
 @c @implementation
 public func ClipRect(_ r: UnsafeMutablePointer<CQuickDraw.Rect>?) {
     guard let port = currentPort() else { return }
-    RectRgn(port.pointee.clipRgn, r)
+    RectRgn(port.clipRgn, r)
 }
 
 @c @implementation
 public func LocalToGlobal(_ pt: UnsafeMutablePointer<CQuickDraw.Point>?) {
     guard let pt, let port = currentPort() else { return fail() }
-    pt.pointee = (GraphiteCore.Point(pt.pointee) - GraphiteCore.Rect(port.pointee.portBits.bounds).topLeft).c
+    pt.pointee = (GraphiteCore.Point(pt.pointee) - GraphiteCore.Rect(port.bounds).topLeft).c
 }
 
 @c @implementation
 public func GlobalToLocal(_ pt: UnsafeMutablePointer<CQuickDraw.Point>?) {
     guard let pt, let port = currentPort() else { return fail() }
-    pt.pointee = (GraphiteCore.Point(pt.pointee) + GraphiteCore.Rect(port.pointee.portBits.bounds).topLeft).c
+    pt.pointee = (GraphiteCore.Point(pt.pointee) + GraphiteCore.Rect(port.bounds).topLeft).c
 }
 
 /// Whether the pixel right of and below a point, in local coordinates, is
@@ -154,6 +155,9 @@ public func GlobalToLocal(_ pt: UnsafeMutablePointer<CQuickDraw.Point>?) {
 @c @implementation
 public func GetPixel(_ h: Int16, _ v: Int16) -> QDBoolean {
     guard let port = currentPort() else { return boolean(false) }
-    let pixels = enginePort(port.pointee).pixels
-    return boolean(pixels?.value(at: GraphiteCore.Point(v: v, h: h)) == 1)
+    guard let pixels = enginePort(port).pixels, let value = pixels.value(at: GraphiteCore.Point(v: v, h: h)) else {
+        return boolean(false)
+    }
+    // Indexed pixels but 0 count, and direct ones that are black.
+    return boolean(pixels.format.isIndexed ? value != 0 : value & 0x00FF_FFFF == 0)
 }
