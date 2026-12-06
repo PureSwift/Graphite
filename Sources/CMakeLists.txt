@@ -37,7 +37,7 @@ graphite_add_library(GraphiteMenus)
 target_link_libraries(GraphiteMenus PUBLIC GraphiteCore)
 
 graphite_add_library(GraphiteControls)
-target_link_libraries(GraphiteControls PUBLIC GraphiteCore)
+target_link_libraries(GraphiteControls PUBLIC GraphiteCore Graphite2D)
 
 graphite_add_library(GraphiteDialogs)
 target_link_libraries(GraphiteDialogs PUBLIC
