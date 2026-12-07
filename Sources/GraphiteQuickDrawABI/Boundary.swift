@@ -13,6 +13,7 @@ typealias CRegion = CQuickDraw.Region
 enum QuickDrawError {
     static let none: Int16 = 0
     static let parameter: Int16 = -50
+    static let resourceNotFound: Int16 = -192
 }
 
 func succeed() { cquickdraw_set_error(QuickDrawError.none) }
