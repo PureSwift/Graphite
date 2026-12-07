@@ -1,5 +1,5 @@
-// PtToAngle: the angle of a point seen from a rectangle's center, by way of
-// the slopes QuickDraw keeps for whole degrees. The slopes and the rounding are
+// PtToAngle, SlopeFromAngle and AngleFromSlope: the angle of a point seen from a
+// rectangle's center, by way of the slopes QuickDraw keeps for whole degrees. The slopes and the rounding are
 // what Mac OS 9.2.2 gave (ReferenceTests/Retro68/Utilities-macos-9.2.2-ppc.txt).
 
 import GraphiteCore
@@ -24,6 +24,31 @@ private let slopes: [Int] = [
 /// AngleFromSlope stays with a degree until the slope is this much past its.
 private let margin = 501
 
+/// SlopeFromAngle: the slope QuickDraw keeps for a whole angle, in 16.16 fixed
+/// point. Angles from 1 to 89 give the negative of the table's slope, 90 gives
+/// the largest, and 91 to 180 give the slope of the supplementary angle. Only 0
+/// through 180 were captured; others give 0.
+public func slope(fromAngle angle: Int16) -> Int32 {
+    switch angle {
+    case 0: return 0
+    case 1..<90: return -Int32(slopes[Int(angle)])
+    case 90: return .max
+    case 91...180: return Int32(slopes[180 - Int(angle)])
+    default: return 0
+    }
+}
+
+/// AngleFromSlope: the whole angle, 0 through 180, whose slope is nearest. A
+/// negative slope gives 0 to 90, a positive one or zero gives 90 to 180.
+public func angle(fromSlope slope: Int32) -> Int16 {
+    let degrees = degrees(forMagnitude: abs(Int64(slope)))
+    return Int16(slope < 0 ? degrees : 180 - degrees)
+}
+
+private func degrees(forMagnitude slope: Int64) -> Int {
+    slopes.firstIndex { slope < Int64($0 + margin) } ?? 90
+}
+
 extension Rect {
 
     /// PtToAngle: degrees clockwise from twelve o'clock, scaled so that 45
@@ -45,8 +70,8 @@ extension Rect {
         } else {
             // Either product, and the shifted one, can pass 32 bits.
             let across = Int64(dh) * Int64(height), down = Int64(dv) * Int64(width)
-            let slope = Int(min((abs(across) << 16) / abs(down), Int64(Int32.max)))
-            let degrees = slopes.firstIndex { slope < $0 + margin } ?? 90
+            let slope = min((abs(across) << 16) / abs(down), Int64(Int32.max))
+            let degrees = degrees(forMagnitude: slope)
             half = (across < 0) != (down < 0) ? degrees : 180 - degrees
         }
         return Int16(dh < 0 ? (half + 180) % 360 : half)
