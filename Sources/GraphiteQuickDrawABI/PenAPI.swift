@@ -1,5 +1,5 @@
 // The pen, the port's colors and background pattern, and its text settings:
-// fields of the current port. LineTo and Line draw.
+// fields of the current port. LineTo and Line draw, through the port's lineProc.
 
 import CQuickDraw
 import GraphiteCore
@@ -70,12 +70,13 @@ public func Move(_ dh: Int16, _ dv: Int16) {
 
 @c @implementation
 public func LineTo(_ h: Int16, _ v: Int16) {
-    drawing { $0.line(to: GraphiteCore.Point(v: v, h: h)) }
+    drawLine(to: CPoint(v: v, h: h))
 }
 
 @c @implementation
 public func Line(_ dh: Int16, _ dv: Int16) {
-    drawing { $0.line(dh: dh, dv: dv) }
+    guard let record = currentPort() else { return }
+    drawLine(to: CPoint(v: record.pnLoc.v &+ dv, h: record.pnLoc.h &+ dh))
 }
 
 @c @implementation
