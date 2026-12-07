@@ -3,6 +3,7 @@
 // writes of a port goes through here.
 
 import CQuickDraw
+import Graphite2D
 
 typealias CHandle = UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>
 
@@ -12,11 +13,24 @@ struct PortRef {
 
     init(_ pointer: GrafPtr) { self.pointer = pointer }
 
-    /// The graphics world the port is, if it is one. Only NewGWorld makes
-    /// color ports here, so nothing else is taken for one.
-    var world: World? { Worlds.world(UnsafeMutableRawPointer(pointer)) }
+    /// What the library gave the port, if it is a color port: one OpenCPort
+    /// or NewGWorld made.
+    var owned: ColorPorts.Owned? { ColorPorts.owned(UnsafeMutableRawPointer(pointer)) }
 
-    var isColor: Bool { world != nil }
+    var isColor: Bool { owned != nil }
+
+    /// The variables of a color port.
+    var variables: UnsafeMutablePointer<CGrafVariables>? {
+        guard isColor, let block = color.pointee.grafVars?.pointee else { return nil }
+        return UnsafeMutableRawPointer(block).assumingMemoryBound(to: CGrafVariables.self)
+    }
+
+    /// A color port's fgColor and bkColor are the pixel values of its colors.
+    func colorsChanged() {
+        guard isColor, let map = color.pointee.portPixMap?.pointee, let buffer = pixels(ofMap: map) else { return }
+        color.pointee.fgColor = .init(truncatingIfNeeded: buffer.value(for: Graphite2D.RGBColor(color.pointee.rgbFgColor)))
+        color.pointee.bkColor = .init(truncatingIfNeeded: buffer.value(for: Graphite2D.RGBColor(color.pointee.rgbBkColor)))
+    }
 
     var color: CGrafPtr { UnsafeMutableRawPointer(pointer).assumingMemoryBound(to: CQuickDraw.CGrafPort.self) }
 
@@ -51,27 +65,58 @@ struct PortRef {
         nonmutating set { set(\.clipRgn, \.clipRgn, newValue) }
     }
 
-    // A color port keeps each of its patterns in a PixPat.
+    // A color port keeps each of its patterns in a PixPat. Setting one of
+    // bits puts the port's own back.
 
     var bkPat: CPattern {
         get { isColor ? color.pointee.bkPixPat.pointee!.pointee.pat1Data : pointer.pointee.bkPat }
         nonmutating set {
-            if isColor { color.pointee.bkPixPat.pointee!.pointee.pat1Data = newValue } else { pointer.pointee.bkPat = newValue }
+            if let own = owned?.background {
+                PixPats.set(own, newValue)
+                color.pointee.bkPixPat = own
+            } else {
+                pointer.pointee.bkPat = newValue
+            }
         }
+    }
+
+    /// The background pattern as the engine draws it.
+    var backgroundPattern: Graphite2D.Pattern {
+        isColor ? PixPats.pattern(color.pointee.bkPixPat) : Graphite2D.Pattern(pointer.pointee.bkPat)
     }
 
     var pnPat: CPattern {
         get { isColor ? color.pointee.pnPixPat.pointee!.pointee.pat1Data : pointer.pointee.pnPat }
         nonmutating set {
-            if isColor { color.pointee.pnPixPat.pointee!.pointee.pat1Data = newValue } else { pointer.pointee.pnPat = newValue }
+            if let own = owned?.pen {
+                PixPats.set(own, newValue)
+                color.pointee.pnPixPat = own
+            } else {
+                pointer.pointee.pnPat = newValue
+            }
         }
+    }
+
+    /// The pen pattern as the engine draws it.
+    var penPattern: Graphite2D.Pattern {
+        isColor ? PixPats.pattern(color.pointee.pnPixPat) : Graphite2D.Pattern(pointer.pointee.pnPat)
     }
 
     var fillPat: CPattern {
         get { isColor ? color.pointee.fillPixPat.pointee!.pointee.pat1Data : pointer.pointee.fillPat }
         nonmutating set {
-            if isColor { color.pointee.fillPixPat.pointee!.pointee.pat1Data = newValue } else { pointer.pointee.fillPat = newValue }
+            if let own = owned?.fill {
+                PixPats.set(own, newValue)
+                color.pointee.fillPixPat = own
+            } else {
+                pointer.pointee.fillPat = newValue
+            }
         }
+    }
+
+    /// The fill pattern as the engine draws it.
+    var fillPattern: Graphite2D.Pattern {
+        isColor ? PixPats.pattern(color.pointee.fillPixPat) : Graphite2D.Pattern(pointer.pointee.fillPat)
     }
 
     var pnLoc: CPoint {
@@ -134,6 +179,19 @@ struct PortRef {
     var rgnSave: CHandle? {
         get { field(\.rgnSave, \.rgnSave) }
         nonmutating set { set(\.rgnSave, \.rgnSave, newValue) }
+    }
+
+    var picSave: CHandle? {
+        get { field(\.picSave, \.picSave) }
+        nonmutating set { set(\.picSave, \.picSave, newValue) }
+    }
+
+    /// The procedures a program installed; a CQDProcs starts as a QDProcs
+    /// does.
+    var procs: CQuickDraw.QDProcs? {
+        let record = isColor ? color.pointee.grafProcs.map { UnsafeMutableRawPointer($0) }
+            : pointer.pointee.grafProcs.map { UnsafeMutableRawPointer($0) }
+        return record?.load(as: CQuickDraw.QDProcs.self)
     }
 
     var polySave: CHandle? {
