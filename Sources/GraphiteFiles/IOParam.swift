@@ -160,3 +160,18 @@ public enum IOParamGuestCodec {
         return fields
     }
 }
+
+/// A Carbon I/O completion UPP holds the callback's address. The host
+/// supplies the dispatcher because the callback follows the guest ABI.
+public struct IOCompletionUPP: Sendable {
+    public let address: UInt
+
+    public init(address: UInt) {
+        self.address = address
+    }
+
+    public func invoke(parameterBlock: UInt, using dispatcher: (UInt, UInt) -> Void) {
+        guard address != 0 else { return }
+        dispatcher(address, parameterBlock)
+    }
+}
