@@ -18,9 +18,9 @@ private func scalars(_ bytes: UnsafeBufferPointer<UInt8>) -> String.UnicodeScala
     MacRoman.decode(bytes).unicodeScalars
 }
 
-/// A Pascal string's characters.
-private func characters(_ string: UnsafePointer<UInt8>) -> String.UnicodeScalarView {
-    scalars(UnsafeBufferPointer(start: string + 1, count: Int(string.pointee)))
+/// A Pascal string's bytes, past its length.
+private func bytes(of string: UnsafePointer<UInt8>) -> UnsafeMutablePointer<CChar> {
+    UnsafeMutableRawPointer(mutating: UnsafeRawPointer(string + 1)).assumingMemoryBound(to: CChar.self)
 }
 
 /// `count` characters from `first` bytes into a buffer.
@@ -29,39 +29,32 @@ private func characters(_ text: UnsafeMutablePointer<CChar>, _ first: Int16, _ c
     return scalars(UnsafeBufferPointer(start: start, count: max(0, Int(count))))
 }
 
-private func draw(_ characters: String.UnicodeScalarView) {
-    drawing { $0.drawText(characters, fonts: Fonts.registry) }
-}
-
-private func width(_ characters: String.UnicodeScalarView) -> Int16 {
-    guard let record = currentPort() else { return 0 }
-    return Int16(clamping: enginePort(record).textWidth(characters, fonts: Fonts.registry))
-}
-
-private func character(_ code: Int16) -> String.UnicodeScalarView {
-    withUnsafeBytes(of: UInt8(truncatingIfNeeded: code)) { scalars($0.bindMemory(to: UInt8.self)) }
+/// A character, as the byte the procedures are given.
+private func withCharacter<Result>(_ code: Int16, _ body: (UnsafeMutablePointer<CChar>) -> Result) -> Result {
+    var byte = CChar(truncatingIfNeeded: code)
+    return withUnsafeMutablePointer(to: &byte, body)
 }
 
 @c @implementation
 public func DrawChar(_ thec: Int16) {
-    draw(character(thec))
+    withCharacter(thec) { drawText(1, $0) }
 }
 
 @c @implementation
 public func DrawString(_ s: UnsafePointer<UInt8>?) {
     guard let s else { return fail() }
-    draw(characters(s))
+    drawText(Int16(s.pointee), bytes(of: s))
 }
 
 @c @implementation
 public func DrawText(_ tb: UnsafeMutablePointer<CChar>?, _ fb: Int16, _ bc: Int16) {
     guard let tb else { return fail() }
-    draw(characters(tb, fb, bc))
+    drawText(max(0, bc), tb + Int(fb))
 }
 
 @c @implementation
 public func CharWidth(_ thec: Int16) -> Int16 {
-    width(character(thec))
+    withCharacter(thec) { measuredWidth(1, $0) }
 }
 
 @c @implementation
@@ -70,7 +63,7 @@ public func StringWidth(_ s: UnsafePointer<UInt8>?) -> Int16 {
         fail()
         return 0
     }
-    return width(characters(s))
+    return measuredWidth(Int16(s.pointee), bytes(of: s))
 }
 
 @c @implementation
@@ -79,7 +72,7 @@ public func TextWidth(_ tb: UnsafeMutablePointer<CChar>?, _ fb: Int16, _ bc: Int
         fail()
         return 0
     }
-    return width(characters(tb, fb, bc))
+    return measuredWidth(max(0, bc), tb + Int(fb))
 }
 
 @c @implementation
