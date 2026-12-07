@@ -6,6 +6,7 @@
 // components, alpha first when there are four; 16-bit ones two bytes at a
 // time.
 
+import struct Foundation.Data
 import GraphiteCore
 
 enum PicturePixels {
@@ -23,7 +24,7 @@ enum PicturePixels {
     /// A bitmap's or pixel map's record and color table, after the opcode
     /// and, for DirectBits, its baseAddr. `isDirect` says there's no color
     /// table.
-    static func readHeader(_ reader: inout BigEndianReader, isDirect: Bool) throws -> Header {
+    static func readHeader(_ reader: inout PictureReader, isDirect: Bool) throws -> Header {
         let rawRowBytes = try reader.read(UInt16.self)
         let isPixelMap = rawRowBytes & 0x8000 != 0
         let rowBytes = Int(rawRowBytes & 0x3FFF)
@@ -46,7 +47,7 @@ enum PicturePixels {
 
     /// The pixels a header's record says, after the rectangles, mode and
     /// mask region that come between them in a picture.
-    static func readPixels(_ reader: inout BigEndianReader, _ header: Header) throws -> PixelBuffer {
+    static func readPixels(_ reader: inout PictureReader, _ header: Header) throws -> PixelBuffer {
         let rowBytes = header.rowBytes, bounds = header.bounds, depth = header.depth
         let packType = header.packType, componentCount = header.componentCount, colorTable = header.colorTable
         let height = max(0, bounds.height), width = max(0, bounds.width)
@@ -99,7 +100,7 @@ enum PicturePixels {
 
     /// A row's bytes: as they are under 8 bytes, else packed after their
     /// packed length.
-    private static func readRow(_ reader: inout BigEndianReader, rowBytes: Int, unit: Int, count: Int? = nil) throws -> [UInt8] {
+    private static func readRow(_ reader: inout PictureReader, rowBytes: Int, unit: Int, count: Int? = nil) throws -> [UInt8] {
         let wanted = count ?? rowBytes
         guard rowBytes >= 8 else { return Array(try reader.readBytes(wanted)) }
         let packedLength = rowBytes > 250 ? Int(try reader.read(UInt16.self)) : Int(try reader.read(UInt8.self))
@@ -113,6 +114,12 @@ enum PicturePixels {
         bytes.withUnsafeBytes { (buffer.baseAddress + row * buffer.rowBytes).copyMemory(from: $0.baseAddress!, byteCount: count) }
     }
 
+    static func readRect(_ reader: inout PictureReader) throws -> Rect {
+        var bytes = BigEndianReader(Data(try reader.readBytes(8)))
+        return try readRect(&bytes)
+    }
+
+    /// A rectangle in a part of a picture taken out of it.
     static func readRect(_ reader: inout BigEndianReader) throws -> Rect {
         let top = Int16(bitPattern: try reader.read(UInt16.self)), left = Int16(bitPattern: try reader.read(UInt16.self))
         let bottom = Int16(bitPattern: try reader.read(UInt16.self)), right = Int16(bitPattern: try reader.read(UInt16.self))
@@ -120,12 +127,9 @@ enum PicturePixels {
     }
 
     /// A color table as pictures and 'clut's keep it.
-    static func readColorTable(_ reader: inout BigEndianReader) throws -> ColorTable {
-        let start = reader.offset
-        try reader.skip(6)
-        let count = Int(try reader.read(UInt16.self)) + 1
-        let table = try ColorTable(clut: Array(reader.bytes[start ..< min(reader.bytes.count, start + 8 + count * 8)]))
-        try reader.seek(to: start + 8 + count * 8)
-        return table
+    static func readColorTable(_ reader: inout PictureReader) throws -> ColorTable {
+        let head = try reader.readBytes(8)
+        let count = Int(UInt16(head[6]) << 8 | UInt16(head[7]) &+ 1)
+        return try ColorTable(clut: head + (try reader.readBytes(count * 8)))
     }
 }
