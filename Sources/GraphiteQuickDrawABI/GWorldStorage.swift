@@ -21,7 +21,7 @@ extension Graphite2D.RGBColor {
 }
 
 /// A handle: a master pointer and what it points to.
-private func newHandle<T>(_ value: T) -> UnsafeMutablePointer<UnsafeMutablePointer<T>?> {
+func newHandle<T>(_ value: T) -> UnsafeMutablePointer<UnsafeMutablePointer<T>?> {
     let block = UnsafeMutablePointer<T>.allocate(capacity: 1)
     block.initialize(to: value)
     let handle = UnsafeMutablePointer<UnsafeMutablePointer<T>?>.allocate(capacity: 1)
@@ -29,7 +29,7 @@ private func newHandle<T>(_ value: T) -> UnsafeMutablePointer<UnsafeMutablePoint
     return handle
 }
 
-private func dispose<T>(_ handle: UnsafeMutablePointer<UnsafeMutablePointer<T>?>) {
+func disposeHandle<T>(_ handle: UnsafeMutablePointer<UnsafeMutablePointer<T>?>) {
     if let block = handle.pointee { UnsafeMutableRawPointer(block).deallocate() }
     handle.deallocate()
 }
@@ -39,12 +39,12 @@ private func dispose<T>(_ handle: UnsafeMutablePointer<UnsafeMutablePointer<T>?>
 /// Where a ColorTable's entries start: ctSeed, ctFlags and ctSize come first.
 private let entriesOffset = 8
 
-private func entries(_ table: UnsafeMutablePointer<CColorTable>) -> UnsafeMutablePointer<CColorSpec> {
+func entries(_ table: UnsafeMutablePointer<CColorTable>) -> UnsafeMutablePointer<CColorSpec> {
     (UnsafeMutableRawPointer(table) + entriesOffset).assumingMemoryBound(to: CColorSpec.self)
 }
 
 /// A table of the colors, with the flags and seed given.
-private func newTable(_ colors: [Graphite2D.RGBColor], flags: UInt16, seed: Int32) -> CTabHandle {
+func newTable(_ colors: [Graphite2D.RGBColor], flags: UInt16, seed: Int32) -> CTabHandle {
     let size = entriesOffset + max(1, colors.count) * MemoryLayout<CColorSpec>.stride
     let memory = UnsafeMutableRawPointer.allocate(byteCount: size, alignment: 8)
     memory.initializeMemory(as: UInt8.self, repeating: 0, count: size)
@@ -59,7 +59,7 @@ private func newTable(_ colors: [Graphite2D.RGBColor], flags: UInt16, seed: Int3
 }
 
 /// The colors of a table, by pixel value.
-private func colors(of handle: CTabHandle?) -> [Graphite2D.RGBColor]? {
+func colors(of handle: CTabHandle?) -> [Graphite2D.RGBColor]? {
     guard let table = handle?.pointee else { return nil }
     let count = Int(table.pointee.ctSize) + 1
     guard count > 0, count <= 256 else { return nil }
@@ -72,6 +72,13 @@ private func colors(of handle: CTabHandle?) -> [Graphite2D.RGBColor]? {
         if slot >= 0, slot < count { colors[slot] = Graphite2D.RGBColor(entry.rgb) }
     }
     return colors
+}
+
+/// The entries ReserveEntry marked in a device's table.
+private func reserved(in handle: CTabHandle?) -> Set<Int> {
+    guard let table = handle?.pointee, table.pointee.ctFlags & 0x8000 != 0 else { return [] }
+    let count = min(256, Int(table.pointee.ctSize) + 1)
+    return Set((0 ..< max(0, count)).filter { UInt16(bitPattern: entries(table)[$0].value) & 0x4000 != 0 })
 }
 
 // MARK: Pixel maps
@@ -87,6 +94,7 @@ func pixels(ofMap map: UnsafePointer<CPixMap>) -> PixelBuffer? {
     let buffer = PixelBuffer(wrapping: UnsafeMutableRawPointer(base), rowBytes: rowBytes, bounds: bounds,
                              format: format, colorTable: table)
     buffer.alphaByte = 0
+    if format.isIndexed { buffer.reservedEntries = reserved(in: map.pointee.pmTable) }
     return buffer
 }
 
@@ -137,15 +145,15 @@ struct MapStorage {
     }
 
     func free() {
-        dispose(map)
-        dispose(table)
+        disposeHandle(map)
+        disposeHandle(table)
         memory.deallocate()
     }
 }
 
 // MARK: Devices
 
-private func newDevice(map: PixMapHandle, type: Int16, flags: UInt16, rect: CRect, mode: Int32) -> GDHandle {
+func newDevice(map: PixMapHandle, type: Int16, flags: UInt16, rect: CRect, mode: Int32) -> GDHandle {
     var record = CGDevice()
     record.gdType = type
     record.gdFlags = Int16(bitPattern: flags)
@@ -163,8 +171,8 @@ private func newDevice(for storage: MapStorage) -> GDHandle {
 }
 
 private func disposeDevice(_ handle: GDHandle) {
-    if let map = handle.pointee?.pointee.gdPMap { dispose(map) }
-    dispose(handle)
+    if let map = handle.pointee?.pointee.gdPMap { disposeHandle(map) }
+    disposeHandle(handle)
 }
 
 enum Devices {
@@ -211,58 +219,19 @@ final class World {
     let ownsDevice: Bool
     /// pixelsLocked and pixelsPurgeable.
     var state: UInt32 = 0
-    private let patterns: [PixPatHandle]
-    private let variables: UnsafeMutableRawPointer
 
     /// A color port as NewGWorld leaves it.
     init(storage: MapStorage, device: GDHandle?) {
         self.storage = storage
         ownsDevice = device == nil
         self.device = device ?? newDevice(for: storage)
-
-        func pattern(_ value: Graphite2D.Pattern) -> PixPatHandle {
-            var record = CPixPat()
-            record.pat1Data = value.c
-            return newHandle(record)
-        }
-        patterns = [pattern(.white), pattern(.black), pattern(.black)]
-        variables = UnsafeMutableRawPointer.allocate(byteCount: 32, alignment: 8)
-        variables.initializeMemory(as: UInt8.self, repeating: 0, count: 32)
-        let master = UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>.allocate(capacity: 1)
-        master.initialize(to: variables.assumingMemoryBound(to: CChar.self))
-
-        let bounds = storage.map.pointee!.pointee.bounds
-        let visible = RegionStorage.make(), clip = RegionStorage.make()
-        RegionStorage.store(Graphite2D.Region(rect: GraphiteCore.Rect(bounds)), in: visible)
-        RegionStorage.store(Graphite2D.Region(rect: GraphiteCore.Rect(top: -32767, left: -32767, bottom: 32767, right: 32767)),
-                            in: clip)
-        var record = CQuickDraw.CGrafPort()
-        record.portPixMap = storage.map
-        record.portVersion = Int16(bitPattern: 0xC001)
-        record.grafVars = master
-        record.pnLocHFrac = Int16(bitPattern: 0x8000)
-        record.portRect = bounds
-        record.visRgn = visible
-        record.clipRgn = clip
-        record.bkPixPat = patterns[0]
-        record.pnPixPat = patterns[1]
-        record.fillPixPat = patterns[2]
-        record.rgbFgColor = Graphite2D.RGBColor.black.c
-        record.rgbBkColor = Graphite2D.RGBColor.white.c
-        record.pnSize = CPoint(v: 1, h: 1)
-        record.pnMode = TransferMode.patCopy.rawValue
-        record.txMode = TransferMode.srcOr.rawValue
         port = CGrafPtr.allocate(capacity: 1)
-        port.initialize(to: record)
-        colorsChanged()
+        port.initialize(to: CQuickDraw.CGrafPort())
+        ColorPorts.initialize(port, map: storage.map, version: 0xC001, ownsMap: false)
     }
 
     /// fgColor and bkColor are the pixel values of the port's colors.
-    func colorsChanged() {
-        guard let buffer = pixels(ofMap: storage.map.pointee!) else { return }
-        port.pointee.fgColor = .init(truncatingIfNeeded: buffer.value(for: Graphite2D.RGBColor(port.pointee.rgbFgColor)))
-        port.pointee.bkColor = .init(truncatingIfNeeded: buffer.value(for: Graphite2D.RGBColor(port.pointee.rgbBkColor)))
-    }
+    func colorsChanged() { PortRef(GrafPtr(OpaquePointer(port))).colorsChanged() }
 
     /// Gives the world other pixels, and its own device with them.
     func replace(_ new: MapStorage) {
@@ -270,10 +239,10 @@ final class World {
         // The pixel map's handle stays the one the program has.
         let record = new.map.pointee!.pointee
         old.map.pointee!.pointee = record
-        dispose(new.map)
+        disposeHandle(new.map)
         storage = MapStorage(map: old.map, memory: new.memory, table: new.table)
         old.memory.deallocate()
-        dispose(old.table)
+        disposeHandle(old.table)
         deviceChanged()
         colorsChanged()
     }
@@ -289,11 +258,7 @@ final class World {
     }
 
     func free() {
-        if let visible = port.pointee.visRgn { RegionStorage.dispose(visible) }
-        if let clip = port.pointee.clipRgn { RegionStorage.dispose(clip) }
-        if let master = port.pointee.grafVars { master.deallocate() }
-        variables.deallocate()
-        for pattern in patterns { dispose(pattern) }
+        ColorPorts.close(port)
         if ownsDevice { disposeDevice(device) }
         storage.free()
         port.deallocate()

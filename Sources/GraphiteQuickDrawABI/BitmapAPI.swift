@@ -31,11 +31,10 @@ public func BitMapToRegion(_ p0: RgnHandle?, _ p1: UnsafePointer<CQuickDraw.BitM
         return code
     }
     guard let region = p0, var bitmap = p1 else { return finish(QuickDrawError.parameter) }
-    // A color port's portBits stands for its world's pixel map.
+    // A color port's portBits stands for its pixel map.
     if UInt16(bitPattern: bitmap.pointee.rowBytes) & 0xC000 == 0xC000 {
-        guard let base = bitmap.pointee.baseAddr,
-              let world = Worlds.world(map: PixMapHandle(OpaquePointer(base))) else { return finish(QuickDrawError.parameter) }
-        bitmap = UnsafeRawPointer(world.storage.map.pointee!).assumingMemoryBound(to: CQuickDraw.BitMap.self)
+        guard let map = colorPortMap(of: bitmap) else { return finish(QuickDrawError.parameter) }
+        bitmap = UnsafeRawPointer(map.pointee!).assumingMemoryBound(to: CQuickDraw.BitMap.self)
     }
     var rowBytes = Int(bitmap.pointee.rowBytes)
     if rowBytes < 0 {

@@ -86,15 +86,26 @@ private func pixels(ofBitMap bits: CBitMap) -> PixelBuffer? {
     return PixelBuffer(wrapping: UnsafeMutableRawPointer(base), rowBytes: rowBytes, bounds: bounds, format: .indexed(depth: 1))
 }
 
+/// The pixel map of the color port whose portBits this is. portVersion lies
+/// where rowBytes does, and portPixMap where baseAddr does.
+func colorPortMap(of bits: UnsafePointer<CBitMap>) -> PixMapHandle? {
+    guard let offset = MemoryLayout<CGrafPortRecord>.offset(of: \.portBits) else { return nil }
+    let port = UnsafeMutableRawPointer(mutating: UnsafeRawPointer(bits)) - offset
+    if ColorPorts.owned(port) != nil {
+        return port.assumingMemoryBound(to: CQuickDraw.CGrafPort.self).pointee.portPixMap
+    }
+    // A copy of a world's portBits still names its pixel map.
+    guard let base = bits.pointee.baseAddr else { return nil }
+    let map = PixMapHandle(OpaquePointer(base))
+    return Worlds.world(map: map) != nil ? map : nil
+}
+
 /// The pixels a BitMap a program passes stands for: its own, a PixMap's, or,
 /// for a color port's portBits, the world's.
 func pixels(of bits: UnsafePointer<CBitMap>) -> PixelBuffer? {
     let rowBytes = UInt16(bitPattern: bits.pointee.rowBytes)
     if rowBytes & 0xC000 == 0xC000 {
-        // portVersion lies where rowBytes does, and portPixMap where baseAddr does.
-        guard let base = bits.pointee.baseAddr else { return nil }
-        let map = PixMapHandle(OpaquePointer(base))
-        guard Worlds.world(map: map) != nil else { return nil }
+        guard let map = colorPortMap(of: bits) else { return nil }
         return pixels(ofMap: map.pointee!)
     }
     if rowBytes & 0x8000 != 0 {
@@ -122,16 +133,20 @@ func enginePort(_ record: PortRef) -> Graphite2D.Port {
     }
     port.visibleRegion = region(of: record.visRgn)
     port.clipRegion = region(of: record.clipRgn)
-    port.backPattern = Graphite2D.Pattern(record.bkPat)
-    port.fillPattern = Graphite2D.Pattern(record.fillPat)
+    port.backPattern = record.backgroundPattern
+    port.fillPattern = record.fillPattern
     port.pen = Graphite2D.PenState(location: GraphiteCore.Point(record.pnLoc), size: GraphiteCore.Point(record.pnSize),
-                                   mode: TransferMode(rawValue: record.pnMode), pattern: Graphite2D.Pattern(record.pnPat),
+                                   mode: TransferMode(rawValue: record.pnMode), pattern: record.penPattern,
                                    visibility: record.pnVis)
     port.text = Graphite2D.TextSettings(font: record.txFont, face: record.txFace, size: record.txSize,
                                         mode: TransferMode(rawValue: record.txMode), spaceExtra: Fixed(rawValue: record.spExtra))
     if record.isColor {
         port.foreColor = Graphite2D.RGBColor(record.color.pointee.rgbFgColor)
         port.backColor = Graphite2D.RGBColor(record.color.pointee.rgbBkColor)
+        if let variables = record.variables {
+            port.opColor = Graphite2D.RGBColor(variables.pointee.opColor)
+            port.highlightColor = Graphite2D.RGBColor(variables.pointee.hiliteColor)
+        }
     } else {
         // In a black and white port every color but white is black, as Mac OS
         // 9.2.2 copied them.

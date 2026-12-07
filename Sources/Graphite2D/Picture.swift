@@ -82,27 +82,11 @@ public struct Picture {
     /// A picture's bytes, from picSize. Throws for a picture that ends
     /// before its end opcode, or whose data is malformed.
     public init(bytes: some ContiguousBytes) throws(MacError) {
-        var reader = BigEndianReader(bytes)
-        do {
-            try reader.skip(2)                                  // picSize: its low 16 bits alone
-            frame = try PicturePixels.readRect(&reader)
-            let marker = try reader.peek(UInt16.self, at: reader.offset)
-            if marker == 0x1101 {
-                version = 1
-                try reader.skip(2)
-            } else if marker == 0x0011, try reader.peek(UInt16.self, at: reader.offset + 2) == 0x02FF {
-                version = 2
-                try reader.skip(4)
-            } else {
-                throw MacError.parameter
-            }
-            var parser = Parser(reader: reader, version: version)
-            operations = try parser.parse()
-        } catch let error as MacError {
-            throw error
-        } catch {
-            throw .parameter
-        }
+        var stream = try PictureStream(reader: PictureReader(Array(Data(zeroBased: bytes))))
+        frame = stream.frame
+        version = stream.version
+        operations = []
+        while let operation = try stream.next() { operations.append(operation) }
     }
 
     /// A PICT file's picture: after its 512-byte header.
@@ -119,7 +103,7 @@ public struct Picture {
     public func draw(in port: Port, destination: Rect, decoder: (any PictureImageDecoder)? = nil, text: (any PictureTextDrawer)? = nil) {
         let saved = (port.pen, port.foreColor, port.backColor, port.backPattern, port.fillPattern, port.clipRegion, port.text)
         defer { (port.pen, port.foreColor, port.backColor, port.backPattern, port.fillPattern, port.clipRegion, port.text) = saved }
-        let map = Mapping(frame: frame, destination: destination)
+        var map = Mapping(frame: frame, destination: destination)
         port.pen = PenState()
         port.foreColor = .black
         port.backColor = .white
@@ -134,7 +118,9 @@ public struct Picture {
             case .penSize(let size): port.pen.size = map.size(size)
             case .penMode(let mode): port.pen.mode = mode
             case .ovalSize: break
-            case .origin: break
+            case .origin(let dh, let dv):
+                // What follows is in coordinates moved by this much.
+                map = Mapping(frame: map.frame.offsetBy(dh: dh, dv: dv), destination: destination)
             case .foreColor(let color): port.foreColor = color
             case .backColor(let color): port.backColor = color
             case .opColor(let color): port.opColor = color
@@ -181,9 +167,14 @@ public struct Picture {
     }
 
     /// The scale from a picture's frame to where it is drawn.
-    struct Mapping {
-        let frame: Rect
-        let destination: Rect
+    public struct Mapping {
+        public let frame: Rect
+        public let destination: Rect
+
+        public init(frame: Rect, destination: Rect) {
+            self.frame = frame
+            self.destination = destination
+        }
 
         private func scale(_ value: Int16, _ from: Int16, _ fromLength: Int, _ to: Int16, _ toLength: Int) -> Int16 {
             guard fromLength != 0 else { return to }
@@ -191,24 +182,100 @@ public struct Picture {
             return Int16(clamping: Int64(to) + (Int64(value) - Int64(from)) * Int64(toLength) / Int64(fromLength))
         }
 
-        func point(_ point: Point) -> Point {
+        public func point(_ point: Point) -> Point {
             Point(v: scale(point.v, frame.top, frame.height, destination.top, destination.height),
                   h: scale(point.h, frame.left, frame.width, destination.left, destination.width))
         }
 
-        func rect(_ rect: Rect) -> Rect {
+        public func rect(_ rect: Rect) -> Rect {
             Rect(topLeft: point(rect.topLeft), bottomRight: point(rect.bottomRight))
         }
 
-        func size(_ size: Point) -> Point {
+        public func size(_ size: Point) -> Point {
             guard frame.width > 0, frame.height > 0 else { return size }
             return Point(v: Int16(clamping: max(1, Int(size.v) * destination.height / frame.height)),
                          h: Int16(clamping: max(1, Int(size.h) * destination.width / frame.width)))
         }
 
-        func region(_ region: Region) -> Region {
+        public func region(_ region: Region) -> Region {
             if frame == destination { return region }
             return region.rectangles.reduce(Region()) { $0.union(Region(rect: rect($1))) }
+        }
+    }
+}
+
+// MARK: - Streaming
+
+/// A picture read an operation at a time, from bytes pulled as they are
+/// wanted: what DrawPicture needs for a picture spooled from a file, or one
+/// whose length is not known.
+public struct PictureStream {
+
+    /// What a version 2 picture's header opcode says.
+    public struct Header: Hashable, Sendable {
+        /// Whether it is OpenCPicture's, which records a resolution.
+        public var isExtended: Bool
+        public var hRes: Fixed
+        public var vRes: Fixed
+        public var sourceRect: Rect?
+    }
+
+    /// picFrame.
+    public let frame: Rect
+
+    /// 1 or 2.
+    public let version: Int
+
+    private var parser: Parser
+
+    /// Nil until the header opcode has been read.
+    public var header: Header? { parser.header }
+
+    /// A picture from picSize on. `source` returns the next `count` bytes,
+    /// or nil when there are no more.
+    public init(source: @escaping (_ count: Int) -> [UInt8]?) throws(MacError) {
+        try self.init(reader: PictureReader(pulling: source))
+    }
+
+    /// A picture whose picSize and frame the caller has: `source` returns
+    /// what follows them.
+    public init(frame: Rect, source: @escaping (_ count: Int) -> [UInt8]?) throws(MacError) {
+        try self.init(reader: PictureReader(pulling: source), frame: frame)
+    }
+
+    init(reader: PictureReader, frame known: Rect? = nil) throws(MacError) {
+        var reader = reader
+        do {
+            if let known {
+                frame = known
+            } else {
+                try reader.skip(2)                              // picSize: its low 16 bits alone
+                frame = try PicturePixels.readRect(&reader)
+            }
+            // A byte at a time, as DrawPicture asks a program's getPicProc.
+            let first = try reader.read(UInt8.self), second = try reader.read(UInt8.self)
+            if first == 0x11, second == 0x01 {
+                version = 1
+            } else if first == 0x00, second == 0x11, try reader.read(UInt16.self) == 0x02FF {
+                version = 2
+            } else {
+                throw MacError.parameter
+            }
+        } catch {
+            throw .parameter
+        }
+        parser = Parser(reader: reader, version: version)
+    }
+
+    /// The next operation; nil at the picture's end. Throws for a picture
+    /// that ends before its end opcode, or whose data is malformed.
+    public mutating func next() throws(MacError) -> Picture.Operation? {
+        do {
+            return try parser.next()
+        } catch let error as MacError {
+            throw error
+        } catch {
+            throw .parameter
         }
     }
 }
@@ -217,7 +284,7 @@ public struct Picture {
 
 private struct Parser {
 
-    var reader: BigEndianReader
+    var reader: PictureReader
     let version: Int
 
     /// The last shapes' rectangles, polygon and region, which the "same"
@@ -229,24 +296,27 @@ private struct Parser {
     var penLocation = Point.zero
     var textLocation = Point.zero
 
-    init(reader: BigEndianReader, version: Int) {
+    /// What an extended version 2 picture's header says.
+    var header: PictureStream.Header?
+
+    init(reader: PictureReader, version: Int) {
         self.reader = reader
         self.version = version
     }
 
-    mutating func parse() throws -> [Picture.Operation] {
-        var operations: [Picture.Operation] = []
+    /// The next operation; nil at the picture's end.
+    mutating func next() throws -> Picture.Operation? {
         while true {
             if version == 2, reader.offset % 2 == 1 { try reader.skip(1) }
             let opcode = version == 2 ? Int(try reader.read(UInt16.self)) : Int(try reader.read(UInt8.self))
-            if opcode == 0x00FF || (version == 1 && opcode == 0xFF) { return operations }
-            if let operation = try operation(opcode) { operations.append(operation) }
+            if opcode == 0x00FF || (version == 1 && opcode == 0xFF) { return nil }
+            if let operation = try operation(opcode) { return operation }
         }
     }
 
     private mutating func point() throws -> Point {
-        let v = Int16(bitPattern: try reader.read(UInt16.self))
-        return Point(v: v, h: Int16(bitPattern: try reader.read(UInt16.self)))
+        let value = try reader.read(UInt32.self)
+        return Point(v: Int16(truncatingIfNeeded: value >> 16), h: Int16(truncatingIfNeeded: value))
     }
 
     private mutating func rect() throws -> Rect { try PicturePixels.readRect(&reader) }
@@ -258,13 +328,11 @@ private struct Parser {
     private mutating func pattern() throws -> Pattern { Pattern(try reader.readBytes(8)) }
 
     private mutating func region() throws -> Region {
-        let size = Int(try reader.peek(UInt16.self, at: reader.offset))
-        return try Region(record: Array(try reader.readBytes(max(10, size))))
+        try Region(record: try reader.sizedRecord(minimum: 10))
     }
 
     private mutating func polygon() throws -> Polygon {
-        let size = Int(try reader.peek(UInt16.self, at: reader.offset))
-        return try Polygon(record: Array(try reader.readBytes(max(10, size))))
+        try Polygon(record: try reader.sizedRecord(minimum: 10))
     }
 
     private mutating func pascal() throws -> PascalString {
@@ -293,8 +361,9 @@ private struct Parser {
             ovalSize = try point()
             return .ovalSize(ovalSize)
         case 0x0C:
+            // dh then dv, unlike a point.
             let offset = try point()
-            return .origin(dh: offset.h, dv: offset.v)
+            return .origin(dh: offset.v, dv: offset.h)
         case 0x0D: return .textSize(Int16(bitPattern: try reader.read(UInt16.self)))
         case 0x0E: return RGBColor(classic: Int32(bitPattern: try reader.read(UInt32.self))).map(Picture.Operation.foreColor)
         case 0x0F: return RGBColor(classic: Int32(bitPattern: try reader.read(UInt32.self))).map(Picture.Operation.backColor)
@@ -385,7 +454,7 @@ private struct Parser {
             try reader.skip(4)                                          // baseAddr
             return try pixels(isRegion: opcode == 0x9B, isDirect: true)
         case 0x92 ... 0x97, 0x9C ... 0x9F: try skipWordLength(); return nil
-        case 0xA0: try reader.skip(2); return nil                       // ShortComment
+        case 0xA0: return .comment(kind: Int16(bitPattern: try reader.read(UInt16.self)), data: [])
         case 0xA1:
             let kind = Int16(bitPattern: try reader.read(UInt16.self))
             let length = Int(try reader.read(UInt16.self))
@@ -393,7 +462,9 @@ private struct Parser {
         case 0xA2 ... 0xAF: try skipWordLength(); return nil
         case 0xB0 ... 0xCF: return nil
         case 0xD0 ... 0xFE: try skipLongLength(); return nil
-        case 0x0C00: try reader.skip(24); return nil                    // HeaderOp
+        case 0x0C00:
+            header = try headerOp()
+            return nil
         case 0x8200: return try compressedImage()
         case 0x0100 ... 0x7FFF: try reader.skip((opcode >> 8) * 2); return nil
         case 0x8000 ... 0x80FF: return nil
@@ -409,17 +480,40 @@ private struct Parser {
     }
 
     /// A pixel pattern: its type, the old pattern it has for 1-bit ports,
-    /// and a color pattern's pixels, which are read past. Its 1-bit pattern
-    /// is drawn.
+    /// and a color pattern's pixels or an RGB pattern's color.
     private mutating func pixelPattern() throws -> Pattern {
         let type = try reader.read(UInt16.self)
-        let pattern = try pattern()
+        var pattern = try pattern()
         if type == 1 {
-            _ = try PicturePixels.readPixels(&reader, try PicturePixels.readHeader(&reader, isDirect: false))
+            let pixels = try PicturePixels.readPixels(&reader, try PicturePixels.readHeader(&reader, isDirect: false))
+            let bounds = pixels.bounds
+            var colors: [RGBColor] = []
+            for v in bounds.top ..< max(bounds.top, bounds.bottom) {
+                for h in bounds.left ..< max(bounds.left, bounds.right) {
+                    colors.append(pixels.color(at: Point(v: v, h: h)) ?? .black)
+                }
+            }
+            pattern.tile = PixelTile(width: bounds.width, height: bounds.height, colors: colors)
         } else if type == 2 {
-            try reader.skip(6)                                          // an RGB pattern's color
+            pattern.tile = PixelTile(width: 1, height: 1, colors: [try color()])
         }
         return pattern
+    }
+
+    /// HeaderOp: version -2 has the resolution and the rectangle the picture
+    /// was drawn in; version -1 a rectangle in fixed-point numbers.
+    private mutating func headerOp() throws -> PictureStream.Header {
+        let version = Int16(bitPattern: try reader.read(UInt16.self))
+        guard version == -2 else {
+            try reader.skip(22)
+            return PictureStream.Header(isExtended: false, hRes: Fixed(72), vRes: Fixed(72), sourceRect: nil)
+        }
+        try reader.skip(2)
+        let hRes = Fixed(rawValue: Int32(bitPattern: try reader.read(UInt32.self)))
+        let vRes = Fixed(rawValue: Int32(bitPattern: try reader.read(UInt32.self)))
+        let source = try rect()
+        try reader.skip(4)
+        return PictureStream.Header(isExtended: true, hRes: hRes, vRes: vRes, sourceRect: source)
     }
 
     private mutating func pixels(isRegion: Bool, isDirect: Bool) throws -> Picture.Operation {

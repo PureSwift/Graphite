@@ -9,7 +9,7 @@ import Graphite2D
 
 /// The port to copy into `bits` through; nil, with QDError set, if there is
 /// none to be had.
-private func destination(_ bits: UnsafePointer<CQuickDraw.BitMap>) -> Graphite2D.Port? {
+func copyDestination(_ bits: UnsafePointer<CQuickDraw.BitMap>) -> Graphite2D.Port? {
     guard let record = currentPort() else { return nil }
     let current = enginePort(record)
     guard let buffer = pixels(of: bits) else {
@@ -31,12 +31,16 @@ public func CopyBits(_ src_bitmap: UnsafeMutablePointer<CQuickDraw.BitMap>?, _ d
                      _ mode: Int16, _ mask: RgnHandle?) {
     guard let src_bitmap, let dst_bitmap, let src_rect, let dst_rect,
           let source = pixels(of: src_bitmap) else { return fail() }
+    // A copy into the current port goes through its bitsProc.
+    if let record = currentPort(), let target = pixels(of: dst_bitmap), target.baseAddress == pixels(of: record)?.baseAddress {
+        return draw(bits: src_bitmap, src_rect, dst_rect, mode, mask)
+    }
     var region: Graphite2D.Region?
     if let mask {
         guard let loaded = RegionStorage.load(mask) else { return fail() }
         region = loaded
     }
-    guard let port = destination(dst_bitmap) else { return }
+    guard let port = copyDestination(dst_bitmap) else { return }
     port.copyBits(from: source, sourceRect: GraphiteCore.Rect(src_rect.pointee),
                   destinationRect: GraphiteCore.Rect(dst_rect.pointee), mode: TransferMode(rawValue: mode), mask: region)
 }
@@ -47,7 +51,7 @@ public func CopyMask(_ srcbp: UnsafeMutablePointer<CQuickDraw.BitMap>?, _ mskbp:
                      _ mskrp: UnsafePointer<CQuickDraw.Rect>?, _ dstrp: UnsafePointer<CQuickDraw.Rect>?) {
     guard let srcbp, let mskbp, let dstbp, let srcrp, let mskrp, let dstrp,
           let source = pixels(of: srcbp), let mask = pixels(of: mskbp) else { return fail() }
-    guard let port = destination(dstbp) else { return }
+    guard let port = copyDestination(dstbp) else { return }
     port.copyMask(from: source, mask: mask, sourceRect: GraphiteCore.Rect(srcrp.pointee),
                   maskRect: GraphiteCore.Rect(mskrp.pointee), destinationRect: GraphiteCore.Rect(dstrp.pointee))
 }

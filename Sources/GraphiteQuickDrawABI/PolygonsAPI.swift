@@ -64,35 +64,30 @@ public func OffsetPoly(_ poly: PolyHandle?, _ dh: Int16, _ dv: Int16) {
     }
 }
 
-private func shape(_ poly: PolyHandle?, _ operation: ShapeOperation) {
-    guard let poly, let polygon = PolygonStorage.load(poly) else { return fail() }
-    drawing { $0.perform(operation, polygon: polygon) }
-}
-
 @c @implementation
 public func FramePoly(_ poly: PolyHandle?) {
-    shape(poly, .frame)
+    draw(.frame, polygon: poly)
 }
 
 @c @implementation
 public func PaintPoly(_ poly: PolyHandle?) {
-    shape(poly, .paint)
+    draw(.paint, polygon: poly)
 }
 
 @c @implementation
 public func ErasePoly(_ poly: PolyHandle?) {
-    shape(poly, .erase)
+    draw(.erase, polygon: poly)
 }
 
 @c @implementation
 public func InvertPoly(_ poly: PolyHandle?) {
-    shape(poly, .invert)
+    draw(.invert, polygon: poly)
 }
 
 @c @implementation
 public func FillPoly(_ poly: PolyHandle?, _ pat: UnsafePointer<CQuickDraw.Pattern>?) {
-    guard let fill = filling(pat) else { return }
-    shape(poly, fill)
+    guard filling(pat) else { return }
+    draw(.fill, polygon: poly)
 }
 
 // MARK: Mapping

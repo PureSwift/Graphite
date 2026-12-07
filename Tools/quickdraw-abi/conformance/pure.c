@@ -93,9 +93,9 @@ int main(void)
     DisposeRgn(two);
     DisposeRgn(three);
 
-    /* A function not yet written says so. */
+    /* Every function the headers declare is written, so none says it isn't. */
     InitCursor();
-    CHECK(QDError() == -4);
+    CHECK(QDError() == noErr);
 
     printf("%d checks, %d failed\n", checks, failures);
     return failures != 0;

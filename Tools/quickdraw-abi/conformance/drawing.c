@@ -35,6 +35,14 @@ static int black(void)
     return count;
 }
 
+static int rects;
+
+static void countRect(GrafVerb verb, const Rect *r)
+{
+    rects++;
+    StdRect(verb, r);
+}
+
 static void clear(void)
 {
     memset(pixels, 0, sizeof pixels);
@@ -281,6 +289,55 @@ int main(void)
         CHECK(GetPortBitMapForCopyBits((CGrafPtr)&port) == &port.portBits);
         GetQDGlobalsScreenBits(&screen);
         CHECK(screen.baseAddr == qd.screenBits.baseAddr);
+    }
+
+    /* A picture draws again what was recorded, here and twice the size, through
+     * a procedure of the program's if it has one. */
+    {
+        Rect small, frame, twice;
+        PicHandle picture;
+        QDProcs procs;
+        PictInfo info;
+
+        SetPort(&port);
+        SetRect(&small, 1, 1, 3, 3);
+        SetRect(&frame, 0, 0, 8, 8);
+        SetRect(&twice, 0, 0, 16, 16);
+        ForeColor(blackColor);
+        PenNormal();
+        ClipRect(&port.portRect);
+        clear();
+        picture = OpenPicture(&frame);
+        PaintRect(&small);
+        ClosePicture();
+        CHECK(picture != NULL && black() == 0);
+        CHECK((**picture).picFrame.right == 8 && (**picture).picSize > 10);
+        DrawPicture(picture, &frame);
+        CHECK(black() == 4);
+        clear();
+        DrawPicture(picture, &twice);
+        CHECK(black() == 16);
+        CHECK(GetPictInfo(picture, &info, 0, 0, 0, 0) == noErr && info.rectCount == 1);
+
+        SetStdProcs(&procs);
+        procs.rectProc = countRect;
+        port.grafProcs = &procs;
+        clear();
+        DrawPicture(picture, &frame);
+        CHECK(rects == 1 && black() == 4);
+        port.grafProcs = NULL;
+        KillPicture(picture);
+    }
+
+    /* A palette keeps what it is given. */
+    {
+        PaletteHandle palette = NewPalette(2, NULL, pmTolerant, 0);
+        RGBColor red = { 0xFFFF, 0, 0 }, kept = { 0, 0, 0 };
+
+        SetEntryColor(palette, 1, &red);
+        GetEntryColor(palette, 1, &kept);
+        CHECK((**palette).pmEntries == 2 && kept.red == 0xFFFF && kept.green == 0);
+        DisposePalette(palette);
     }
 
     ClosePort(&port);

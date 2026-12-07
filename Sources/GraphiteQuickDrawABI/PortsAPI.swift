@@ -64,7 +64,9 @@ public func InitPort(_ p: GrafPtr?) {
 /// InitPort on a record that holds nothing yet.
 @c @implementation
 public func OpenPort(_ p: GrafPtr?) {
-    guard let p, !PortRef(p).isColor else { return fail() }
+    guard let p, Worlds.world(UnsafeMutableRawPointer(p)) == nil else { return fail() }
+    // A color port that was never closed is a GrafPort from here on.
+    ColorPorts.forget(UnsafeMutableRawPointer(p))
     p.pointee.visRgn = nil
     p.pointee.clipRgn = nil
     InitPort(p)

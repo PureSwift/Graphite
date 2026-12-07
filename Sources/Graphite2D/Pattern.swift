@@ -10,6 +10,9 @@ public struct Pattern: Hashable, Sendable {
 
     public var rows: [UInt8]
 
+    /// A pixel pattern's colors, which are drawn in place of the bits.
+    public var tile: PixelTile?
+
     /// The first eight bytes; zeros after fewer.
     public init(_ rows: some Sequence<UInt8>) {
         var all = Array(rows.prefix(8))
@@ -31,7 +34,30 @@ public struct Pattern: Hashable, Sendable {
     }
 
     /// Every bit set or none: drawing with it is a solid color.
-    public var isSolid: Bool { rows.allSatisfy { $0 == rows[0] } && (rows[0] == 0 || rows[0] == 0xFF) }
+    public var isSolid: Bool { tile == nil && rows.allSatisfy { $0 == rows[0] } && (rows[0] == 0 || rows[0] == 0xFF) }
+}
+
+/// The colors of a pixel pattern, row after row. It repeats from the origin
+/// of the port's local coordinates, as a pattern of bits does.
+public struct PixelTile: Hashable, Sendable {
+
+    public let width: Int
+    public let height: Int
+    public let colors: [RGBColor]
+
+    /// Nil unless `colors` has one for each pixel.
+    public init?(width: Int, height: Int, colors: [RGBColor]) {
+        guard width > 0, height > 0, colors.count == width * height else { return nil }
+        self.width = width
+        self.height = height
+        self.colors = colors
+    }
+
+    public func color(at point: Point) -> RGBColor {
+        let column = (Int(point.h) % width + width) % width
+        let row = (Int(point.v) % height + height) % height
+        return colors[row * width + column]
+    }
 }
 
 /// How drawn pixels combine with those there: a source mode (CopyBits,

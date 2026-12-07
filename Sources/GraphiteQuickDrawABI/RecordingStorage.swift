@@ -1,4 +1,4 @@
-// What OpenRgn and OpenPoly have gathered for a port. A call's Graphite2D Port
+// What OpenRgn, OpenPoly and OpenPicture have gathered for a port. A call's Graphite2D Port
 // lasts no longer than the call, so what is being recorded is kept here, by the
 // port's address, until CloseRgn or ClosePoly. The record's rgnSave and
 // polySave are only marked, not NULL, while there is something; nothing here
@@ -16,6 +16,9 @@ struct Recordings {
     /// has freed it.
     var polygon: (points: Graphite2D.Polygon, handle: PolyHandle?)?
 
+    /// The picture ClosePicture finishes.
+    var picture: PictureRecording?
+
     nonisolated(unsafe) private static var open: [UnsafeMutableRawPointer: Recordings] = [:]
 
     /// What rgnSave and polySave point to while recording: a handle to
@@ -30,7 +33,8 @@ struct Recordings {
         get { open[UnsafeMutableRawPointer(port)] ?? Recordings() }
         set {
             let key = UnsafeMutableRawPointer(port)
-            open[key] = newValue.region == nil && newValue.polygon == nil ? nil : newValue
+            open[key] = newValue.region == nil && newValue.polygon == nil && newValue.picture == nil ? nil : newValue
+            PortRef(port).picSave = newValue.picture == nil ? nil : mark
             PortRef(port).rgnSave = newValue.region == nil ? nil : mark
             PortRef(port).polySave = newValue.polygon == nil ? nil : mark
         }

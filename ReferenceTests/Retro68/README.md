@@ -967,3 +967,22 @@ BBEdit's launch is not reproduced here.
 
 Graphite has no event queue, so nothing here replays these: swift-pef's
 `GuestActivateEventTests` follows them.
+
+## QuickDraw color, masks and pictures
+
+Four programs share `ProbeLog.h`, which writes one line per case, ending in CR,
+to a text file next to the application. Each refuses to run if its file is
+already there.
+
+| Program | File | What it records |
+| --- | --- | --- |
+| `MaskCapture.c` | `Mask.txt` | `SeedFill`, `CalcMask`, their color forms, `CopyDeepMask` and the mask table |
+| `ColorManagerCapture.c` | `ColorManager.txt` | color tables and the Color Manager, color ports, pixel maps and patterns, graphics devices and palettes |
+| `PictureRecordCapture.c` | `PictureRecord.txt` | what `OpenPicture` records, and what a port's procedures are called with |
+| `PictInfoCapture.c` | `PictInfo.txt` | what the Picture Utilities report |
+
+The checked-in `ColorManager` capture is of two runs: the screen was 32 bits
+deep, and the lines from `main device` on come from a run of the device and
+palette cases alone, after a run of the whole program stopped in them.
+`libQuickDraw` has what differs from these in
+`Tools/quickdraw-abi/README.md`.

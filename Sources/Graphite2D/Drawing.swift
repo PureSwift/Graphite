@@ -57,10 +57,12 @@ public extension Port {
             for v in rect.top ..< rect.bottom {
                 for h in rect.left ..< rect.right {
                     let point = Point(v: v, h: h)
-                    let isSet = pattern.isSet(at: point)
+                    // A pixel pattern's pixel is drawn as a set bit of its own color.
+                    let own = pattern.tile?.color(at: point)
+                    let isSet = own == nil ? pattern.isSet(at: point) : true
                     guard let existing = pixels.color(at: point) else { continue }
-                    let color = mode.combine(isForeground: isSet, drawn: foreColor, existing: existing,
-                                             fore: foreColor, back: backColor, opColor: opColor)
+                    let color = mode.combine(isForeground: isSet, drawn: own ?? foreColor, existing: existing,
+                                             fore: own ?? foreColor, back: backColor, opColor: opColor)
                     if mode.booleanOperation == 2 || mode.booleanOperation == 6, pixels.format.isIndexed {
                         // Xor on indexed pixels inverts the index's bits, as
                         // QuickDraw does.
