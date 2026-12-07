@@ -11,14 +11,30 @@ private enum ClassicColor {
     static let white: Int32 = 30
 }
 
+/// The old color constant of a color: each component on or off, as Mac OS
+/// 9.2.2 chose them.
+func classicColor(for color: Graphite2D.RGBColor) -> Int32 {
+    switch (color.red >= 0x8000, color.green >= 0x8000, color.blue >= 0x8000) {
+    case (false, false, false): return ClassicColor.black
+    case (true, false, false): return 205
+    case (false, true, false): return 341
+    case (false, false, true): return 409
+    case (false, true, true): return 273
+    case (true, false, true): return 137
+    case (true, true, false): return 69
+    case (true, true, true): return ClassicColor.white
+    }
+}
+
 private func setColor(_ color: Graphite2D.RGBColor, foreground: Bool) {
     guard let port = currentPort() else { return }
-    if let world = port.world {
+    if port.isColor {
         if foreground { port.color.pointee.rgbFgColor = color.c } else { port.color.pointee.rgbBkColor = color.c }
-        world.colorsChanged()
+        port.colorsChanged()
     } else {
-        // In a GrafPort every color but white is black.
-        let constant = color == .white ? ClassicColor.white : ClassicColor.black
+        // A GrafPort takes the nearest of the eight old colors, though it
+        // draws every one but white as black.
+        let constant = classicColor(for: color)
         if foreground { port.fgColor = constant } else { port.bkColor = constant }
     }
 }
