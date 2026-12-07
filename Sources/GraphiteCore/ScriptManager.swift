@@ -10,6 +10,12 @@ public enum ScriptManager {
     /// IntlScript and the system and keyboard scripts: Roman.
     public static var systemScript: Int16 { romanScript }
 
+    /// The lead-byte table for the single-byte Roman script.
+    public static func parseTable(for script: Int16) -> [UInt8]? {
+        guard script == romanScript else { return nil }
+        return Array(repeating: 0, count: 256)
+    }
+
     /// GetScriptVariable: what a script's selector reads; zero for any
     /// script but Roman and for selectors not listed.
     public static func scriptVariable(script: Int16, selector: ScriptVariable) -> Int {
