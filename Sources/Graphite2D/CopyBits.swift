@@ -34,6 +34,15 @@ public extension Port {
         // stored.
         let raw = mode.base == .srcCopy && !isBitmap && source.format == pixels.format
             && (!source.format.isIndexed || source.colorTable.colors == pixels.colorTable.colors)
+        // Pixels of whole bytes copied as stored, and 16- and 32-bit ones
+        // copied to the other depth, need no color, and go a row at a time.
+        let isDirectCopy = mode.base == .srcCopy && !source.format.isIndexed && !pixels.format.isIndexed
+        if isDirectCopy || raw && source.format.depth >= 8 {
+            for rect in area.rectangles {
+                pixels.copyRows(from: source, in: rect, sourceRect: sourceRect, destinationRect: destinationRect)
+            }
+            return
+        }
         for rect in area.rectangles {
             for v in rect.top ..< rect.bottom {
                 let rows = samples(v, destinationRect.top, destinationRect.height, sourceRect.top, sourceRect.height, isBitmap)
@@ -182,6 +191,64 @@ private extension PixelBuffer {
             }
         }
         return found
+    }
+
+    /// Copies `rect`'s pixels, which lie inside this buffer, from another of
+    /// the same format of 8 bits or more, or of the other direct format, as
+    /// `destinationRect` shows `sourceRect`: a row at a time where the two are
+    /// alike and as wide. A source pixel outside its buffer leaves the
+    /// destination pixel.
+    func copyRows(from source: PixelBuffer, in rect: Rect, sourceRect: Rect, destinationRect: Rect) {
+        let size = format.depth / 8, sourceSize = source.format.depth / 8
+        let left = Int(rect.left) - Int(bounds.left)
+        // Each column's byte offset in a source row, or nil outside it.
+        let columns: [Int?] = (rect.left ..< rect.right).map { h in
+            let column = Int(scale(h, from: destinationRect.left, destinationRect.width, to: sourceRect.left, sourceRect.width))
+                - Int(source.bounds.left)
+            return column >= 0 && column < source.bounds.width ? column * sourceSize : nil
+        }
+        // Unscaled, the columns inside the source are one run.
+        let isUnscaled = destinationRect.width == sourceRect.width
+        let first = columns.firstIndex { $0 != nil }
+        let run = isUnscaled ? first.map { start in (start, columns[start...].prefix { $0 != nil }.count) } : nil
+        for v in rect.top ..< rect.bottom {
+            let row = Int(scale(v, from: destinationRect.top, destinationRect.height, to: sourceRect.top, sourceRect.height))
+                - Int(source.bounds.top)
+            guard row >= 0, row < source.bounds.height else { continue }
+            let from = source.baseAddress + row * source.rowBytes
+            let to = baseAddress + (Int(v) - Int(bounds.top)) * rowBytes + left * size
+            if source.format != format {
+                convert(row: from, to: to, columns: columns)
+            } else if isUnscaled {
+                if let (start, count) = run { memcpy(to + start * size, from + columns[start]!, count * size) }
+            } else {
+                for (index, column) in columns.enumerated() {
+                    if let column { memcpy(to + index * size, from + column, size) }
+                }
+            }
+        }
+    }
+
+    /// Writes a row of one direct format from a row of the other, as their
+    /// colors convert: five bits widen to eight by repeating, and eight
+    /// narrow to five by their high bits.
+    private func convert(row from: UnsafeMutableRawPointer, to: UnsafeMutableRawPointer, columns: [Int?]) {
+        if format == .argb32 {
+            let alpha = UInt32(alphaByte) << 24
+            for (index, column) in columns.enumerated() {
+                guard let column else { continue }
+                let value = UInt32(UInt16(bigEndian: from.loadUnaligned(fromByteOffset: column, as: UInt16.self)))
+                let five = (value & 0x7C00) << 9 | (value & 0x03E0) << 6 | (value & 0x001F) << 3
+                to.storeBytes(of: (alpha | five | five >> 5 & 0x070707).bigEndian, toByteOffset: index * 4, as: UInt32.self)
+            }
+        } else {
+            for (index, column) in columns.enumerated() {
+                guard let column else { continue }
+                let value = UInt32(bigEndian: from.loadUnaligned(fromByteOffset: column, as: UInt32.self))
+                let five = value >> 9 & 0x7C00 | value >> 6 & 0x03E0 | value >> 3 & 0x001F
+                to.storeBytes(of: UInt16(truncatingIfNeeded: five).bigEndian, toByteOffset: index * 2, as: UInt16.self)
+            }
+        }
     }
 
     /// A copy of the pixels in memory of its own.
