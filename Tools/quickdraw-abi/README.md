@@ -63,17 +63,28 @@ headers change only through `generate-headers.py <multiversal>`.
   `SetGDevice`;
 - `RGBForeColor`, `RGBBackColor`, `GetForeColor`, `GetBackColor`, `GetCPixel`
   and `SetCPixel`;
+- color ports of the program's own (`OpenCPort`), pixel maps and pixel
+  patterns, the `FillC` calls, `OpColor` and `HiliteColor`;
+- color tables and the Color Manager, and the other graphics device calls;
+- `SeedFill`, `CalcMask`, `SeedCFill`, `CalcCMask`, `CopyDeepMask`,
+  `GetMaskTable` and the cursor calls;
+- the bottleneck procedures: `SetStdProcs`, `SetStdCProcs` and the `Std` calls,
+  which a program's `grafProcs` are called in place of;
+- pictures: `OpenPicture`, `OpenCPicture`, `ClosePicture`, `PicComment`,
+  `DrawPicture`, `KillPicture`, and the Picture Utilities (`GetPictInfo` and the
+  rest);
+- palettes;
 - `Random`, `StuffHex`, `PtToAngle`, `Fix2SmallFract`, `SmallFract2Fix` and the
   conversions between RGB and CMY, HSL and HSV;
 - the accessors `GetPortBounds`, `GetPortVisibleRegion`, `GetPortTextFont`,
   `GetPortTextSize`, `GetPortTextFace`, `GetPortBitMapForCopyBits`,
   `GetRegionBounds` and `GetQDGlobalsScreenBits`.
 
-Every other function in `symbols.txt` is exported as a stub that sets `unimpErr`
-(-4), which `QDError` returns, and gives zero; set
-`QUICKDRAW_TRACE_UNIMPLEMENTED` to have each one name itself. Color ports of
-the program's own (`OpenCPort`), pixel patterns, palettes, `CopyDeepMask` and
-pictures are stubs.
+Every function in `symbols.txt` is written, so there are no stubs. Some can do
+nothing useful here and report that instead: there is no Resource Manager, so
+`GetCCursor`, `GetPixPat`, `GetNewPalette` and a `GetCTable` of an unknown ID
+give NULL; there is no display, so the cursor, `ActivatePalette` and `GetColor`
+change nothing on screen.
 
 The behaviour is Graphite's engine's. The port, pen and text-setting calls
 replay what Mac OS 9.2.2 left in a GrafPort
@@ -92,6 +103,18 @@ too (`ReferenceTests/Retro68/GWorldCapture.c`); what differs is listed below.
 `Random`, `StuffHex`, `PtToAngle` and the color conversions give what Mac OS
 9.2.2 gave on every captured line
 (`ReferenceTests/Retro68/UtilitiesCapture.c`); the accessors were not captured.
+
+The programs below were also built against this library and their output
+compared with Mac OS 9.2.2's. What differed:
+
+- `MaskCapture.c`: `SeedCFill` of an open shape seeded inside it, and
+  `CopyDeepMask` in `srcOr` with a colored source, which does what `CopyBits`
+  here does;
+- `ColorManagerCapture.c`: handle sizes, seeds, the inverse table's contents,
+  and what follows from the screen being 1 bit deep here and 32 on the Mac;
+- `PictureRecordCapture.c`: only what follows from the font's widths, in text's
+  positions and in the metrics the measuring procedure reports;
+- `PictInfoCapture.c`: nothing but the host's byte order and alignment.
 
 ## Text and fonts
 
@@ -155,10 +178,23 @@ The program reads QuickDraw's structures, so their layout is part of the API.
   `DisposeGWorld` frees them (not a device the program gave with
   `noNewDevice`). Their handles are not Memory Manager handles. The program
   reads them; change a world's colors and bounds with calls.
-- The only color ports are the ones `NewGWorld` makes. `SetPort` takes one,
-  cast to `GrafPtr`, and `CopyBits` takes `&((GrafPtr)world)->portBits`.
+- Color ports are the ones `NewGWorld` and `OpenCPort` make. `SetPort` takes
+  one, cast to `GrafPtr`, and `CopyBits` takes `&((GrafPtr)world)->portBits`.
 - On 64-bit hosts `CGrafPort`'s fields are in another order than a Macintosh's,
   so that `portVersion` and `portPixMap` stay where `portBits` tells a color
   port from a `GrafPort`. `portRect`, `visRgn` and `clipRgn` are at the same
   offsets in both records; `pnLoc`, `txFont` and the later fields are not, so
   read those through the right type.
+
+## Pictures
+
+- `picSize` and `picFrame` are in the host's byte order, as a program reads
+  them; the opcodes after them are a picture's own bytes, big-endian. A program
+  that reads a PICT file into a handle on a little-endian host swaps those ten
+  bytes before `DrawPicture`.
+- A `PicHandle` the library made is freed by `KillPicture` only.
+- A picture records a pixel pattern as its bit pattern, and does not record
+  `CopyMask` or `CopyDeepMask`.
+- QuickTime-compressed images in a picture are not drawn.
+- Picking colors for the Picture Utilities keeps the most used ones, whatever
+  method is asked for.
