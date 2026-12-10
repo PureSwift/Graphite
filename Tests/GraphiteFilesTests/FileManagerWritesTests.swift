@@ -138,4 +138,35 @@ private typealias FourCharCode = GraphiteCore.FourCharCode
         try files.delete(alpha)
         #expect(try !files.contents(ofFolder: folder.path).contains("Alpha"))
     }
+
+    /// FSpExchangeFiles: each name keeps its place and takes the other's
+    /// contents.
+    @Test func exchangesFiles() throws {
+        let folder = TemporaryFolder()
+        let files = FileSystem(defaultFolder: folder.path)
+        let root = try #require(files.directoryID(ofFolder: folder.path))
+        func spec(_ name: PascalString) -> FileSpec { FileSpec(volume: files.volume.reference, parent: root, name: name) }
+        try files.createFile(spec("One"), creator: FourCharCode("CRTR"), type: FourCharCode("TYPA"))
+        try files.createFile(spec("Two"), creator: FourCharCode("CRTR"), type: FourCharCode("TYPB"))
+        try Data("first".utf8).write(to: URL(fileURLWithPath: folder.path + "/One"))
+        try Data("second, longer".utf8).write(to: URL(fileURLWithPath: folder.path + "/Two"))
+
+        try files.exchange(spec("One"), with: spec("Two"))
+        #expect(try String(contentsOfFile: folder.path + "/One", encoding: .utf8) == "second, longer")
+        #expect(try String(contentsOfFile: folder.path + "/Two", encoding: .utf8) == "first")
+        // Their Finder info goes with the contents.
+        #expect(try files.finderInfo(at: folder.path + "/One").bytes.prefix(4) == [0x54, 0x59, 0x50, 0x42])
+        #expect(try files.finderInfo(at: folder.path + "/Two").bytes.prefix(4) == [0x54, 0x59, 0x50, 0x41])
+        #expect(try files.contents(ofFolder: folder.path).sorted() == ["One", "Two"])
+
+        // A file with itself is nothing.
+        try files.exchange(spec("One"), with: spec("One"))
+        // A missing file, a folder and a locked file are errors.
+        #expect(throws: MacError.fileNotFound) { try files.exchange(spec("One"), with: spec("Missing")) }
+        _ = try files.createDirectory(spec("Folder"))
+        #expect(throws: MacError.fileNotFound) { try files.exchange(spec("One"), with: spec("Folder")) }
+        try files.lock(spec("Two"))
+        #expect(throws: MacError.fileLocked) { try files.exchange(spec("One"), with: spec("Two")) }
+        try files.unlock(spec("Two"))
+    }
 }
