@@ -20,6 +20,8 @@ public extension MacError {
     static var renameFailed: MacError { MacError(-59) }
     /// badMovErr: a folder moved into itself or its own folder.
     static var badMove: MacError { MacError(-122) }
+    /// diffVolErr: files on different volumes, where one volume was meant.
+    static var differentVolume: MacError { MacError(-1303) }
 }
 
 public extension FileSystem {
@@ -50,7 +52,7 @@ public extension FileSystem {
     /// FSpCreate: an empty file with a type and creator. dupFNErr if an item
     /// of the name is there in any case, a folder's included; an empty name
     /// names the folder itself, so it is there too.
-    func createFile(_ spec: FileSpec, creator: GraphiteCore.FourCharCode, type: GraphiteCore.FourCharCode) throws(MacError) {
+    public func createFile(_ spec: FileSpec, creator: GraphiteCore.FourCharCode, type: GraphiteCore.FourCharCode) throws(MacError) {
         let folder = try parentFolder(of: spec)
         if spec.name.bytes.isEmpty { throw .duplicateFileName }
         try checkNewName(spec.name)
@@ -59,7 +61,7 @@ public extension FileSystem {
     }
 
     /// FSpDirCreate: a new folder, and its ID.
-    func createDirectory(_ spec: FileSpec) throws(MacError) -> DirectoryID {
+    public func createDirectory(_ spec: FileSpec) throws(MacError) -> DirectoryID {
         let folder = try parentFolder(of: spec)
         try checkNewName(spec.name)
         return try createDirectory(at: ColonPath.join(folder: folder, name: spec.name))
@@ -68,7 +70,7 @@ public extension FileSystem {
     /// FSpDelete: a file with its resource fork, or an empty folder. fBsyErr
     /// for a file with a fork open and a folder with items in it, fLckdErr for
     /// a locked file.
-    func delete(_ spec: FileSpec) throws(MacError) {
+    public func delete(_ spec: FileSpec) throws(MacError) {
         let path = try existingPath(of: spec)
         let item = ItemStatus(path: path)
         if item?.isDirectory == true {
@@ -85,7 +87,7 @@ public extension FileSystem {
     /// of another item in any case dupFNErr; the same name in another case
     /// is a rename.
     @discardableResult
-    func rename(_ spec: FileSpec, to name: PascalString) throws(MacError) -> FileSpec {
+    public func rename(_ spec: FileSpec, to name: PascalString) throws(MacError) -> FileSpec {
         let path = try existingPath(of: spec)
         guard !name.bytes.isEmpty, name.bytes.count <= 31 else { throw .parameter }
         guard !name.bytes.contains(UInt8(ascii: ":")) else { throw .renameFailed }
@@ -100,7 +102,7 @@ public extension FileSystem {
     /// the name; badMovErr for a folder moved into itself or inside itself.
     /// Moving an item into the folder it is in does nothing.
     @discardableResult
-    func catMove(_ spec: FileSpec, into folderSpec: FileSpec) throws(MacError) -> FileSpec {
+    public func catMove(_ spec: FileSpec, into folderSpec: FileSpec) throws(MacError) -> FileSpec {
         let path = try existingPath(of: spec)
         let target = try existingPath(of: folderSpec)
         guard ItemStatus(path: target)?.isDirectory == true else { throw .fileNotFound }
@@ -111,15 +113,51 @@ public extension FileSystem {
         return self.spec(forPath: try move(at: path, into: target))
     }
 
+    /// FSpExchangeFiles: the two files trade contents and resource forks, as
+    /// the File Manager trades their file IDs: each name stays in its folder
+    /// with what the other had. fnfErr if either isn't there or is a folder,
+    /// fLckdErr if either is locked, fBsyErr if either has a fork open,
+    /// diffVolErr for files on different volumes.
+    public func exchange(_ first: FileSpec, with second: FileSpec) throws(MacError) {
+        guard first.volume == second.volume || first.volume == 0 || second.volume == 0 else { throw .differentVolume }
+        let one = try existingPath(of: first), two = try existingPath(of: second)
+        guard ItemStatus(path: one)?.isDirectory == false, ItemStatus(path: two)?.isDirectory == false else { throw .fileNotFound }
+        guard !isLocked(one), !isLocked(two) else { throw .fileLocked }
+        guard !hasOpenFork(at: one), !hasOpenFork(at: two) else { throw .fileBusy }
+        guard Paths.standardized(one) != Paths.standardized(two) else { return }
+        // Through a name that isn't taken, in the first file's folder.
+        let folder = Paths.parent(of: one)
+        var temporary = Paths.appending(".exchange-\(getpid())", to: folder)
+        var attempt = 0
+        while ItemStatus.exists(temporary) || ItemStatus.exists(Self.appleDoublePath(of: temporary)) {
+            attempt += 1
+            temporary = Paths.appending(".exchange-\(getpid())-\(attempt)", to: folder)
+        }
+        try swap(one, temporary)
+        do {
+            try swap(two, one)
+        } catch {
+            try? swap(temporary, one)
+            throw error
+        }
+        try swap(temporary, two)
+    }
+
+    private func swap(_ path: String, _ target: String) throws(MacError) {
+        guard systemRename(path, target) == 0 else { throw MacError(errno: errno) }
+        let double = Self.appleDoublePath(of: path)
+        if ItemStatus.exists(double) { _ = systemRename(double, Self.appleDoublePath(of: target)) }
+    }
+
     /// FSpSetFLock: a file cannot then be written, renamed or deleted.
-    func lock(_ spec: FileSpec) throws(MacError) {
+    public func lock(_ spec: FileSpec) throws(MacError) {
         let path = try existingPath(of: spec)
         try setLocked(true, at: path)
     }
 
     /// FSpRstFLock: a locked file can be changed again. A file that isn't
     /// locked is not an error.
-    func unlock(_ spec: FileSpec) throws(MacError) {
+    public func unlock(_ spec: FileSpec) throws(MacError) {
         let path = try existingPath(of: spec)
         try setLocked(false, at: path)
     }
