@@ -374,6 +374,6 @@ public final class FileSystem: Sendable {
 }
 
 /// rename(2), which FileSystem's own rename hides.
-private func systemRename(_ old: String, _ new: String) -> Int32 {
+func systemRename(_ old: String, _ new: String) -> Int32 {
     rename(old, new)
 }
