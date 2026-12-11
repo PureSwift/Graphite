@@ -160,3 +160,49 @@ with -4997, a flavor that isn't there with -102, and a stale reference with
 read or when `CallInScrapPromises` is called. A named scrap is separate from
 the clipboard, which is the same scrap each time it is asked for until it is
 cleared.
+
+## The Font Manager
+
+`FontManager-macos-10.5.8-ppc.txt` is what `../Retro68/FontManagerCapture.c`
+printed on the same Mac OS X 10.5.8 in UTM, built the same way:
+
+    gcc -arch ppc -mmacosx-version-min=10.5 -std=gnu99 -O2 \
+        ../Retro68/FontManagerCapture.c -framework Carbon -o FontManagerCapture
+
+and run from Terminal with no arguments (`q` runs only the calls QuickDraw
+makes of the Font Manager, `c` only Mac OS X's own). The file is its standard
+output. Its first section is the one Mac OS 9.2.2 answers too, in
+`../Retro68/FontManager-macos-9.2.2-ppc.txt`; the systems differ there only in
+their system font (Lucida Grande 13, family 1024, here; Charcoal 12, family
+2002, there), in the width table's size (2048 bytes here, 1962 there), in
+`FMSwapFont`'s `fontHandle` (none here), in one pixel of the height of Times
+24's "A", and in Helvetica bold italic, which is a font of its own here and is
+left to QuickDraw to slant there.
+
+- `FMSwapFont` answers with what is left for QuickDraw to make of a style.
+  Bold or italic that the family has a font for costs nothing and leaves
+  `curStyle` without it; bold that it hasn't (Monaco) is 1 `boldPixels` and 1
+  `extra`. Italic never has `italicPixels`. Underline is 1, 1, 1; outline is 1
+  `shadowPixels` and shadow 2, together 3, with 2 `extra` for either and 3 for
+  both; condense is -2 `extra` and extend 2. `numer` and `denom` come back
+  256/256 for a scale of 1/1.
+- `OutlineMetrics` measures each box up from the baseline and from the glyph's
+  left edge: `top` is the glyph's lowest row (0 for "A", -5 for "g"), `bottom`
+  its highest, `left` 0 and `right` its width, whatever the left side bearing.
+  `yMax` and `yMin` are the highest `bottom` and lowest `top`.
+- `IsOutline` is true, and `FMSwapFont` and `FetchFontInfo` answer, for a
+  family number that no font has; `RealFont` is false for one.
+- Text is anti-aliased from 12 points up until `SetAntiAliasedTextEnabled`
+  says otherwise.
+- An iterator ends with -980 (`kFMIterationCompleted`), and goes on answering
+  it. A family that is none is -981 (`kFMInvalidFontFamilyErr`), except to
+  `FMFontGetCGFontRefFromFontFamilyInstance`, which answers -108. A font that
+  is none is -50, not -982.
+- `FMGetFontTable` and `FMGetFontTableDirectory` always answer the whole size.
+  The directory is copied as far as the buffer goes, with no error; a table is
+  copied only if the bytes asked for are all in it, and is -50 otherwise. A
+  table the font hasn't is -984 (`kFMFontTableAccessErr`).
+- `FMGetFontFromFontFamilyInstance` for Times bold answers another font than
+  for Times plain, with an intrinsic style of bold;
+  `FMGetFontFamilyInstanceFromFont` gives the family and that style back.
+- `FMGetFontFamilyResource` answers a 'FOND' whose family ID is the family's.
