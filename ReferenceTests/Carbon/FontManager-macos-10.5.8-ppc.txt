@@ -1,0 +1,110 @@
+== Fonts
+def size 13 app font 3 sys font 1024
+sys font name "Lucida Grande" app font name "Geneva"
+fnum times 20 geneva 3 none 0
+real times12 1 times37 1 unknown 0 size0 1 system 1
+outline preferred default 0 set 1 cleared 0
+preserve glyph default 0 set 1 cleared 0
+isoutline times 1 scaled 1 unknown 1
+metrics ascent>0 1 descent>0 1 leading>=0 1 widMax>0 1 table 1
+metrics round ascent same 1 descent same 1
+width table size 2048 struct 1072 fID same 1 fSize 24 face 0 aSize 24 tabSize 2048
+  A>0 1 space>0 1 A matches 1 inNumer 1/1 inDenom 1/1
+swap plain err 0 handle 0 bold 0 italic 0 ulOffset 0 ulShadow 0 ulThick 0 shadow 0 extra 0
+  ascent>0 1 descent>0 1 widMax>0 1 leading>=0 1 curStyle 0 numer 256/256 denom 256/256
+swap bold err 0 handle 0 bold 0 italic 0 ulOffset 0 ulShadow 0 ulThick 0 shadow 0 extra 0
+  ascent>0 1 descent>0 1 widMax>0 1 leading>=0 1 curStyle 0 numer 256/256 denom 256/256
+swap italic err 0 handle 0 bold 0 italic 0 ulOffset 0 ulShadow 0 ulThick 0 shadow 0 extra 0
+  ascent>0 1 descent>0 1 widMax>0 1 leading>=0 1 curStyle 0 numer 256/256 denom 256/256
+swap underline err 0 handle 0 bold 0 italic 0 ulOffset 1 ulShadow 1 ulThick 1 shadow 0 extra 0
+  ascent>0 1 descent>0 1 widMax>0 1 leading>=0 1 curStyle 4 numer 256/256 denom 256/256
+swap shadow err 0 handle 0 bold 0 italic 0 ulOffset 0 ulShadow 0 ulThick 0 shadow 2 extra 2
+  ascent>0 1 descent>0 1 widMax>0 1 leading>=0 1 curStyle 16 numer 256/256 denom 256/256
+swap outline err 0 handle 0 bold 0 italic 0 ulOffset 0 ulShadow 0 ulThick 0 shadow 1 extra 2
+  ascent>0 1 descent>0 1 widMax>0 1 leading>=0 1 curStyle 8 numer 256/256 denom 256/256
+swap all err 0 handle 0 bold 0 italic 0 ulOffset 1 ulShadow 1 ulThick 1 shadow 3 extra 3
+  ascent>0 1 descent>0 1 widMax>0 1 leading>=0 1 curStyle 124 numer 256/256 denom 256/256
+swap helvetica bold italic err 0 handle 0 bold 0 italic 0 ulOffset 0 ulShadow 0 ulThick 0 shadow 0 extra 0
+  ascent>0 1 descent>0 1 widMax>0 1 leading>=0 1 curStyle 0 numer 256/256 denom 256/256
+swap monaco bold italic err 0 handle 0 bold 1 italic 0 ulOffset 0 ulShadow 0 ulThick 0 shadow 0 extra 1
+  ascent>0 1 descent>0 1 widMax>0 1 leading>=0 1 curStyle 3 numer 256/256 denom 256/256
+swap condense err 0 handle 0 bold 0 italic 0 ulOffset 0 ulShadow 0 ulThick 0 shadow 0 extra -2
+  ascent>0 1 descent>0 1 widMax>0 1 leading>=0 1 curStyle 32 numer 256/256 denom 256/256
+swap extend err 0 handle 0 bold 0 italic 0 ulOffset 0 ulShadow 0 ulThick 0 shadow 0 extra 2
+  ascent>0 1 descent>0 1 widMax>0 1 leading>=0 1 curStyle 64 numer 256/256 denom 256/256
+swap outline shadow err 0 handle 0 bold 0 italic 0 ulOffset 0 ulShadow 0 ulThick 0 shadow 3 extra 3
+  ascent>0 1 descent>0 1 widMax>0 1 leading>=0 1 curStyle 24 numer 256/256 denom 256/256
+swap unknown err 0 handle 0 bold 0 italic 0 ulOffset 0 ulShadow 0 ulThick 0 shadow 0 extra 0
+  ascent>0 1 descent>0 1 widMax>0 1 leading>=0 1 curStyle 0 numer 256/256 denom 256/256
+swap size 0 err 0 handle 0 bold 0 italic 0 ulOffset 0 ulShadow 0 ulThick 0 shadow 0 extra 0
+  ascent>0 1 descent>0 1 widMax>0 1 leading>=0 1 curStyle 0 numer 256/256 denom 256/256
+outline metrics err 0 yMax>0 1 yMin<0 1 aw A>0 1 g>0 1
+  A top>bottom 0 right>left 1 bottom 16 top is yMax 0; g bottom is yMin 0 top>0 0
+  raw yMax 16 yMin -5 A 0,0,16,17 g -5,0,11,10 lsb 0 65536 ascent 18 descent 6
+  lsb A matches left 1 aw A matches width 1
+outline metrics nulls err 0
+outline metrics none err 0
+fract width same 0
+== Carbon
+antialias default 1 min 12
+antialias off err 0 0 min 9
+antialias on err 0 1 min 4
+antialias null 1
+text bounds top<0 1 left>=0 1 bottom>0 1 right>left 1 within ascent 1 within width 1
+text bounds empty 0 0 0 0
+fetch err 0 same 1
+fetch unknown err 0
+generation>0 1 same again 1
+family from name same 1
+family from missing name -1
+family other case same 1
+family iterator err 0
+families some 1 all named 1 saw times 1 end err -980
+family past end err -980
+family reset err 0
+families again same 1
+family dispose err 0
+family iterator global err 0
+families global same 1
+font iterator err 0
+fonts at least families 1 first nonzero 1 end err -980
+font reset err 0
+font after reset err 0 same first 1
+font dispose err 0
+instance iterator err 0
+instances some 1 plain 1 bold 1 end err -980
+instance reset err 0
+instances again same 1
+instance dispose err 0
+instance iterator unknown err -981
+font of plain err 0 nonzero 1 intrinsic 0 iterated 1
+font of bold err 0 other 1 intrinsic 1
+family generation err 0 >0 1
+family generation unknown err -981
+font generation err 0 >0 1
+font generation invalid err -50
+format err 0 'true'
+format invalid err -50
+directory size err 0 >12 1 sixteens 1
+directory err 0 same size 1 tables match 1
+directory short err 0 actual 364
+directory invalid err -50
+head size err 0 54
+head err -50 actual 54 magic 00000000
+head part err 0 actual 54 magic 5f0f3cf5
+head past err -50 actual 54
+head beyond err -50 actual 54
+missing table err -984 actual 0
+table invalid font err -50
+container err 0 named 1
+container invalid err -50
+container of instance err 0 same 1
+container of unknown err -981
+instance of font err 0 same family 1 style 0
+instance of bold err 0 same family 1 style 1
+instance of invalid err -50
+family resource size err 0 >0 1
+family resource err 0 same size 1 id same 1
+family resource unknown err -981
+cgfont err 0 nonnull 1 style 0
+cgfont unknown err -108 nonnull 0

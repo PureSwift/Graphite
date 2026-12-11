@@ -1060,3 +1060,19 @@ between the two is listed in [that folder's README](../Carbon/README.md).
   the offset of its bytes within the data; the length of the data; then for
   each item its size and its bytes, padded to an even count (the pad byte is
   whatever was there). Items that aren't persistent are left out.
+
+## The Font Manager
+
+`FontManagerCapture.c` is, like `ManagersCapture.c`, one program for two
+systems: built here (with `PROBE_CLASSIC`) it makes the calls QuickDraw makes
+of the Font Manager (`RealFont`, `FMSwapFont`, `FontMetrics`, `OutlineMetrics`,
+`IsOutline` and the outline and fractional-width switches) in a window's port
+and writes `FontManager.txt` on the startup volume; built for Mac OS X it makes
+those and Carbon's own (the font iterators, tables, containers and
+generations) and prints. Retro68's headers name some of `FMOutput`'s fields
+otherwise and leave out `GetDefFontSize`, `GetAppFont` and `GetSysFont`, which
+the program takes from the low-memory globals. It ran from the Finder on Mac OS
+9.2.2 in UTM; its output is `FontManager-macos-9.2.2-ppc.txt` (CR line
+endings). Mac OS X 10.5.8's answers are
+`../Carbon/FontManager-macos-10.5.8-ppc.txt`, and what they show, and where
+the two systems differ, is in [that folder's README](../Carbon/README.md).
