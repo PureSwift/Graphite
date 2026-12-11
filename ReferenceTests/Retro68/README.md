@@ -361,6 +361,41 @@ output is `FileManagerWrites-macos-9.2.2-ppc.txt` (CR line endings).
 `createDirectory`, `delete`, `rename`, `catMove`, `lock` and `unlock`, and
 compares each result with the capture's.
 
+## File Manager parameter blocks
+
+`FileManagerBlocksCapture.c` works in a folder it makes ("GFBProbe") and deletes
+it at the end. It makes the File Manager's parameter-block calls: files and
+forks, the lock, the catalog by index, file IDs, `PBCatSearch`, the desktop
+database, file sharing's calls on a volume that isn't shared, `FSpExchangeFiles`
+and an asynchronous call. Retro68's headers leave several of the blocks out, so
+the probe reaches their fields by offset. It ran from the Finder on Mac OS 9.2.2
+in UTM, on its IDE disk image. Its output is
+`FileManagerBlocks-macos-9.2.2-ppc.txt` (CR line endings).
+
+- `FSpExchangeFiles` traded the files' contents and left each name its type,
+  creator and file number. A file with itself gave sameFileErr (-1306), a folder
+  notAFileErr (-1302) and a missing file fnfErr.
+- A file's ID was its file number. Making it twice gave fidExists (-1301) with
+  the same ID; a folder gave notAFileErr. Deleting the ID twice gave noErr both
+  times, and the ID still resolved afterwards; an ID no file has gave fidNotFound
+  (-1300).
+- `PBClose` of a reference number already closed gave fnOpnErr (-38).
+- After `PBHGetFInfo`, ioDirID held the file's number, not its folder.
+- `PBCatSearch` gave eofErr (-39) with its last match, and noErr when asked for
+  no matches.
+- The desktop database gave afpItemNotFound (-5012) for an application, icon or
+  comment it didn't have, and for a reference number that was no database's.
+- `PBLockRange` and `PBUnlockRange` gave noErr. `PBHGetLogInInfo`,
+  `PBHGetDirAccess`, `PBHMapID`, `PBGetXCatInfo` and `PBHOpenDeny` gave noErr;
+  `PBHSetDirAccess` and `PBGetForeignPrivs` paramErr; `PBHMapName` fnfErr;
+  `PBUnshare` -5025.
+- `PBHGetFInfoAsync` of a file that wasn't there returned noErr, with fnfErr in
+  ioResult.
+
+`FileManagerWritesTests` makes `FileSystem`'s `exchange` as the capture's
+`FSpExchangeFiles`. The file number that stays with a name is not reproduced:
+Graphite's is the inode, which goes with the contents.
+
 ## Resource Manager writes
 
 `ResourceManagerWritesCapture.c` makes resource files in a folder it makes
