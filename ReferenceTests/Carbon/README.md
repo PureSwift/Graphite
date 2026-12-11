@@ -91,3 +91,72 @@ tests. Where the reference system crashes, Graphite returns a result code
 instead: a closed or unknown connection fails with -2801 (`cfragNoConnectionErr`),
 as Graphite cannot kill the guest process at that point and a result code is
 safer for the host.
+
+## Memory, resources, aliases, folders, the scrap and collections
+
+`Managers-macos-10.5.8-ppc.txt` is what `../Retro68/ManagersCapture.c` printed
+on Mac OS X 10.5.8 (build 9L31a, `Power Macintosh`), running in UTM's emulated
+PowerPC Mac rather than on the iBook. It was built without `PROBE_CLASSIC` as a
+PowerPC Mach-O program against the 10.6 SDK with Xcode 3.2.6's GCC 4.2.1:
+
+    gcc -arch ppc -mmacosx-version-min=10.5 -std=gnu99 -O2 \
+        ../Retro68/ManagersCapture.c -framework Carbon -o ManagersCapture
+
+and run from Terminal with no arguments (an argument of the letters `m`, `r`,
+`a`, `f`, `s`, `c` runs only those sections). The file is its standard output.
+On standard error it said `SetResPurge is not implemented.` and, for each of
+the Folder Manager's notification calls, that the "notification functionality
+is not available in this release"; those calls return -50.
+
+The same program's answers on Mac OS 9.2.2 are
+`../Retro68/Managers-macos-9.2.2-ppc.txt`, which has no Folder Manager, Scrap
+Manager or resource chain sections. Where the two systems differ:
+
+- `ReallocateHandle` on a locked handle succeeds here, and fails with -112 on
+  Mac OS 9. `EmptyHandle` on one fails with -112 on both.
+- `HPurge` leaves the handle's state 0 here; Mac OS 9 sets 0x40.
+- An alias's zone name is empty here and "*" on Mac OS 9.
+- `UpdateAlias` reports a change here whether or not the target moved; Mac OS
+  9 reports none for the same target, or after `ResolveAlias` has already
+  brought the alias up to date.
+- `GetCollectionItem` with a size of 0 passed in copies the whole item here,
+  and nothing on Mac OS 9.
+- The pad byte after an odd-sized item of a flattened collection is 0 here.
+
+Otherwise the shared sections agree, the Resource Manager's included: the
+file's attributes after `AddResource` are 0x60, reads and writes past a
+resource's end report no error, and `GetResourceSizeOnDisk` still answers the
+old size after `SetResourceSize` and `UpdateResFile`.
+
+The resource chain, which only this system has:
+
+- `DetachResourceFile` leaves the file open and out of the chain:
+  `FSpResourceFileAlreadyOpen` still finds it and says it isn't in the chain,
+  `GetResource` no longer searches it, `UseResFile` on it fails with -193, and
+  detaching it again fails with -193. Detaching the current file makes the one
+  below it current.
+- `InsertResourceFile` above all maps puts it at the top and makes it the
+  current file. Inserting a file that is already in the chain reports no
+  error. Inserting below the system map leaves the current file alone.
+- `FSpOpenOrphanResFile` opens a second copy of a file that is already open,
+  outside the chain and without making it current: `UseResFile` on it fails
+  with -193 until it is inserted.
+
+The Folder Manager:
+
+- `IdentifyFolder` names the preferences folder 'pref', and the volume's root
+  'dtop'.
+- `GetFolderDescriptor`, given a cleared record of the structure's size, fails
+  with -50 for every type, one just added included. `AddFolderDescriptor` again for the same type fails with -4271;
+  `RemoveFolderDescriptor` succeeds for a type that isn't there.
+- `AddFolderRouting` again for the same route fails with -4274, and
+  `FindFolderRouting` for a route that was removed with -4275.
+- `DetermineIfPathIsEnclosedByFolder` fails with -43 for a path that doesn't
+  exist.
+
+The Scrap Manager: a flavor can be put once (-4989 again), unknown flags fail
+with -4997, a flavor that isn't there with -102, and a stale reference with
+-4990. A promised flavor's data is asked of the keeper procedure when it is
+read or when `CallInScrapPromises` is called. A named scrap is separate from
+the clipboard, which is the same scrap each time it is asked for until it is
+cleared.
