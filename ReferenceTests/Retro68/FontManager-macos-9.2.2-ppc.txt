@@ -1,0 +1,47 @@
+== Fonts
+def size 12 app font 3 sys font 2002
+sys font name "Charcoal" app font name "Geneva"
+fnum times 20 geneva 3 none 0
+real times12 1 times37 1 unknown 0 size0 1 system 1
+outline preferred default 0 set 1 cleared 0
+preserve glyph default 0 set 1 cleared 0
+isoutline times 1 scaled 1 unknown 1
+metrics ascent>0 1 descent>0 1 leading>=0 1 widMax>0 1 table 1
+metrics round ascent same 1 descent same 1
+width table size 1962 struct 1072 fID same 1 fSize 24 face 0 aSize 24 tabSize 1962
+  A>0 1 space>0 1 A matches 1 inNumer 1/1 inDenom 1/1
+swap plain err 0 handle 1 bold 0 italic 0 ulOffset 0 ulShadow 0 ulThick 0 shadow 0 extra 0
+  ascent>0 1 descent>0 1 widMax>0 1 leading>=0 1 curStyle 0 numer 256/256 denom 256/256
+swap bold err 0 handle 1 bold 0 italic 0 ulOffset 0 ulShadow 0 ulThick 0 shadow 0 extra 0
+  ascent>0 1 descent>0 1 widMax>0 1 leading>=0 1 curStyle 0 numer 256/256 denom 256/256
+swap italic err 0 handle 1 bold 0 italic 0 ulOffset 0 ulShadow 0 ulThick 0 shadow 0 extra 0
+  ascent>0 1 descent>0 1 widMax>0 1 leading>=0 1 curStyle 0 numer 256/256 denom 256/256
+swap underline err 0 handle 1 bold 0 italic 0 ulOffset 1 ulShadow 1 ulThick 1 shadow 0 extra 0
+  ascent>0 1 descent>0 1 widMax>0 1 leading>=0 1 curStyle 4 numer 256/256 denom 256/256
+swap shadow err 0 handle 1 bold 0 italic 0 ulOffset 0 ulShadow 0 ulThick 0 shadow 2 extra 2
+  ascent>0 1 descent>0 1 widMax>0 1 leading>=0 1 curStyle 16 numer 256/256 denom 256/256
+swap outline err 0 handle 1 bold 0 italic 0 ulOffset 0 ulShadow 0 ulThick 0 shadow 1 extra 2
+  ascent>0 1 descent>0 1 widMax>0 1 leading>=0 1 curStyle 8 numer 256/256 denom 256/256
+swap all err 0 handle 1 bold 0 italic 0 ulOffset 1 ulShadow 1 ulThick 1 shadow 3 extra 3
+  ascent>0 1 descent>0 1 widMax>0 1 leading>=0 1 curStyle 124 numer 256/256 denom 256/256
+swap helvetica bold italic err 0 handle 1 bold 0 italic 0 ulOffset 0 ulShadow 0 ulThick 0 shadow 0 extra 0
+  ascent>0 1 descent>0 1 widMax>0 1 leading>=0 1 curStyle 2 numer 256/256 denom 256/256
+swap monaco bold italic err 0 handle 1 bold 1 italic 0 ulOffset 0 ulShadow 0 ulThick 0 shadow 0 extra 1
+  ascent>0 1 descent>0 1 widMax>0 1 leading>=0 1 curStyle 3 numer 256/256 denom 256/256
+swap condense err 0 handle 1 bold 0 italic 0 ulOffset 0 ulShadow 0 ulThick 0 shadow 0 extra -2
+  ascent>0 1 descent>0 1 widMax>0 1 leading>=0 1 curStyle 32 numer 256/256 denom 256/256
+swap extend err 0 handle 1 bold 0 italic 0 ulOffset 0 ulShadow 0 ulThick 0 shadow 0 extra 2
+  ascent>0 1 descent>0 1 widMax>0 1 leading>=0 1 curStyle 64 numer 256/256 denom 256/256
+swap outline shadow err 0 handle 1 bold 0 italic 0 ulOffset 0 ulShadow 0 ulThick 0 shadow 3 extra 3
+  ascent>0 1 descent>0 1 widMax>0 1 leading>=0 1 curStyle 24 numer 256/256 denom 256/256
+swap unknown err 0 handle 1 bold 0 italic 0 ulOffset 0 ulShadow 0 ulThick 0 shadow 0 extra 0
+  ascent>0 1 descent>0 1 widMax>0 1 leading>=0 1 curStyle 0 numer 256/256 denom 256/256
+swap size 0 err 0 handle 1 bold 0 italic 0 ulOffset 0 ulShadow 0 ulThick 0 shadow 0 extra 0
+  ascent>0 1 descent>0 1 widMax>0 1 leading>=0 1 curStyle 0 numer 256/256 denom 256/256
+outline metrics err 0 yMax>0 1 yMin<0 1 aw A>0 1 g>0 1
+  A top>bottom 0 right>left 1 bottom 17 top is yMax 0; g bottom is yMin 0 top>0 0
+  raw yMax 17 yMin -5 A 0,0,17,17 g -5,0,11,10 lsb 0 65536 ascent 18 descent 6
+  lsb A matches left 1 aw A matches width 1
+outline metrics nulls err 0
+outline metrics none err 0
+fract width same 0
