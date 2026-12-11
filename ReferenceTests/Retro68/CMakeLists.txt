@@ -42,3 +42,5 @@ add_application(LaunchSequenceCapture LaunchSequenceCapture.c LaunchSequenceCapt
 add_application(ManagersCapture ManagersCapture.c)
 target_compile_definitions(ManagersCapture PRIVATE PROBE_CLASSIC)
 target_link_libraries(ManagersCapture CollectionsLib)
+add_application(FontManagerCapture FontManagerCapture.c)
+target_compile_definitions(FontManagerCapture PRIVATE PROBE_CLASSIC)
