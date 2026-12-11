@@ -18,6 +18,11 @@ public final class ResourceChain {
     /// The last opened first.
     public private(set) var files: [OpenFile] = []
 
+    /// Files open but out of the chain: FSOpenOrphanResFile's, and those
+    /// DetachResourceFile took out. A search finds their resources only
+    /// while one of them is the current file, and then in it alone.
+    public private(set) var orphans: [OpenFile] = []
+
     /// CurResFile: where searches start; 0 when none is open.
     public private(set) var current: Int16 = 0
 
@@ -73,6 +78,43 @@ public final class ResourceChain {
         current = open.reference
     }
 
+    /// FSOpenOrphanResFile: a file's resources opened out of the chain, the
+    /// current file left as it was. A file open already is opened again,
+    /// with a number of its own.
+    @discardableResult
+    public func openOrphan(_ path: String, fork kind: ForkKind = .resource, permission: ForkPermission = .current) throws(MacError) -> Int16 {
+        let (reference, fork) = try fileSystem.open(path, fork: kind, permission: permission)
+        do {
+            orphans.append(OpenFile(reference: reference, file: try ResourceFile(fork: fork)))
+            return reference
+        } catch {
+            try? fileSystem.close(reference)
+            throw error
+        }
+    }
+
+    /// DetachResourceFile: takes a file out of the chain and leaves it
+    /// open. If it was the current file, the one after it is. resFNotFound
+    /// if no file of the number is in the chain.
+    public func detach(_ reference: Int16) throws(MacError) {
+        guard let index = files.firstIndex(where: { $0.reference == reference }) else { throw .resourceFileNotFound }
+        orphans.append(files.remove(at: index))
+        if current == reference {
+            current = index < files.count ? files[index].reference : files.first?.reference ?? 0
+        }
+    }
+
+    /// InsertResourceFile: puts a file that is out of the chain into it, at
+    /// an index from the last opened (0) to after the first opened. The
+    /// current file stays. resFNotFound if no file of the number is open,
+    /// paramErr if it is in the chain already.
+    public func insert(_ reference: Int16, at index: Int) throws(MacError) {
+        guard let orphan = orphans.firstIndex(where: { $0.reference == reference }) else {
+            throw files.contains { $0.reference == reference } ? .parameter : .resourceFileNotFound
+        }
+        files.insert(orphans.remove(at: orphan), at: min(max(index, 0), files.count))
+    }
+
     /// FSCreateResFile: an empty resource fork for a file that has none,
     /// the file made first if it isn't there.
     public func create(_ path: String, fork kind: ForkKind = .resource, finderInfo: FinderInfo? = nil) throws(MacError) {
@@ -89,8 +131,14 @@ public final class ResourceChain {
     /// CloseResFile: writes the file's changes and closes its fork.
     /// resFNotFound if no file of the number is open.
     public func close(_ reference: Int16) throws(MacError) {
-        guard let index = files.firstIndex(where: { $0.reference == reference }) else { throw .resourceFileNotFound }
-        let open = files.remove(at: index)
+        let open: OpenFile
+        if let index = files.firstIndex(where: { $0.reference == reference }) {
+            open = files.remove(at: index)
+        } else if let index = orphans.firstIndex(where: { $0.reference == reference }) {
+            open = orphans.remove(at: index)
+        } else {
+            throw .resourceFileNotFound
+        }
         if current == reference { current = files.first?.reference ?? 0 }
         defer { if open.file.fork != nil { try? fileSystem.close(reference) } }
         // A file opened read-only keeps what was changed in memory out of its fork.
@@ -105,18 +153,21 @@ public final class ResourceChain {
             current = files.last?.reference ?? 0
             return
         }
-        guard files.contains(where: { $0.reference == reference }) else { throw .resourceFileNotFound }
+        guard file(reference) != nil else { throw .resourceFileNotFound }
         current = reference
     }
 
+    /// A file open, in the chain or out of it.
     public func file(_ reference: Int16) -> ResourceFile? {
-        files.first { $0.reference == reference }?.file
+        (files.first { $0.reference == reference } ?? orphans.first { $0.reference == reference })?.file
     }
 
     /// The files a search goes through: from the current one back, or the
-    /// current one alone.
+    /// current one alone, as it is when it is out of the chain.
     public func searched(oneFile: Bool) -> ArraySlice<OpenFile> {
-        guard let start = files.firstIndex(where: { $0.reference == current }) else { return [] }
+        guard let start = files.firstIndex(where: { $0.reference == current }) else {
+            return orphans.firstIndex { $0.reference == current }.map { orphans[$0 ... $0] } ?? []
+        }
         return oneFile ? files[start ... start] : files[start...]
     }
 
