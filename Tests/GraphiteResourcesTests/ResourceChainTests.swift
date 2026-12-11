@@ -37,6 +37,47 @@ import GraphiteResources
         #expect(throws: MacError.resourceFileNotFound) { try chain.close(application) }
     }
 
+    @Test func filesOutOfTheChain() throws {
+        let folder = TemporaryFolder()
+        try makeFile(folder, "Application", [(Resource(type: "TEXT", id: 1), [1])])
+        try makeFile(folder, "Document", [(Resource(type: "TEXT", id: 2), [2])])
+        try makeFile(folder, "Orphan", [(Resource(type: "TEXT", id: 3), [3])])
+        let chain = ResourceChain(fileSystem: FileSystem(defaultFolder: folder.path))
+        let application = try chain.open(folder.path("Application"))
+        let document = try chain.open(folder.path("Document"))
+        // An orphan is open, but no search finds it and the current file stays.
+        let orphan = try chain.openOrphan(folder.path("Orphan"))
+        #expect(chain.current == document)
+        #expect(chain.files.map(\.reference) == [document, application])
+        #expect(throws: MacError.resourceNotFound) { try chain.get(type: "TEXT", id: 3) }
+        // Made the current file, it is searched alone.
+        try chain.use(orphan)
+        #expect(try chain.get(type: "TEXT", id: 3).bytes == [3])
+        #expect(throws: MacError.resourceNotFound) { try chain.get(type: "TEXT", id: 1) }
+        try chain.use(document)
+        // Put in the chain after every other file, it is found last.
+        try chain.insert(orphan, at: 2)
+        #expect(chain.files.map(\.reference) == [document, application, orphan])
+        #expect(chain.current == document)
+        #expect(try chain.get(type: "TEXT", id: 3).reference == orphan)
+        #expect(throws: MacError.parameter) { try chain.insert(orphan, at: 0) }
+        #expect(throws: MacError.resourceFileNotFound) { try chain.insert(999, at: 0) }
+        // Taking the current file out makes the one after it current.
+        try chain.detach(document)
+        #expect(chain.current == application)
+        #expect(chain.files.map(\.reference) == [application, orphan])
+        #expect(throws: MacError.resourceNotFound) { try chain.get(type: "TEXT", id: 2) }
+        #expect(throws: MacError.resourceFileNotFound) { try chain.detach(document) }
+        try chain.insert(document, at: 0)
+        // A search starts at the current file, below the one put back on top.
+        #expect(chain.files.map(\.reference) == [document, application, orphan])
+        #expect(throws: MacError.resourceNotFound) { try chain.get(type: "TEXT", id: 2) }
+        try chain.detach(document)
+        try chain.close(document)
+        #expect(chain.orphans.isEmpty)
+        #expect(chain.file(document) == nil)
+    }
+
     @Test func openingAFileAgainGivesItsNumber() throws {
         let folder = TemporaryFolder()
         try makeFile(folder, "File", [(Resource(type: "TEXT", id: 1), [1])])
