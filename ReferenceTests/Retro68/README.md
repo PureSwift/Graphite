@@ -1021,3 +1021,42 @@ deep, and the lines from `main device` on come from a run of the device and
 palette cases alone, after a run of the whole program stopped in them.
 `libQuickDraw` has what differs from these in
 `Tools/quickdraw-abi/README.md`.
+
+## Memory, resources, aliases and collections
+
+`ManagersCapture.c` is one program for two systems: built here (with
+`PROBE_CLASSIC`) it makes the Memory, Resource, Alias and Collection Managers'
+calls and writes `Managers.txt` on the startup volume; built for Mac OS X it
+makes the same calls through Carbon, and the Folder and Scrap Managers' and the
+resource chain's besides, and prints. Retro68's headers leave out the Collection
+Manager and some of the Alias Manager, so the program declares what it calls,
+and links `CollectionsLib`. It works on a file it makes in the temporary items
+folder ("ManagersProbe") and deletes. It ran from the Finder on Mac OS 9.2.2 in
+UTM; its output is `Managers-macos-9.2.2-ppc.txt` (CR line endings). Mac OS X
+10.5.8's answers are `../Carbon/Managers-macos-10.5.8-ppc.txt`, and what differs
+between the two is listed in [that folder's README](../Carbon/README.md).
+
+- `EmptyHandle` and `ReallocateHandle` on a locked handle fail with -112
+  (`memPurErr`). An emptied handle's size is 0, with -109 (`nilHandleErr`).
+- A resource just added leaves its file's attributes 0x60 (map changed, compact
+  needed), and `UpdateResFile` clears them.
+- `ReadPartialResource` and `WritePartialResource` past a resource's end report
+  no error. `SetResourceSize` reports none either, and
+  `GetResourceSizeOnDisk` goes on answering the size before it, even after
+  `UpdateResFile`; a byte written past the old end reads back.
+- `SetResPurge` leaves `ResError` as it was.
+- An alias's zone name is "*". `ResolveAlias` on an item that was renamed
+  reports the alias changed and has brought it up to date: `UpdateAlias`
+  afterwards reports no change. For an item that was deleted `ResolveAlias`
+  fails with -43 and still gives the specification of where it was, and
+  `MatchAlias` fails with -43 and a count of 1.
+- `GetCollectionItem` copies as many bytes as the size passed in allows, none
+  for a size of 0, and returns the item's size; with no size at all it copies
+  them all.
+- A locked item can't be replaced (-5750) but can be removed, by tag and ID or
+  by index.
+- A flattened collection is, big-endian: the version 0x00010000, the default
+  attributes and the number of items; for each item its tag, ID, attributes and
+  the offset of its bytes within the data; the length of the data; then for
+  each item its size and its bytes, padded to an even count (the pad byte is
+  whatever was there). Items that aren't persistent are left out.
