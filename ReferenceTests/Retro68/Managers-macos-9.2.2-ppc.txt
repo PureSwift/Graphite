@@ -1,0 +1,118 @@
+== Memory
+ptr size 100 err 0
+shrunk 50 err 0
+regrown 80 err 0
+empty handle 1 master 0 err 0
+reallocated 20 master 1 err 0
+recover same 1 err 0
+empty locked err -112 master 1
+reallocate locked err -112
+rbit state 20
+clear state 00
+purge state 40
+movehhi err 0
+emptied master 0 err 0
+emptied size 0 err -109
+again 8 err 0
+maxmem positive 1 grow 1092404
+compact positive 1
+purgespace 1 1
+stack positive 1
+reserve err 0
+purgemem err 0
+locked realloc -112
+== Resources
+temp folder err 0
+hcreate err 0
+hcreate again err -48
+hopen ok 1 err 0 current 1
+attrs 0000 err 0
+add err 0
+attrs after add 0060
+write err 0
+update err 0
+attrs after update 0000
+partial "cdef" err 0
+partial past err 0
+write partial err 0
+after "dXYg" err 0 handle "abcdefghij"
+write past err 0
+disk 10 err 0
+resized disk 10 err 0 handle 10
+max 10
+write in resized err 0
+read in resized "Z" err 0
+updated disk 10 err 0
+set attrs 0080 err 0
+attrs bad ref err -193
+respurge err -193
+openrfperm missing -1 err -43
+close err 0
+== Aliases
+new err 0 ok 1
+info err 0 "ManagersProbe"
+zone err 0 "*"
+deep err 0 ""
+resolve err 0 changed 0 same parent 1 "ManagersProbe"
+isalias err 0 alias 0 folder 0
+resolvefile err 0 folder 0 aliased 0 "ManagersProbe"
+update same err 0 changed 0
+rename err 0
+resolve moved err 0 changed 1 "ManagersMoved"
+update moved err 0 changed 0
+resolve updated err 0 changed 0 "ManagersMoved"
+match err 0 count 1 needs 0 "ManagersMoved"
+minimal err 0 ok 1
+resolve minimal err 0 "ManagersMoved"
+new missing err -43 ok 0
+isalias missing err -43
+delete err 0
+resolve deleted err -43 "ManagersMoved"
+match deleted err -43 count 1
+== Collections
+new 1 owners 1 defaults 40000000
+add err 0
+count 4 tagged b 2 tags 3 exists 1 0
+  item 1 err 0 'aaaa' id 7 size 5 attrs 40000000
+  item 2 err 0 'bbbb' id 1 size 3 attrs 40000000
+  item 3 err 0 'bbbb' id 2 size 5 attrs 40000000
+  item 4 err 0 'cccc' id -4 size 0 attrs 40000000
+  item 5 err -5752 '' id 0 size 0 attrs 00000000
+get err 0 size 5 "alpha"
+get short err 0 size 5 "al"
+get none err 0 size 5 ""
+get all err 0 "alpha"
+get missing err -5751
+replace err 0 count 4 "ALPHA!"
+tagged err 0 id 2 index 3 size 5
+info err 0 index 4 size 0
+tag 2 err 0 'bbbb'
+tag 4 err -5752
+lock err 0
+locked attrs c0000000
+replace locked err -5750
+replace indexed locked err -5750
+locked data "one"
+remove unlocked err 0
+remove locked err 0 count 2
+remove indexed locked err 0 count 1
+purge locked count 1
+purge tag locked count 1
+restored count 3
+remove missing err -5751
+unpersist err -5751
+flatten err 0 size 92
+  bytes 00 01 00 00 40 00 00 00 00 00 00 03 61 61 61 61 00 00 00 07 40 00 00 00 00 00 00 04 62 62 62 62 00 00 00 01 c0 00 00 05 00 00 00 0e 62 62 62 62 00 00 00 02 40 00 00 00 00 00 00 16 00 00 00 1c 00 00 00 06 41 4c 50 48 41 21 00 00 00 03 6f 6e 65 10 00 00 00 05 62 72 61 76 6f 10
+unflatten err 0 count 3
+copy locked err 0 attrs c0000005
+copy unpersisted err -5751
+copy count 3
+clone same 1 owners 2
+owners 1
+purged tag count 2
+purged locked count 1
+remove index err -5752
+remove index 1 err 0 count 0
+hdl err 0 size 6
+defaults 00000012
+emptied 0
