@@ -22,6 +22,12 @@ public extension MacError {
     static var badMove: MacError { MacError(-122) }
     /// diffVolErr: files on different volumes, where one volume was meant.
     static var differentVolume: MacError { MacError(-1303) }
+
+    /// notAFileErr: FSpExchangeFiles named a folder.
+    static var notAFile: MacError { MacError(-1302) }
+
+    /// sameFileErr: FSpExchangeFiles named one file twice.
+    static var sameFile: MacError { MacError(-1306) }
 }
 
 public extension FileSystem {
@@ -113,18 +119,20 @@ public extension FileSystem {
         return self.spec(forPath: try move(at: path, into: target))
     }
 
-    /// FSpExchangeFiles: the two files trade contents and resource forks, as
-    /// the File Manager trades their file IDs: each name stays in its folder
-    /// with what the other had. fnfErr if either isn't there or is a folder,
-    /// fLckdErr if either is locked, fBsyErr if either has a fork open,
-    /// diffVolErr for files on different volumes.
+    /// FSpExchangeFiles: the two files trade their forks, and each name keeps
+    /// its place, its type and creator and the rest of its Finder info, as
+    /// Mac OS 9.2.2 leaves them. fnfErr if either isn't there, notAFileErr
+    /// if either is a folder, sameFileErr for a file with itself, fLckdErr
+    /// if either is locked, fBsyErr if either has a fork open, diffVolErr
+    /// for files on different volumes.
     public func exchange(_ first: FileSpec, with second: FileSpec) throws(MacError) {
         guard first.volume == second.volume || first.volume == 0 || second.volume == 0 else { throw .differentVolume }
         let one = try existingPath(of: first), two = try existingPath(of: second)
-        guard ItemStatus(path: one)?.isDirectory == false, ItemStatus(path: two)?.isDirectory == false else { throw .fileNotFound }
+        guard Paths.standardized(one) != Paths.standardized(two) else { throw .sameFile }
+        guard ItemStatus(path: one)?.isDirectory == false, ItemStatus(path: two)?.isDirectory == false else { throw .notAFile }
         guard !isLocked(one), !isLocked(two) else { throw .fileLocked }
         guard !hasOpenFork(at: one), !hasOpenFork(at: two) else { throw .fileBusy }
-        guard Paths.standardized(one) != Paths.standardized(two) else { return }
+        let finderInfo = (one: try self.finderInfo(at: one), two: try self.finderInfo(at: two))
         // Through a name that isn't taken, in the first file's folder.
         let folder = Paths.parent(of: one)
         var temporary = Paths.appending(".exchange-\(getpid())", to: folder)
@@ -141,6 +149,9 @@ public extension FileSystem {
             throw error
         }
         try swap(temporary, two)
+        // The resource forks went with the data; the Finder info stays.
+        try setFinderInfo(finderInfo.one, at: one)
+        try setFinderInfo(finderInfo.two, at: two)
     }
 
     private func swap(_ path: String, _ target: String) throws(MacError) {
