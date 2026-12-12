@@ -206,3 +206,45 @@ left to QuickDraw to slant there.
   for Times plain, with an intrinsic style of bold;
   `FMGetFontFamilyInstanceFromFont` gives the family and that style back.
 - `FMGetFontFamilyResource` answers a 'FOND' whose family ID is the family's.
+
+## ATSUI
+
+`ATSUI-macos-10.5.8-ppc.txt` is what `ATSUICapture.c` printed on the same Mac
+OS X 10.5.8 in UTM, built with
+
+    gcc -arch ppc -mmacosx-version-min=10.5 -std=gnu99 -O2 \
+        ATSUICapture.c -framework Carbon -o ATSUICapture
+
+and run from Terminal twice, with `s` (styles) and then `l` (layouts). The
+file is its standard output. It lays nothing out: it is what an `ATSUStyle`
+and an `ATSUTextLayout` keep and give back.
+
+- A tag that isn't set reads as -8801 (`kATSUNotSetErr`) with its default and
+  its size, the size even when the buffer is too small or none. A style's tags
+  are 256 to 298 and a layout's 1 to 17 and 32767; any other, a program's own
+  included, is -8799. A value of the wrong size is -8798.
+- The default size is 13 points, the ascent 13 and the descent 4. The
+  RGB-and-alpha color reads as the RGB one, with alpha 1, until it is set
+  itself.
+- A style compares by what is set: one with a size of 13 set contains a new
+  one. Features and variations are no attributes (`ATSUGetAllAttributes`
+  doesn't list them) but a style that has them isn't empty. The reference
+  constant isn't copied, compared or cleared.
+- `ATSUGetFontFeature` takes an index, and features list by type and then
+  selector; variations by axis.
+- A layout with no text answers -8790 for its runs and its font matching. Its
+  runs cover its text; characters with no style set are a run of no style. An
+  offset at the text's end is in the last run; one outside is -8792, as is a
+  run of no characters or one reaching past the text.
+- `ATSUCreateTextLayoutWithTextPtr` with lengths short of the text gives the
+  rest to the last style as another run; with lengths past it, answers -8792
+  and still hands back a layout; with `kATSUToTextEnd` as a length, starts
+  that run one character early.
+- `ATSUTextInserted` grows the run at the offset; `ATSUTextDeleted` wants all
+  its characters inside the text.
+- A line's controls are asked for by any offset in the line. One the line
+  hasn't reads as -8801 with the layout's value, and `ATSUGetAllLineControls`
+  lists the layout's along with the line's.
+- Tabs come back in order of position, and the count is all of them whatever
+  the buffer holds.
+- `ATSUSetObjFontFallbacks` with a font that is none is -8796.

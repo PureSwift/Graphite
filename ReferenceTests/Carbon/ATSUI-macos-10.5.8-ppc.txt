@@ -1,0 +1,347 @@
+== Styles
+create err 0 nonnull 1
+new empty err 0 1
+new all err 0 count 0:
+defaults
+  tag 256 err -8801 size 1 00
+  tag 257 err -8801 size 1 00
+  tag 258 err -8801 size 1 00
+  tag 259 err -8801 size 1 00
+  tag 260 err -8801 size 1 00
+  tag 261 err -8801 size 4 font nonzero 1
+  tag 262 err -8801 size 4 000d0000
+  tag 263 err -8801 size 6 000000000000
+  tag 264 err -8801 size 2 ff80
+  tag 265 err -8801 size 2 0000
+  tag 266 err -8801 size 4 7fffffff
+  tag 267 err -8801 size 4 00000000
+  tag 268 err -8801 size 4 00000000
+  tag 269 err -8801 size 4 00000000
+  tag 270 err -8801 size 4 80000000
+  tag 271 err -8801 size 4 00000000
+  tag 272 err -8801 size 4 00000000
+  tag 273 err -8801 size 4 00000000
+  tag 274 err -8801 size 4 00000000
+  tag 275 err -8801 size 80 
+  tag 276 err -8801 size 1 00
+  tag 277 err -8801 size 1 00
+  tag 278 err -8801 size 1 00
+  tag 279 err -8801 size 1 00
+  tag 280 err -8801 size 1 00
+  tag 281 err -8801 size 1 00
+  tag 282 err -8801 size 4 00000000
+  tag 283 err -8801 size 4 00000000
+  tag 284 err -8801 size 4 000d0000
+  tag 285 err -8801 size 4 00040000
+  tag 286 err -8801 size 4 00000000
+  tag 287 err -8801 size 4 00000000
+  tag 288 err -8801 size 16 0000000000000000000000003f800000
+  tag 289 err -8801 size 24 3f80000000000000000000003f8000000000000000000000
+  tag 290 err -8801 size 2 0001
+  tag 291 err -8801 size 4 00000000
+  tag 292 err -8801 size 1 00
+  tag 293 err -8801 size 2 0001
+  tag 294 err -8801 size 4 00000000
+  tag 295 err -8801 size 1 00
+  tag 296 err -8801 size 4 00000000
+  tag 297 err -8801 size 8 40400000c0400000
+  tag 298 err -8801 size 4 00000000
+  tag 299 err -8799 size 77 
+  tag 1 err -8799 size 77 
+  tag 255 err -8799 size 77 
+  tag 300 err -8799 size 77 
+  tag 40000 err -8799 size 77 
+size query null err -8801 size 4
+size query short err -8801 size 4
+set size 24 err 0
+set bold err 0
+set color err 0
+  tag 262 err 0 size 4 00180000
+  tag 256 err 0 size 1 01
+  tag 263 err 0 size 6 ffff11112222
+  tag 288 err -8801 size 16 3f8000003d8888893e0888893f800000
+after three all err 0 count 3: 256/1 262/4 263/6
+set empty err 0 0
+set size wrong size err -8798
+  tag 262 err 0 size 4 00180000
+set app tag 40000 err -8799
+  tag 40000 err -8799 size 77 
+set tag 300 err -8799
+set line tag 1 on style err -8799
+set tag 0 err -8799
+set app tag 12 bytes err -8799
+  tag 50000 err -8799 size 77 
+set app tag again 3 bytes err -8799
+  tag 50000 err -8799 size 77 
+with app tags all err 0 count 3: 256/1 262/4 263/6
+set two err 0
+  tag 262 err 0 size 4 00090000
+  tag 257 err 0 size 1 01
+set none err -50
+set null style err -50
+set null value err -8797
+all small buffer err 0 count 4
+all null buffer err 0 count 4
+copy err 0 nonnull 1 other 1
+copy all err 0 count 4: 256/1 257/1 262/4 263/6
+compare copy err 0 2
+compare set vs new err 0 1
+compare new vs set err 0 3
+compare new vs new err 0 2
+set size 12 (the default?) err 0
+compare new vs explicit default err 0 3
+explicit default empty 0
+explicit default all err 0 count 1: 262/4
+set size 10 err 0
+set italic on other err 0
+compare disjoint err 0 0
+compare null err -50 77
+set a size 10 err 0
+set a bold err 0
+set b size 20 err 0
+set b italic err 0
+overwrite err 0
+b overwritten all err 0 count 3: 256/1 257/1 262/4
+  tag 262 err 0 size 4 000a0000
+b refcon after overwrite 222
+set b size 20 err 0
+clear bold err 0
+b cleared bold all err 0 count 2: 257/1 262/4
+clear bold again err 0
+clear unset app tag err -8799
+underwrite err 0
+b underwritten all err 0 count 3: 256/1 257/1 262/4
+  tag 262 err 0 size 4 00140000
+copy attributes err 0
+b copied all err 0 count 2: 256/1 262/4
+  tag 262 err 0 size 4 000a0000
+b refcon after copy 222
+clear all err 0
+b clear all all err 0 count 0:
+set b size 20 err 0
+set feature err 0
+with feature empty 0
+clear style err 0
+b clear style all err 0 count 0:
+cleared empty 1
+b refcon after clear style 222
+new refcon err 0 0
+copied refcon 0
+compare refcon only differs err 0 2
+features none err 0 count 0
+set features err 0
+features err 0 count 3: 1/2 1/6 3/4
+features set same again count 3
+get feature 1 err 0 selector 1
+get feature 9 err -50 selector 77
+features small err 0 count 3
+features null err 0 count 3
+with features all err 0 count 0:
+features only empty 0
+clear feature err 0
+  left 2
+clear feature again err 0
+clear all features err 0
+  left 0
+variations none err 0 count 0
+set variations err 0
+variations err 0 count 2 77647468=00010000 77676874=00020000
+get variation err 0 00020000
+get variation unset err -8801 0000004d
+variations only empty 0
+copied variations 2
+compare with variations err 0 2
+clear variation err 0
+clear variation again err 0
+clear all variations err 0
+dispose null err -50
+empty null err -50
+create null err -50
+clear null err -50
+copy null err -50
+== Layouts
+create err 0 nonnull 1
+new location err -8790 text other handle 77 offset 77 length 77 total 77
+new controls err 0 count 0:
+defaults
+  control 1 err -8801 size 4 00000000
+  control 2 err -8801 size 4 00000000
+  control 3 err -8801 size 1 00
+  control 4 err -8801 size 4 00000000
+  control 5 err -8801 size 4 00000000
+  control 6 err -8798 size 128 
+  control 7 err -8801 size 4 00000000
+  control 8 err -8801 size 4 7fffffff
+  control 9 err -8801 size 4 7fffffff
+  control 10 err -8801 size 2 ff80
+  control 11 err -8801 size 4 
+  control 12 err -8801 size 4 00000000
+  control 13 err -8801 size 4 
+  control 14 err -8801 size 4 a089bbf0
+  control 15 err -8801 size 8 0000000000000000
+  control 16 err -8801 size 4 00000000
+  control 17 err -8801 size 4 0010af60
+  control 18 err -8799 size 77 
+  control 32767 err -8801 size 4 00000000
+  control 0 err -8799 size 77 
+  control 256 err -8799 size 77 
+  control 40000 err -8799 size 77 
+  run at 0 err -8790 style null start 77 length 77
+new refcon err 0 0
+refcon err 0 99
+transient default err -8790 77
+transient set 77
+run style without text err -8790
+set text err 0
+set location err 0 text same handle 0 offset 2 length 16 total 20
+  run at 2 err 0 style null start 2 length 16
+run a all err 0
+  run at 2 err 0 style a start 2 length 16
+  run at 10 err 0 style a start 2 length 16
+  run at 17 err 0 style a start 2 length 16
+  run at 18 err 0 style a start 2 length 16
+  run at 0 err -8792 style null start 77 length 77
+  run at 1 err -8792 style null start 77 length 77
+  run at 19 err -8792 style null start 77 length 77
+run b 6+4 err 0
+  run at 2 err 0 style a start 2 length 4
+  run at 5 err 0 style a start 2 length 4
+  run at 6 err 0 style b start 6 length 4
+  run at 9 err 0 style b start 6 length 4
+  run at 10 err 0 style a start 10 length 8
+run c 8+4 err 0
+  run at 6 err 0 style b start 6 length 2
+  run at 8 err 0 style c start 8 length 4
+  run at 12 err 0 style a start 12 length 6
+run a 4+2 (joins a) err 0
+  run at 2 err 0 style a start 2 length 4
+run before text err -8792
+run past text err -8792
+run null style err -8791
+run empty err -8792
+run style nulls err 0
+inserted 3 at 7 err 0
+inserted location err 0 text same handle 0 offset 2 length 19 total 23
+  run at 2 err 0 style a start 2 length 4
+  run at 6 err 0 style b start 6 length 5
+  run at 9 err 0 style b start 6 length 5
+  run at 11 err 0 style c start 11 length 4
+  run at 15 err 0 style a start 15 length 6
+deleted 4 at 5 err 0
+deleted location err 0 text same handle 0 offset 2 length 15 total 19
+  run at 2 err 0 style a start 2 length 3
+  run at 5 err 0 style b start 5 length 2
+  run at 6 err 0 style b start 5 length 2
+  run at 7 err 0 style c start 7 length 4
+  run at 11 err 0 style a start 11 length 6
+inserted 1 at start err 0
+inserted at start location err 0 text same handle 0 offset 2 length 16 total 20
+  run at 2 err 0 style a start 2 length 4
+inserted past end err -8792
+deleted before text err -8792
+deleted before location err 0 text same handle 0 offset 2 length 16 total 20
+deleted too many err -8792
+deleted too many location err 0 text same handle 0 offset 2 length 16 total 20
+moved err 0
+moved location err 0 text other handle 0 offset 2 length 16 total 20
+  moved to new 1
+set a 24 err 0
+set a bold err 0
+set b 24 err 0
+set b italic err 0
+set c 10 err 0
+set c bold err 0
+continuous a+b err 0
+  a+b all err 0 count 1: 262/4
+continuous a err 0
+  a all err 0 count 2: 256/1 262/4
+continuous a+b+c err 0
+  a+b+c all err 0 count 0:
+continuous empty err 0
+  empty all err 0 count 2: 256/1 262/4
+continuous past end err -8792
+set width err 0
+  control 1 err 0 size 4 00c80000
+with width controls err 0 count 1: 1/4
+set flush err 0
+  control 5 err 0 size 4 20000000
+set width wrong size err -8798
+set app control err -8799
+  control 40000 err -8799 size 77 
+set style tag on layout err -8799
+three controls err 0 count 2: 1/4 5/4
+line controls none err 0 count 2
+set line width err 0
+line width err 0 size 4 00640000
+line flush (layout's set) err -8801 size 4 20000000
+other line width err 0 size 4 00640000
+line rotation unset err -8801 size 4 00000000
+  control 1 err 0 size 4 00c80000
+line controls err 0 count 2
+set line control past text err -8792
+copy layout controls err 0
+copied controls err 0 count 2: 1/4 5/4
+copy line controls err 0
+  copied line controls 2
+clear line width err 0
+clear line width again err 0
+clear all line controls err 0
+clear flush err 0
+cleared flush controls err 0 count 1: 1/4
+clear flush again err 0
+clear all controls err 0
+cleared all controls err 0 count 0:
+tabs none err 0 count 0
+set tabs err 0
+tabs err 0 count 3: 50/0 80/1 120/2
+tabs small err 0 count 3
+tabs null err 0 count 3
+tabs cleared err 0 count 0
+copy layout err 0 nonnull 1
+copy location err 0 text same handle 0 offset 2 length 16 total 20
+copy controls err 0 count 1: 1/4
+  run at 2 err 0 style a start 2 length 4
+  run at 7 err 0 style b start 6 length 2
+  copy refcon 0
+  copy transient 0
+clear cache err 0
+idle err 0
+with runs err 0
+  run at 0 err 0 style a start 0 length 4
+  run at 4 err 0 style b start 4 length 6
+  run at 10 err 0 style c start 10 length 10
+runs short err 0 nonnull 1
+  run at 10 err 0 style c start 10 length 4
+  run at 14 err 0 style c start 14 length 6
+  run at 19 err 0 style c start 14 length 6
+runs long err -8792 nonnull 1
+  run at 19 err 0 style null start 10 length 10
+runs to end err 0 nonnull 1
+  run at 19 err 0 style c start 9 length 11
+no runs err 0 nonnull 1
+  run at 0 err 0 style null start 0 length 20
+range past total err -50 nonnull 0
+from beginning to end err 0
+  whole location err 0 text same handle 0 offset 0 length 20 total 20
+null text err 0 nonnull 1
+with handle err 0 nonnull 1
+  handle location same 1 is handle 1
+  then pointer err 0 is handle 0
+  run at 0 err 0 style a start 0 length 20
+  set handle err 0
+  handle location err 0 text other handle 1 offset 1 length 10 total 20
+create fallbacks err 0 nonnull 1
+new fallbacks err 0 method 0 count 0
+set fallbacks err -8796
+fallbacks err 0 method 0 count 0 first 3276800
+fallbacks small err 0 count 0
+set fallbacks control err 0
+fallbacks control err 0 size 4 same 1
+dispose fallbacks err 0
+global fallbacks err 0 method 0 count 0
+set global fallbacks err 0
+global fallbacks err 0 method 0 count 0
+dispose null err -50
+create null err -50
+refcon null err -50
+run null layout err -50
