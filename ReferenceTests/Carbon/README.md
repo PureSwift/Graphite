@@ -349,6 +349,9 @@ every plot pixel for pixel into a white 48 by 48 GWorld.
   whoever holds it; unregistering what isn't is -2581, as is `UpdateIconRef`
   of a registered icon. The 'tile' variant is another icon; 'open' and 'drop'
   are the same with transform 3 and 0x4000.
+- `IconRefToRgn` looks only at 1-bit masks: an IconRef with an 'l8mk' and
+  'ics#' but no 'ICN#' gives the small mask enlarged, while `PtInIconRef` and
+  `IconRefToHIShape` use the 'l8mk'.
 - Where this Mac answers otherwise than Graphite does: QuickDraw's
   `PlotIcon` draws 33 by 33 for 32 by 32 and stretches by no nearest-pixel
   rule; `GetIconFamilyData` of 'PICT' makes a picture; an IconRef's 16-pixel
