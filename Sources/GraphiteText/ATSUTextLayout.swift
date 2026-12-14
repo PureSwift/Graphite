@@ -62,6 +62,10 @@ public struct ATSUTextLayout<Style: Hashable & Sendable>: Sendable {
     /// The offsets lines break at, in order.
     public private(set) var softBreaks: [Int] = []
 
+    /// Those of them ATSUBatchBreakLines set, which the next batch replaces;
+    /// the rest were set one at a time, and stay.
+    public private(set) var batchedBreaks: Set<Int> = []
+
     /// ATSUSetTabArray: in order of position.
     public private(set) var tabs: [Tab] = []
 
@@ -86,6 +90,8 @@ public struct ATSUTextLayout<Style: Hashable & Sendable>: Sendable {
         let count = length == Self.toTextEnd ? total - start : Int(length)
         guard start >= 0, count >= 0, start + count <= total else { throw .parameter }
         text = Text(address: address, isHandle: isHandle, offset: start, length: count, total: total)
+        softBreaks = []
+        batchedBreaks = []
         var kept: [Run] = []
         var position = start
         for run in runs {
@@ -120,6 +126,7 @@ public struct ATSUTextLayout<Style: Hashable & Sendable>: Sendable {
             for later in runs.indices where later > index { runs[later].start += count }
         }
         softBreaks = softBreaks.map { $0 > location ? $0 + count : $0 }
+        batchedBreaks = Set(batchedBreaks.map { $0 > location ? $0 + count : $0 })
         lineControls = Dictionary(lineControls.map { ($0.key > location ? $0.key + count : $0.key, $0.value) }) { first, _ in first }
     }
 
@@ -136,6 +143,7 @@ public struct ATSUTextLayout<Style: Hashable & Sendable>: Sendable {
             return finish > start ? Run(start: start, length: finish - start, style: run.style) : nil
         }
         softBreaks = Array(Set(softBreaks.map(moved))).sorted()
+        batchedBreaks = Set(batchedBreaks.map(moved))
         lineControls = Dictionary(lineControls.map { (moved($0.key), $0.value) }) { first, _ in first }
     }
 
@@ -303,6 +311,62 @@ public struct ATSUTextLayout<Style: Hashable & Sendable>: Sendable {
         let source = try other.lineStart(containing: line)
         let start = try lineStart(containing: destination)
         lineControls[start] = other.lineControls[source]
+    }
+
+    // MARK: Soft line breaks
+
+    /// An ATSUI offset and length as characters of the text, which they
+    /// must be in.
+    public func characters(offset: UInt32, length: UInt32) throws(ATSUError) -> ClosedRange<Int> {
+        let text = try needText()
+        let start = offset == Self.fromTextBeginning ? text.offset : Int(offset)
+        let count = length == Self.toTextEnd ? text.end - start : Int(length)
+        guard start >= text.offset, count >= 0, start + count <= text.end else { throw .invalidTextRange }
+        return start ... start + count
+    }
+
+    /// ATSUSetSoftLineBreak: a line starts at an offset. One at the text's
+    /// start is no break, and isn't kept; its end is one.
+    public mutating func setSoftBreak(at offset: UInt32) throws(ATSUError) {
+        let text = try needText()
+        guard Int(offset) >= text.offset, Int(offset) <= text.end else { throw .invalidTextRange }
+        let offset = Int(offset)
+        batchedBreaks.remove(offset)
+        guard offset > text.offset, !softBreaks.contains(offset) else { return }
+        softBreaks = (softBreaks + [offset]).sorted()
+    }
+
+    /// ATSUGetSoftLineBreaks: the breaks in a range, its ends included.
+    public func softBreaks(offset: UInt32, length: UInt32) throws(ATSUError) -> [Int] {
+        let range = try characters(offset: offset, length: length)
+        return softBreaks.filter(range.contains)
+    }
+
+    /// ATSUClearSoftLineBreaks: the breaks in a range, its ends included.
+    public mutating func clearSoftBreaks(offset: UInt32, length: UInt32) throws(ATSUError) {
+        let range = try characters(offset: offset, length: length)
+        softBreaks.removeAll(where: range.contains)
+        batchedBreaks = batchedBreaks.filter { !range.contains($0) }
+    }
+
+    /// ATSUBatchBreakLines: the range's breaks a batch set before give way
+    /// to `breaks`, which the caller works out from the ones that stay
+    /// (`keptBreaks`); the range's breaks now.
+    public mutating func batchBreaks(_ breaks: [Int], offset: UInt32, length: UInt32) throws(ATSUError) -> [Int] {
+        let range = try characters(offset: offset, length: length)
+        softBreaks.removeAll { range.contains($0) && batchedBreaks.contains($0) }
+        batchedBreaks = batchedBreaks.filter { !range.contains($0) }
+        for offset in breaks where range.contains(offset) && !softBreaks.contains(offset) {
+            softBreaks.append(offset)
+            batchedBreaks.insert(offset)
+        }
+        softBreaks.sort()
+        return softBreaks.filter(range.contains)
+    }
+
+    /// The breaks in a range a batch keeps: the ones set one at a time.
+    public func keptBreaks(offset: UInt32, length: UInt32) throws(ATSUError) -> [Int] {
+        try softBreaks(offset: offset, length: length).filter { !batchedBreaks.contains($0) }
     }
 
     // MARK: Tabs, matching, copies

@@ -248,3 +248,56 @@ and an `ATSUTextLayout` keep and give back.
 - Tabs come back in order of position, and the count is all of them whatever
   the buffer holds.
 - `ATSUSetObjFontFallbacks` with a font that is none is -8796.
+
+## ATSUI's measuring
+
+`ATSUI2-macos-10.5.8-ppc.txt` is what `ATSUICapture2.c` printed on the same
+Mac, built as `ATSUICapture.c` is and run from Terminal with no argument (its
+fonts, glyphs, layouts and flattening). Its text is
+"Café au lait\tmon ami, encore une fois.", 39 characters with a
+combining accent at 4 and a tab at 13, set in the font `ATSUFindFontFromName`
+finds for Helvetica (Helvetica Bold Oblique) at 12 points, and for a second
+run from 13 on, Times's (Times Bold Italic) at 18 and bold. Mac Roman names
+are written out as UTF-8.
+
+- `ATSUFindFontFromName` by family gives one of its fonts; a name no font has
+  is -8796, as is font 0 or one that isn't. Helvetica's FOND is 21, and its
+  font (bold, oblique) comes back as style 3. A name code a font hasn't is
+  -8905; a tracking setting, variation or instance it hasn't is -8801.
+- The accent is a deleted glyph (0xFFFF) where the e is, with no advance; its
+  caret is halfway across the e. Each glyph's flags hold the character's size
+  in bytes (2), and 0x40000 for white space. Ideal positions are the font's
+  advances; carets are at whole pixels.
+- `ATSUGetUnjustifiedBounds` measures what the characters advance (the accent
+  nothing; the tab a space's width without tab stops), and the most their
+  fonts reach up and down, rounded: 9 and 3 for Helvetica at 12, 14 and 4 for
+  Times at 18; all 0 for no characters, -8792 past the text.
+- A caret runs from the top of the line to its bottom, leaning as the font
+  after it leans: 1.912 right at the top and 0.637 left at the bottom for
+  Helvetica Bold Oblique's 12°. `ATSUGetGlyphBounds` gives one trapezoid a
+  line, from the caret before the characters to the one after;
+  `ATSUGetTextHighlight` the whole pixels it covers, and leaves the region as
+  it was for no characters.
+- By character the cursor moves a character at a time, into the accent too;
+  by cluster it skips the accent; by word it stops at the ends of words and
+  at each character that isn't of one (a space, a comma, a tab). Past the end
+  is -8792, a movement type that isn't one -50.
+- `ATSUBreakLine` breaks after spaces or before a tab, where the ink fits the
+  width; with none that fits, in the word (-8808), after the characters that
+  fit, or at the start if none does. Kept, its break stays through
+  `ATSUBatchBreakLines`, whose own breaks the next batch replaces.
+  `ATSUSetSoftLineBreak` at the text's start keeps nothing, at its end keeps
+  a break, past it is -8792. Setting the text clears the breaks; inserting
+  nothing doesn't. A line's positions are from its own start.
+- `ATSUFlattenStyleRunsToStream` writes 'ustl' big-endian: the version (2),
+  size, 0, where the runs are and where the styles are; the runs; the styles,
+  each with its size, its counts and its attributes in order of tag, values
+  padded to 4 bytes and the font named by its full name in a 'namd' record.
+  A buffer too small is -8903, a format other than 'ustl' -8901, a stream cut
+  short -8902. `ATSUCopyToHandle` writes the version (1), size and counts,
+  then the attributes unpadded, the font as four bytes of 8, the name's length
+  and the name, then two bytes of 0.
+- Where this Mac answers otherwise than Graphite does: 10.5 composes the e
+  and the accent into one glyph, splits a character for
+  `ATSUPositionToOffset` at other points than its halves, and rounds some
+  carets from its own hinted advances.
