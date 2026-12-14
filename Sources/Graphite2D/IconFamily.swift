@@ -81,14 +81,14 @@ public struct IconFamily: Sendable {
 
     /// A 1-bit image's pixels, from `offset` (a '#' member's mask follows
     /// its image).
-    private static func bits(_ bytes: [UInt8], size: Int, offset: Int) -> [Bool]? {
+    static func bits(_ bytes: [UInt8], size: Int, offset: Int) -> [Bool]? {
         let count = size * size
         guard bytes.count >= offset + count / 8 else { return nil }
         return (0 ..< count).map { bytes[offset + $0 / 8] & (0x80 >> UInt8($0 % 8)) != 0 }
     }
 
     /// An indexed image's pixels' colors, through the system's table.
-    private static func indexed(_ bytes: [UInt8], size: Int, depth: Int) -> [UInt32]? {
+    static func indexed(_ bytes: [UInt8], size: Int, depth: Int) -> [UInt32]? {
         guard bytes.count >= size * size * depth / 8, let table = ColorTable.standard(depth: depth) else { return nil }
         return (0 ..< size * size).map { index in
             let value = depth == 8 ? Int(bytes[index]) : Int(bytes[index / 2] >> (index % 2 == 0 ? 4 : 0) & 0xF)
@@ -101,7 +101,7 @@ public struct IconFamily: Sendable {
     /// run-length encoded (a byte n under 0x80 is n + 1 bytes as they are;
     /// over, the next byte n - 125 times), or 4 bytes a pixel unencoded when
     /// the member is that long. 'it32' starts with four zero bytes.
-    private static func unpackRGB(_ bytes: [UInt8], size: Int, isThumbnail: Bool) -> [UInt32]? {
+    static func unpackRGB(_ bytes: [UInt8], size: Int, isThumbnail: Bool) -> [UInt32]? {
         let count = size * size
         if bytes.count == count * 4 {
             return (0 ..< count).map { UInt32(bytes[$0 * 4 + 1]) << 16 | UInt32(bytes[$0 * 4 + 2]) << 8 | UInt32(bytes[$0 * 4 + 3]) }
