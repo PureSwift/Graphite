@@ -301,3 +301,56 @@ are written out as UTF-8.
   and the accent into one glyph, splits a character for
   `ATSUPositionToOffset` at other points than its halves, and rounds some
   carets from its own hinted advances.
+
+## Icon Utilities and Icon Services
+
+`Icons-macos-10.5.8-ppc.txt` is what `IconsCapture.c` printed on the same Mac
+OS X 10.5.8 in UTM, built with Xcode 3.2.6's gcc and the 10.6 SDK as
+
+    gcc -arch ppc -mmacosx-version-min=10.5 -std=gnu99 -O2 \
+        IconsCapture.c -framework Carbon -o IconsCapture
+
+and run from Terminal in `/tmp`. Its icons are drawn from rules in the program (a 32 by 32
+mask with a notch and an image of its edge and a diagonal, a 16 by 16 one of
+lines), so `Graphite2DTests/IconCaptureTests` builds the same ones and replays
+every plot pixel for pixel into a white 48 by 48 GWorld.
+
+- A suite takes the 18 types of `ForEachIconDo`'s order (ICN#, icl4, icl8,
+  ics#, … h8mk), a member of nil too; any other is -50. A label past 7 is -50.
+- The size drawn is the one nearest the rectangle's longer side, the smaller
+  on a tie, of those the icon has a 1-bit mask or an 8-bit mask for. Members
+  are asked for in order: the 1-bit image and mask, the 8-bit masks (its own,
+  then large, huge, small), the 32-bit image, the 8-bit one. A hit test asks
+  for the masks only.
+- The icon is stretched over the rectangle; aligned, its mask's bounds are
+  then moved within it, centered halves rounding down. Enlarging takes the
+  source pixel under each pixel's center; shrinking, every source pixel whose
+  center falls in it, black winning, so one-pixel lines survive. Regions and
+  hit tests take the alignment too.
+- Transforms are worked in 16 bits a channel. A label multiplies by its tint
+  and turns white halfway to it; disabled is halfway to white (a 1-bit icon's
+  black is 0x8080); selected halves the brightest channel and quarters the
+  others. Offline and open dither black at every fourth pixel, rows
+  alternating by two, from the rectangle's corner; open fills the mask with
+  ccccff and outlines it in black, and drops the label.
+- An 8-bit mask's alpha blends as `(c * a + b * (256 - a)) >> 8`.
+- `PlotIconHandle` masks an 'ICON' with all it encloses; `PlotSICNHandle`
+  draws nothing and answers noErr.
+- A family orders its members small to large (icm, ics, is32, s8mk, ICN#,
+  icl, il32, l8mk, huge, it32, t8mk), types it doesn't know after. 32-bit
+  members are packed a plane at a time: runs of 3 to 130 as n + 125 and the
+  byte, others in up to 128 as n - 1. Short data is padded with zeros; nil or
+  none removes the member. Getting one it hasn't is -50 with an empty handle;
+  32-bit data comes back with each pixel's first byte 0.
+- An IconRef registers with one owner; `GetIconRef` gives it and an owner
+  more; a type nobody registered gives a generic icon. Registering again
+  makes a new IconRef and takes an owner from the old, which is registered
+  again once the new one is released. Unregistered, an IconRef is -2580
+  whoever holds it; unregistering what isn't is -2581, as is `UpdateIconRef`
+  of a registered icon. The 'tile' variant is another icon; 'open' and 'drop'
+  are the same with transform 3 and 0x4000.
+- Where this Mac answers otherwise than Graphite does: QuickDraw's
+  `PlotIcon` draws 33 by 33 for 32 by 32 and stretches by no nearest-pixel
+  rule; `GetIconFamilyData` of 'PICT' makes a picture; an IconRef's 16-pixel
+  and selected plots go through Core Graphics; and a generic IconRef's
+  address is reused.
