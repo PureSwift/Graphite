@@ -14,6 +14,10 @@ static char *type_name(OSType type) {
     return name;
 }
 
+// A GWorld's 32-bit pixels and an icon family are big-endian on an Intel Mac
+// too.
+static UInt32 be32(const void *p) { return EndianU32_BtoN(*(const UInt32 *)p); }
+
 // ---- Bitmaps
 
 // A large mask: rows 2 to 29, columns 2 to 29, less a notch at the top right
@@ -100,7 +104,7 @@ static void dump(const char *label) {
     char lines[48][49];
     for (int y = 0; y < 48; y++) {
         for (int x = 0; x < 48; x++) {
-            UInt32 v = ((UInt32 *)(base + y * row))[x] & 0xFFFFFF;
+            UInt32 v = be32(base + y * row + x * 4) & 0xFFFFFF;
             int i = 0;
             while (i < count && colors[i] != v) i++;
             if (i == count && count < 52) colors[count++] = v;
@@ -238,14 +242,14 @@ static void labels(void) {
         OSErr e = PlotIconSuite(&r, kAlignNone, ts[i], s);
         unsigned char *base = (unsigned char *)GetPixBaseAddr(pm);
         P("label transform %04x err %d:", ts[i], e);
-        for (int k = 0; k < 8; k++) P(" %06lx", (unsigned long)(((UInt32 *)(base + 1 * GetPixRowBytes(pm)))[k * 4 + 1] & 0xFFFFFF));
+        for (int k = 0; k < 8; k++) P(" %06lx", (unsigned long)(be32(base + GetPixRowBytes(pm) + (k * 4 + 1) * 4) & 0xFFFFFF));
         P("\n");
     }
     SetSuiteLabel(s, 2);
     clear(); PlotIconSuite(&r, kAlignNone, kTransformNone, s);
-    { unsigned char *base = (unsigned char *)GetPixBaseAddr(pm); P("suite label 2:"); for (int k = 0; k < 8; k++) P(" %06lx", (unsigned long)(((UInt32 *)(base + GetPixRowBytes(pm)))[k * 4 + 1] & 0xFFFFFF)); P("\n"); }
+    { unsigned char *base = (unsigned char *)GetPixBaseAddr(pm); P("suite label 2:"); for (int k = 0; k < 8; k++) P(" %06lx", (unsigned long)(be32(base + GetPixRowBytes(pm) + (k * 4 + 1) * 4) & 0xFFFFFF)); P("\n"); }
     clear(); PlotIconSuite(&r, kAlignNone, kTransformLabel5, s);
-    { unsigned char *base = (unsigned char *)GetPixBaseAddr(pm); P("suite label 2 with label 5:"); for (int k = 0; k < 8; k++) P(" %06lx", (unsigned long)(((UInt32 *)(base + GetPixRowBytes(pm)))[k * 4 + 1] & 0xFFFFFF)); P("\n"); }
+    { unsigned char *base = (unsigned char *)GetPixBaseAddr(pm); P("suite label 2 with label 5:"); for (int k = 0; k < 8; k++) P(" %06lx", (unsigned long)(be32(base + GetPixRowBytes(pm) + (k * 4 + 1) * 4) & 0xFFFFFF)); P("\n"); }
     DisposeIconSuite(s, true);
 }
 
@@ -350,10 +354,10 @@ static IconFamilyHandle family;
 static void elements(const char *label, IconFamilyHandle f) {
     long size = GetHandleSize((Handle)f);
     unsigned char *p = (unsigned char *)*f;
-    P("%s size %ld header %s %lu:", label, size, type_name(*(OSType *)p), (unsigned long)((UInt32 *)p)[1]);
+    P("%s size %ld header %s %lu:", label, size, type_name(be32(p)), (unsigned long)be32(p + 4));
     for (long at = 8; at + 8 <= size; ) {
-        UInt32 length = ((UInt32 *)(p + at))[1];
-        P(" %s %lu", type_name(*(OSType *)(p + at)), (unsigned long)length);
+        UInt32 length = be32(p + at + 4);
+        P(" %s %lu", type_name(be32(p + at)), (unsigned long)length);
         if (length < 8) break;
         at += length;
     }
@@ -389,7 +393,7 @@ static void families(void) {
     e = SetIconFamilyData(family, 'l8mk', mask); P("set l8mk err %d\n", e);
     elements("family with il32", family);
     { long size = GetHandleSize((Handle)family); unsigned char *p = (unsigned char *)*family;
-      for (long at = 8; at + 8 <= size; ) { UInt32 length = ((UInt32 *)(p + at))[1]; if (*(OSType *)(p + at) == 'il32') hex("il32 packed ", p + at + 8, length - 8); if (length < 8) break; at += length; } }
+      for (long at = 8; at + 8 <= size; ) { UInt32 length = be32(p + at + 4); if (be32(p + at) == 'il32') hex("il32 packed ", p + at + 8, length - 8); if (length < 8) break; at += length; } }
     { Handle h = NewHandle(0); e = GetIconFamilyData(family, 'il32', h); P("get il32 err %d size %ld same %d\n", e, (long)GetHandleSize(h), GetHandleSize(h) == 4096 && !memcmp(*h, *rgb, 4096));
       if (GetHandleSize(h) == 4096 && memcmp(*h, *rgb, 4096)) hex("il32 back row 0 ", *h, 128); DisposeHandle(h); }
     { Handle h = NewHandle(0); e = GetIconFamilyData(family, 'l8mk', h); P("get l8mk err %d size %ld same %d\n", e, (long)GetHandleSize(h), GetHandleSize(h) == 1024 && !memcmp(*h, *mask, 1024)); DisposeHandle(h); }
@@ -398,11 +402,11 @@ static void families(void) {
       Handle back = NewHandle(0); GetIconFamilyData(family, 'ICN#', back); P("ICN# replaced %d\n", GetHandleSize(back) == 256 && ((unsigned char *)*back)[0] == 0xAA);
       SetIconFamilyData(family, 'ICN#', NULL); elements("family set nil", family);
       Handle e0 = NewHandle(0); e = SetIconFamilyData(family, 'ICN#', e0); P("set empty ICN# err %d\n", e); elements("family set empty", family); }
-    { Handle big = NewHandle(32 * 32 * 4); memset(*big, 0x33, 32 * 32 * 4); IconFamilyHandle f = (IconFamilyHandle)NewHandle(8); (*f)->resourceType = 'icns'; (*f)->resourceSize = 8;
+    { Handle big = NewHandle(32 * 32 * 4); memset(*big, 0x33, 32 * 32 * 4); IconFamilyHandle f = (IconFamilyHandle)NewHandle(8); (*f)->resourceType = EndianU32_NtoB('icns'); (*f)->resourceSize = EndianU32_NtoB(8);
       e = SetIconFamilyData(f, 'il32', big); P("flat il32 err %d\n", e); elements("flat family", f);
       long size = GetHandleSize((Handle)f); if (size >= 16) hex("flat packed ", (unsigned char *)*f + 16, size - 16); }
     { Handle b = NewHandle(16 * 16 * 4); for (int i = 0; i < 256; i++) { unsigned char *p = (unsigned char *)*b + i * 4; p[0] = 0; p[1] = i; p[2] = i % 3 ? 0x55 : i; p[3] = 0x77; }
-      IconFamilyHandle f = (IconFamilyHandle)NewHandle(8); (*f)->resourceType = 'icns'; (*f)->resourceSize = 8;
+      IconFamilyHandle f = (IconFamilyHandle)NewHandle(8); (*f)->resourceType = EndianU32_NtoB('icns'); (*f)->resourceSize = EndianU32_NtoB(8);
       e = SetIconFamilyData(f, 'is32', b); P("mixed is32 err %d\n", e); elements("mixed family", f);
       long size = GetHandleSize((Handle)f); if (size >= 16) hex("mixed packed ", (unsigned char *)*f + 16, size - 16); }
 }
