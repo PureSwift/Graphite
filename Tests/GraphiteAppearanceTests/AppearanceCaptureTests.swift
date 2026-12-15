@@ -455,6 +455,28 @@ import Graphite2D
         #expect(differences.isEmpty, Self.failures(differences))
     }
 
+    /// The bits a program passes: Appearance.h's kThemeWindowHasGrow and so on.
+    @Test func windowAttributeBits() {
+        #expect(ThemeWindowAttributes.grow.rawValue == 0x1)
+        #expect(ThemeWindowAttributes.fullZoom.rawValue == 0x18)
+        #expect(ThemeWindowAttributes.closeBox.rawValue == 0x20)
+        #expect(ThemeWindowAttributes.collapseBox.rawValue == 0x40)
+        #expect(ThemeWindowAttributes.titleText.rawValue == 0x80)
+        #expect(ThemeWindowAttributes.isCollapsed.rawValue == 0x100)
+        #expect(ThemeWindowAttributes.toolbarButton.rawValue == 0x800)
+    }
+
+    /// Where the drawn pieces' pixels are, for those that fill a rectangle.
+    @Test func filledDrawings() {
+        let item = Rect(top: 60, left: 50, bottom: 78, right: 200)
+        func bounds(_ fills: [ThemeFill]) -> Rect { fills.reduce(Region()) { $0.union($1.region) }.bounds }
+        #expect(Self.captured("draw menu item selected ").first == "draw menu item selected err 0 in" + Self.rect(bounds(ThemeDrawing.menuItem(item, isSelected: true))) + " pixels 2700")
+        #expect(Self.captured("draw menu title selected ").first == "draw menu title selected err 0 in" + Self.rect(bounds(ThemeDrawing.menuTitle(item, isSelected: true))) + " pixels 2700")
+        let bar = ThemeTrack(kind: .scrollBar, bounds: Self.trackCases[7].bounds, minimum: 0, maximum: 100, value: 50,
+                             attributes: ThemeTrackAttributes(rawValue: Self.trackCases[7].attributes), viewSize: 30)
+        #expect(Self.captured("draw track 7 ").first == "draw track 7 err 0 in" + Self.rect(bounds(ThemeDrawing.track(bar, state: .active))) + " pixels 3000")
+    }
+
     @Test func growBoxes() {
         var made: [String] = []
         for direction in 0 ..< 16 {
