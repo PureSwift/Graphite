@@ -17,7 +17,7 @@ import GraphiteFiles
     private func has(_ line: String) -> Bool { Self.capture.contains(line) }
 
     private func manager() throws -> (DesktopManager, FileSystem) {
-        let files = FileSystem(defaultFolder: NSTemporaryDirectory())
+        let files = FileSystem(defaultFolder: NSTemporaryDirectory(), knowsUserFolders: false)
         try files.mount(SnapshotCatalog(volume: -101, name: "Other", contents: []))
         return (DesktopManager(files: files), files)
     }
