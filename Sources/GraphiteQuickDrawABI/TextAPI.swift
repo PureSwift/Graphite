@@ -92,18 +92,18 @@ public func GetFontInfo(_ ip: UnsafeMutablePointer<CQuickDraw.FontInfo>?) {
 }
 
 /// A black and white port has nowhere to keep it. A color port's chExtra is in
-/// 4.12 fixed point, for each point of the text's size, so that it widens as
-/// the text does.
+/// 4.12 fixed point, rounded down, for each point of the text's size, so that
+/// it widens as the text does.
 @c @implementation
 public func CharExtra(_ Extra: Int32) {
     guard let record = currentPort(), record.isColor else { return }
-    // To the nearest, so that a whole number of pixels stays one.
     let unit = 16 * Double(characterSize(record))
-    record.color.pointee.chExtra = Int16(clamping: Int((Double(Extra) / unit).rounded()))
+    record.color.pointee.chExtra = Int16(clamping: Int((Double(Extra) / unit).rounded(.down)))
 }
 
-/// The size text is drawn at: a TextSize of zero is 12 points.
-private func characterSize(_ record: PortRef) -> Int16 { record.txSize > 0 ? record.txSize : 12 }
+/// The size text is drawn at: a TextSize of zero is 12 points, as on Mac OS 9.
+/// Mac OS X's system font is 13.
+func characterSize(_ record: PortRef) -> Int16 { record.txSize > 0 ? record.txSize : 12 }
 
 extension PortRef {
     /// What CharExtra adds to each character at the port's size.

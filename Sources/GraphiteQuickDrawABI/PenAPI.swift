@@ -61,7 +61,13 @@ public func PenNormal() {
 }
 
 @c @implementation
-public func MoveTo(_ h: Int16, _ v: Int16) { port { $0.pnLoc = CPoint(v: v, h: h) } }
+public func MoveTo(_ h: Int16, _ v: Int16) {
+    port {
+        $0.pnLoc = CPoint(v: v, h: h)
+        // The middle of the pixel, which a color port keeps too.
+        if $0.isColor { $0.color.pointee.pnLocHFrac = Int16(bitPattern: 0x8000) }
+    }
+}
 
 @c @implementation
 public func Move(_ dh: Int16, _ dv: Int16) {

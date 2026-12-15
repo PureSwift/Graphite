@@ -1,7 +1,8 @@
 // The Script Manager's calls on a line of Roman text in a port's font: where
 // its characters fall when the line is stretched to a margin, which one is
 // at a pixel, where the line breaks, and what a string is cut short to. They
-// follow Inside Macintosh: Text.
+// follow Inside Macintosh: Text, and Mac OS X 10.5.8 where it says otherwise
+// (ReferenceTests/Carbon/QuickDrawAccessors-macos-10.5.8-ppc.txt).
 //
 // Text is MacRoman, one byte to a character, read left to right, so these
 // don't apply to the two-byte and right-to-left scripts.
@@ -13,6 +14,7 @@ import Graphite2D
 private enum Character {
     static let space: UInt8 = 0x20
     static let carriageReturn: UInt8 = 0x0D
+    static let hyphen: UInt8 = 0x2D
     static let ellipsis: UInt8 = 0xC9
 }
 
@@ -66,11 +68,13 @@ public struct JustifiedText: Sendable {
         public var remaining: Double?
     }
 
+    /// A pixel where one character ends and the next starts is the first's,
+    /// and the middle of a character is its leading half's.
     public func hit(at pixel: Double) -> Hit {
-        guard pixel >= 0 else { return Hit(offset: 0, isLeading: false, remaining: nil) }
-        guard pixel < width else { return Hit(offset: bytes.count, isLeading: true, remaining: pixel - width) }
-        let index = max(0, (positions.firstIndex { $0 > pixel } ?? positions.count) - 1)
-        let isLeading = pixel - positions[index] < (positions[index + 1] - positions[index]) / 2
+        guard pixel > 0 else { return Hit(offset: 0, isLeading: false, remaining: nil) }
+        guard pixel <= width else { return Hit(offset: bytes.count, isLeading: true, remaining: pixel - width) }
+        let index = max(0, (positions.firstIndex { $0 >= pixel } ?? positions.count) - 1)
+        let isLeading = pixel - positions[index] <= (positions[index + 1] - positions[index]) / 2
         return Hit(offset: isLeading ? index : index + 1, isLeading: isLeading, remaining: nil)
     }
 }
@@ -105,35 +109,38 @@ public extension Port {
     }
 
     /// StyledLineBreak: where a line with `width` pixels left breaks in the
-    /// characters of a run from `start` up to `end`. Spaces at the break need
-    /// no room. A word too long for a line is broken only when the run is the
-    /// line's first, as otherwise it can go on the next. The width returned is
-    /// that of the characters before the break.
+    /// characters of a run from `start` up to `end`. The line has to be wider
+    /// than its text, and breaks before the word it has no room for, which can
+    /// start before the run does, or past the spaces it has none for. The
+    /// text's first word is broken when the run is the line's first, as
+    /// otherwise it can go on the next. The width returned is what is left of
+    /// the line; nil once it is full.
     func lineBreak(_ bytes: [UInt8], from start: Int, to end: Int, width: Double, isFirstRun: Bool, fonts: FontRegistry)
-        -> (kind: LineBreakKind, offset: Int, width: Double) {
+        -> (kind: LineBreakKind, offset: Int, remaining: Double?) {
         let run = Array(bytes[start ..< end])
         let positions = JustifiedText(run, slop: Fixed(rawValue: 0), port: self, fonts: fonts).positions
-        func result(_ kind: LineBreakKind, _ index: Int) -> (kind: LineBreakKind, offset: Int, width: Double) {
-            (kind, start + index, positions[index])
-        }
-        var word = 0
         for (index, byte) in run.enumerated() {
-            if byte == Character.carriageReturn { return result(.word, index + 1) }
-            if index > 0, run[index - 1] == Character.space, byte != Character.space { word = index }
-            guard byte != Character.space, positions[index + 1] > width else { continue }
-            if word > 0 { return result(.word, word) }
-            // At least one character, so that a narrow line gets somewhere.
-            return isFirstRun ? result(.character, max(1, index)) : result(.word, 0)
+            guard positions[index + 1] < width || byte == Character.carriageReturn else {
+                if byte == Character.space {
+                    return (.word, start + (run[index...].firstIndex { $0 != Character.space } ?? run.count), nil)
+                }
+                let before = bytes[..<(start + index)].lastIndex { $0 == Character.space || $0 == Character.hyphen || $0 == Character.carriageReturn }
+                if let before { return (.word, before + 1, nil) }
+                // At least one character, so that a narrow line gets somewhere.
+                return isFirstRun ? (.character, start + max(1, index), nil) : (.word, 0, nil)
+            }
+            if byte == Character.carriageReturn { return (.word, start + index + 1, width - positions[index + 1]) }
         }
-        return result(.overflow, run.count)
+        return (.overflow, end, width - (positions.last ?? 0))
     }
 
     /// TruncString and TruncText: the text cut to fit in `width` pixels with
     /// an ellipsis at its end or in its middle; as it was if it fits; nil if
-    /// not even the ellipsis does.
+    /// the width isn't more than the ellipsis's.
     func truncated(_ bytes: [UInt8], to width: Int, middle: Bool, fonts: FontRegistry) -> [UInt8]? {
         func fits(_ bytes: [UInt8]) -> Bool { textWidth(macRoman: bytes, fonts: fonts) <= width }
         if fits(bytes) { return bytes }
+        guard textWidth(macRoman: [Character.ellipsis], fonts: fonts) < width else { return nil }
         for kept in stride(from: bytes.count - 1, through: 0, by: -1) {
             let tail = middle ? kept / 2 : 0
             let cut = bytes.prefix(kept - tail) + [Character.ellipsis] + bytes.suffix(tail)
@@ -144,9 +151,12 @@ public extension Port {
 }
 
 /// PortionLine: how much of a line's slop is a run's, to compare with the
-/// line's other runs: one for each space, and none without.
-public func justifiedPortion(_ bytes: [UInt8]) -> Fixed {
-    Fixed(min(Int(Int16.max), bytes.reduce(0) { $0 + ($1 == Character.space ? 1 : 0) }))
+/// line's other runs: 1/32 of its text size for each space, whatever its
+/// font, and none without.
+public func justifiedPortion(_ bytes: [UInt8], size: Int16, numerator: Int16 = 1, denominator: Int16 = 1) -> Fixed {
+    let spaces = bytes.reduce(0) { $0 + ($1 == Character.space ? 1 : 0) }
+    let scaled = spaces * Int(size) * 2048 * Int(numerator) / max(1, Int(denominator))
+    return Fixed(rawValue: Int32(clamping: scaled))
 }
 
 /// VisibleLength: how many characters there are without the spaces at the

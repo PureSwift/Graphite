@@ -116,6 +116,8 @@ extension QuickDrawTests {
             }
             #expect(DeltaPoint(CPoint(v: 20, h: 10), CPoint(v: 15, h: 13)) == 0x5FFFD)
             #expect(SlopeFromAngle(45) == -0x10000 && AngleFromSlope(-0x10000) == 45)
+            // Past a half turn, as Mac OS X 10.5.8 has them.
+            #expect(SlopeFromAngle(-45) == 0x10000 && SlopeFromAngle(270) == .max && SlopeFromAngle(359) == 1144)
         }
 
         /// The program's pixels are drawn in and outlive the world.
@@ -161,10 +163,14 @@ extension QuickDrawTests {
                 var line = Array("ab cd e".utf8CString)
                 let plain = TextWidth(&line, 0, 7)
                 #expect(CharToPixel(&line, 7, 6 << 16, 7, 1, 0, one, one) == plain + 6)
-                #expect(PortionLine(&line, 7, 0, one, one) == 2 << 16)
+                #expect(PortionLine(&line, 7, 0, one, one) == 2 * 12 * 2048)
                 var width = Int32(plain - 1) << 16, offset: Int32 = 1
                 #expect(StyledLineBreak(&line, 7, 0, 7, 0, &width, &offset) == 0)
                 #expect(offset == 6)
+                // Full, whatever the characters before the break take.
+                #expect(width == -0x10000)
+                var string: [UInt8] = [3, 0x61, 0x62, 0x63]
+                #expect(TruncString(0, &string, 0) == -1 && string[0] == 0)
             }
         }
 
@@ -172,9 +178,17 @@ extension QuickDrawTests {
             try withWorld { port in
                 var line = Array("ab c".utf8CString)
                 let plain = TextWidth(&line, 0, 4)
+                CharExtra(3 << 16)
+                #expect(TextWidth(&line, 0, 4) == plain + 9)
+                #expect(GetPortChExtra(port) == 1024)
+                // Rounded down, which can lose a pixel.
                 CharExtra(2 << 16)
-                #expect(TextWidth(&line, 0, 4) == plain + 6)
-                #expect(GetPortChExtra(port) == 683)
+                #expect(GetPortChExtra(port) == 682)
+                #expect(TextWidth(&line, 0, 4) == plain + 5)
+                SetPortFracHPenLocation(port, 0x1234)
+                #expect(GetPortFracHPenLocation(port) == 0x1234)
+                MoveTo(1, 1)
+                #expect(UInt16(bitPattern: GetPortFracHPenLocation(port)) == 0x8000)
             }
         }
 

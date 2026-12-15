@@ -20,11 +20,16 @@ public func IsRegionRectangular(_ region: RgnHandle?) -> QDBoolean {
 }
 
 /// Calls a routine with the region and no rectangle that counts, then with
-/// each rectangle in the order asked for, then once more. An error it returns
-/// ends that and is the result.
+/// each rectangle in the order asked for, then once more. A result other than
+/// zero for a rectangle only skips the rest. The order has to say both ways.
 @c @implementation
 public func QDRegionToRects(_ rgn: RgnHandle?, _ dir: Int32, _ proc: RegionToRectsUPP?, _ userData: UnsafeMutableRawPointer?) -> Int32 {
     guard let proc, let rgn, let region = RegionStorage.load(rgn) else {
+        fail()
+        return Int32(QuickDrawError.parameter)
+    }
+    let direction = RegionDirection(rawValue: dir)
+    guard !direction.isDisjoint(with: [.fromTop, .fromBottom]), !direction.isDisjoint(with: [.fromLeft, .fromRight]) else {
         fail()
         return Int32(QuickDrawError.parameter)
     }
@@ -32,10 +37,9 @@ public func QDRegionToRects(_ rgn: RgnHandle?, _ dir: Int32, _ proc: RegionToRec
     var bounds = region.bounds.c
     let begun = proc(UInt16(kQDRegionToRectsMsgInit), rgn, &bounds, userData)
     if begun != 0 { return begun }
-    for rect in region.rectangles(from: RegionDirection(rawValue: dir)) {
+    for rect in region.rectangles(from: direction) {
         var rect = rect.c
-        let result = proc(UInt16(kQDRegionToRectsMsgParse), rgn, &rect, userData)
-        if result != 0 { return result }
+        if proc(UInt16(kQDRegionToRectsMsgParse), rgn, &rect, userData) != 0 { break }
     }
     return proc(UInt16(kQDRegionToRectsMsgTerminate), rgn, &bounds, userData)
 }

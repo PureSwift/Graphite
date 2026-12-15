@@ -1,0 +1,287 @@
+== Ports
+world bounds (10,20,90,120) clip (-32767,-32767,32767,32767) rect vis (10,20,90,120) rect
+ fore 0000/0000/0000 back ffff/ffff/ffff op 0000/0000/0000
+ font 0 size 0 face 0 mode 1 chExtra 0 spExtra 0 frac 32768
+ pen size 1,1 mode 8 vis 0 at 0,0 procs nil
+world valid 1 color 1 offscreen 1 region 0 poly 0 picture 0 clipEmpty 0 visEmpty 0
+returns 1 1 1
+returns 1 1 1
+returns 1 1
+set bounds (10,20,90,120) clip (20,30,50,60) rect vis (30,40,80,100) rect
+ fore ffff/0000/0000 back 0000/ffff/8000 op 1111/2222/3333
+ font 4 size 9 face 3 mode 2 chExtra 0 spExtra 98304 frac 32768
+ pen size 7,5 mode 10 vis -1 at 44,33 procs nil
+pen state 44,33 7,5 10
+sect clip (20,30,50,60) rect sect vis (30,40,80,100) rect
+empty clip valid 1 color 1 offscreen 1 region 0 poly 0 picture 0 clipEmpty 1 visEmpty 0
+set bounds (0,0,40,50) (10,20,90,120) (-100,-100,300,300) rect
+CharExtra 65536 size 0 gives 315
+CharExtra 196608 size 0 gives 945
+CharExtra 32768 size 0 gives 157
+CharExtra -65536 size 0 gives -316
+CharExtra 1048576 size 0 gives 5041
+CharExtra 65536 size 9 gives 455
+CharExtra 196608 size 9 gives 1365
+CharExtra 32768 size 9 gives 227
+CharExtra -65536 size 9 gives -456
+CharExtra 1048576 size 9 gives 7281
+CharExtra 65536 size 12 gives 341
+CharExtra 196608 size 12 gives 1024
+CharExtra 32768 size 12 gives 170
+CharExtra -65536 size 12 gives -342
+CharExtra 1048576 size 12 gives 5461
+CharExtra 65536 size 24 gives 170
+CharExtra 196608 size 24 gives 512
+CharExtra 32768 size 24 gives 85
+CharExtra -65536 size 24 gives -171
+CharExtra 1048576 size 24 gives 2730
+open region valid 1 color 1 offscreen 1 region 1 poly 0 picture 0 clipEmpty 0 visEmpty 0
+save handles 1 0 0
+== Recording
+open poly valid 1 color 1 offscreen 1 region 0 poly 1 picture 0 clipEmpty 0 visEmpty 0
+open picture valid 1 color 1 offscreen 1 region 0 poly 0 picture 1 clipEmpty 0 visEmpty 0
+picture bounds returns 1 (2,1,22,11)
+closed valid 1 color 1 offscreen 1 region 0 poly 0 picture 0 clipEmpty 0 visEmpty 0
+procs 1 1
+== Swapping
+swap 1 old 1
+again 0 old 1
+the port 1
+new port current 1
+new port valid 1 color 1 offscreen 0 region 0 poly 0 picture 0 clipEmpty 0 visEmpty 0
+pen 1,1 mode 8 font 0 size 0 face 0 text mode 1
+clip (-32767,-32767,32767,32767) rect
+null valid 0 color 1 offscreen 1 region 0 poly 0 picture 0 clipEmpty 0 visEmpty 0
+== Pixel patterns
+returns 1
+pen type 0 ffffffffffffffff back type 0 0000000000000000 fill type 0 ffffffffffffffff
+gray pen type 0 aa55aa55aa55aa55
+rgb pen type 2 back type 2
+== Globals
+black ffffffffffffffff white 0000000000000000 gray aa55aa55aa55aa55 light 8822882288228822 dark 77dd77dd77dd77dd
+arrow at 1,1 0000/c000 4000/e000 6000/f000 7000/f800 7800/fc00 7c00/fe00 7e00/ff00 7f00/ff80 7f80/ffc0 7c00/ffe0 6c00/fe00 4600/ef00 0600/cf00 0300/8780 0300/0780 0000/0380
+set arrow 5
+random 16807 seed 16807 random 15089 seed 282475249
+screen bits returns 1
+error -108 0
+== Coordinates
+origin 0 returns 1 point 4,3 same 1 back 4,3 rect 1 (2,1,40,30) (2,1,40,30) region 1 (6,5,8,7) rect (6,5,8,7) rect
+origin 1 returns 1 point 29,-12 same 1 back 4,3 rect 1 (27,-14,65,15) (2,1,40,30) region 1 (31,-10,33,-8) rect (6,5,8,7) rect
+origin 2 returns 1 point -196,303 same 1 back 4,3 rect 1 (-198,301,-160,330) (2,1,40,30) region 1 (-194,305,-192,307) rect (6,5,8,7) rect
+delta 0005fffd fffb0003
+== Region rectangles
+rectangular 0 valid 1 0
+top-bottom left-right: 1 2 (10,10,20,40) 2 (20,10,25,50) 2 (25,10,30,25) 2 (25,30,30,50) 2 (30,10,40,50) 2 (40,20,60,50) 3 -> 0
+bottom-top left-right: 1 2 (40,20,60,50) 2 (30,10,40,50) 2 (25,10,30,25) 2 (25,30,30,50) 2 (20,10,25,50) 2 (10,10,20,40) 3 -> 0
+top-bottom right-left: 1 2 (10,10,20,40) 2 (20,10,25,50) 2 (25,30,30,50) 2 (25,10,30,25) 2 (30,10,40,50) 2 (40,20,60,50) 3 -> 0
+bottom-top right-left: 1 2 (40,20,60,50) 2 (30,10,40,50) 2 (25,30,30,50) 2 (25,10,30,25) 2 (20,10,25,50) 2 (10,10,20,40) 3 -> 0
+any: -> -50
+top only: -> -50
+left only: -> -50
+stopped: 1 2 (10,10,20,40) 2 (20,10,25,50) 3 -> 0
+empty: 1 3 -> 0
+one: 1 2 (2,1,4,3) 3 -> 0
+== Pixel maps
+depth 1 gives 1 same map 1 bounds returns 1 (1,2,11,35) row fits 1 row 0
+depth 2 gives 2 same map 1 bounds returns 1 (1,2,11,35) row fits 1 row 0
+depth 4 gives 4 same map 1 bounds returns 1 (1,2,11,35) row fits 1 row 0
+depth 8 gives 8 same map 1 bounds returns 1 (1,2,11,35) row fits 1 row 0
+depth 16 gives 16 same map 1 bounds returns 1 (1,2,11,35) row fits 1 row 0
+depth 32 gives 32 same map 1 bounds returns 1 (1,2,11,35) row fits 1 row 0
+from pointer err 0 base 1 row 32 depth 32 pixel ff8040 before 000000
+kept ff
+no pixels 0 short row 0 depth 7 -157
+== Buffers
+buffered 0 dirty 0 get 0 (0,0,0,0) empty rect set -50 add 0 add rect 0
+lock 0 unlock 0
+bits 1 restore 0 ffff/ffff/ffff ffff/ffff/ffff ffff/ffff/ffff dispose 0 none -50 1
+pattern origin 0,0 set 5,3
+origin 0:1000000010 down 1000000010
+origin 1:0000010000 down 0000001000
+origin 2:1111111111 down 0000100000
+in another port 0,0 back 2,3
+== PackBits
+0 took 12: 0b 01 02 03 04 05 06 07 08 09 0a 0b 0c back 1 12
+1 took 12: f5 07 back 1 12
+2 took 12: 03 01 01 02 02 fe 03 fd 04 00 05 back 1 12
+3 took 12: 01 00 00 fd 01 fe 09 02 08 08 00 back 1 12
+127 same: 82 05
+== Angles
+ 0:0 30:-37837 45:-65536 89:-3754544 90:2147483647 91:3754544 135:65536 180:0 270:2147483647 359:1144 -45:65536
+ 57 45 27 180 153 135 123
+== Text layout
+"a b c" visible 5 portion 36864 36864 36864 36864
+"a b c" slop 0 style 0 char 0 0 0 0 0 0 measure 0 0 0 0 0 0
+"a b c" slop 262144 style 0 char 0 0 2 2 4 4 measure 0 0 2 2 4 4
+"a b c" slop 327680 style 0 char 0 0 3 3 5 5 measure 0 0 3 3 5 5
+"a b c" slop 32768 style 0 char 0 0 0 0 1 1 measure 0 0 0 0 1 1
+"a b c" slop -131072 style 0 char 0 0 -1 -1 -2 -2 measure 0 0 -1 -1 -2 -2
+"a b c" slop 327680 style 1 char 0 0 3 3 5 5 measure 0 0 3 3 5 5
+"a b c" slop 327680 style 2 char 0 0 3 3 5 5 measure 0 0 3 3 5 5
+"a b c" slop 327680 style 3 char 0 0 3 3 5 5 measure 0 0 3 3 5 5
+drawn to 20,5
+"word" visible 4 portion 0 0 0 0
+"word" slop 0 style 0 char 0 0 0 0 0 measure 0 0 0 0 0
+"word" slop 262144 style 0 char 0 0 0 0 0 measure 0 0 0 0 0
+"word" slop 327680 style 0 char 0 0 0 0 0 measure 0 0 0 0 0
+"word" slop 32768 style 0 char 0 0 0 0 0 measure 0 0 0 0 0
+"word" slop -131072 style 0 char 0 0 0 0 0 measure 0 0 0 0 0
+"word" slop 327680 style 1 char 0 0 0 0 0 measure 0 0 0 0 0
+"word" slop 327680 style 2 char 0 0 0 0 0 measure 0 0 0 0 0
+"word" slop 327680 style 3 char 0 0 0 0 0 measure 0 0 0 0 0
+drawn to 20,0
+" lead" visible 5 portion 18432 18432 18432 18432
+" lead" slop 0 style 0 char 0 0 0 0 0 0 measure 0 0 0 0 0 0
+" lead" slop 262144 style 0 char 0 4 4 4 4 4 measure 0 4 4 4 4 4
+" lead" slop 327680 style 0 char 0 5 5 5 5 5 measure 0 5 5 5 5 5
+" lead" slop 32768 style 0 char 0 1 1 1 1 1 measure 0 1 1 1 1 1
+" lead" slop -131072 style 0 char 0 -2 -2 -2 -2 -2 measure 0 -2 -2 -2 -2 -2
+" lead" slop 327680 style 1 char 0 5 5 5 5 5 measure 0 5 5 5 5 5
+" lead" slop 327680 style 2 char 0 5 5 5 5 5 measure 0 5 5 5 5 5
+" lead" slop 327680 style 3 char 0 5 5 5 5 5 measure 0 5 5 5 5 5
+drawn to 20,5
+"trail  " visible 5 portion 36864 36864 36864 36864
+"trail  " slop 0 style 0 char 0 0 0 0 0 0 0 0 measure 0 0 0 0 0 0 0 0
+"trail  " slop 262144 style 0 char 0 0 0 0 0 0 2 4 measure 0 0 0 0 0 0 2 4
+"trail  " slop 327680 style 0 char 0 0 0 0 0 0 3 5 measure 0 0 0 0 0 0 3 5
+"trail  " slop 32768 style 0 char 0 0 0 0 0 0 0 1 measure 0 0 0 0 0 0 0 1
+"trail  " slop -131072 style 0 char 0 0 0 0 0 0 -1 -2 measure 0 0 0 0 0 0 -1 -2
+"trail  " slop 327680 style 1 char 0 0 0 0 0 0 3 5 measure 0 0 0 0 0 0 3 5
+"trail  " slop 327680 style 2 char 0 0 0 0 0 0 3 5 measure 0 0 0 0 0 0 3 5
+"trail  " slop 327680 style 3 char 0 0 0 0 0 0 3 5 measure 0 0 0 0 0 0 3 5
+drawn to 20,5
+"" visible 0 portion 0 0 0 0
+"" slop 0 style 0 char 0 measure 0
+"" slop 262144 style 0 char 0 measure 0
+"" slop 327680 style 0 char 0 measure 0
+"" slop 32768 style 0 char 0 measure 0
+"" slop -131072 style 0 char 0 measure 0
+"" slop 327680 style 1 char 0 measure 0
+"" slop 327680 style 2 char 0 measure 0
+"" slop 327680 style 3 char 0 measure 0
+drawn to 20,0
+"   " visible 0 portion 55296 55296 55296 55296
+"   " slop 0 style 0 char 0 0 0 0 measure 0 0 0 0
+"   " slop 262144 style 0 char 0 1 3 4 measure 0 1 3 4
+"   " slop 327680 style 0 char 0 2 3 5 measure 0 2 3 5
+"   " slop 32768 style 0 char 0 0 0 1 measure 0 0 0 1
+"   " slop -131072 style 0 char 0 -1 -1 -2 measure 0 -1 -1 -2
+"   " slop 327680 style 1 char 0 2 3 5 measure 0 2 3 5
+"   " slop 327680 style 2 char 0 2 3 5 measure 0 2 3 5
+"   " slop 327680 style 3 char 0 2 3 5 measure 0 2 3 5
+drawn to 20,5
+PixelToChar slop 0: before 0+-2:0Tr-65536 before 0+-1:0Tr-65536 0+0:0Tr-65536 0+1:0Lr-65536 0+2:0Lr-65536 0+3:0Lr-65536 0+4:1Tr-65536 0+5:1Tr-65536 1+0:1Tr-65536 1+1:1Lr-65536 1+2:1Lr-65536 1+3:1Lr-65536 1+4:2Tr-65536 1+5:2Tr-65536 2+0:2Tr-65536 2+1:2Lr-65536 2+2:2Lr-65536 2+3:2Lr-65536 2+4:3Tr-65536 2+5:3Tr-65536 3+0:3Tr-65536 3+1:3Lr-65536 3+2:3Lr-65536 3+3:3Lr-65536 3+4:4Tr-65536 3+5:4Tr-65536 4+0:4Tr-65536 4+1:4Lr-65536 4+2:4Lr-65536 4+3:4Lr-65536 4+4:5Tr-65536 4+5:5Tr-65536 5+0:5Tr-65536 5+1:5Lr65536 5+2:5Lr131072 5+3:5Lr196608 5+4:5Lr262144 5+5:5Lr327680 5+6:5Lr393216 5+7:5Lr458752 5+8:5Lr524288
+PixelToChar slop 262144: before 0+-2:0Tr-65536 before 0+-1:0Tr-65536 0+0:0Tr-65536 0+1:0Lr-65536 0+2:0Lr-65536 0+3:0Lr-65536 0+4:1Tr-65536 0+5:1Tr-65536 1+0:1Tr-65536 1+1:1Lr-65536 1+2:1Lr-65536 1+3:1Lr-65536 1+4:2Tr-65536 1+5:2Tr-65536 2+0:2Tr-65536 2+1:2Lr-65536 2+2:2Lr-65536 2+3:2Lr-65536 2+4:2Lr-65536 2+5:2Lr-65536 2+6:3Tr-65536 2+7:3Tr-65536 2+8:3Tr-65536 2+9:3Tr-65536 3+0:3Tr-65536 3+1:3Lr-65536 3+2:3Lr-65536 3+3:3Lr-65536 3+4:4Tr-65536 3+5:4Tr-65536 4+0:4Tr-65536 4+1:4Lr-65536 4+2:4Lr-65536 4+3:4Lr-65536 4+4:5Tr-65536 4+5:5Tr-65536 5+0:5Tr-65536 5+1:5Lr65535 5+2:5Lr131071 5+3:5Lr196607 5+4:5Lr262143
+PixelToChar slop 327680: before 0+-2:0Tr-65536 before 0+-1:0Tr-65536 0+0:0Tr-65536 0+1:0Lr-65536 0+2:0Lr-65536 0+3:0Lr-65536 0+4:1Tr-65536 0+5:1Tr-65536 1+0:1Tr-65536 1+1:1Lr-65536 1+2:1Lr-65536 1+3:1Lr-65536 1+4:2Tr-65536 1+5:2Tr-65536 2+0:2Tr-65536 2+1:2Lr-65536 2+2:2Lr-65536 2+3:2Lr-65536 2+4:2Lr-65536 2+5:2Lr-65536 2+6:3Tr-65536 2+7:3Tr-65536 2+8:3Tr-65536 2+9:3Tr-65536 2+10:3Tr-65536 3+0:3Tr-65536 3+1:3Lr-65536 3+2:3Lr-65536 3+3:3Lr-65536 3+4:4Tr-65536 3+5:4Tr-65536 4+0:4Tr-65536 4+1:4Lr-65536 4+2:4Lr-65536 4+3:4Lr-65536 4+4:5Tr-65536 4+5:5Tr-65536 5+0:5Tr-65536 5+1:5Lr65535 5+2:5Lr131071 5+3:5Lr196607
+hilite 1-3: 1 3 0 0 0 0
+hilite 3-1: 3 1 0 0 0 0
+hilite 2-2: 2 2 0 0 0 0
+hilite 0-5: 0 5 0 0 0 0
+order 0: 2 3 4 5 -9 -9 -9 -9
+order 1: 2 3 4 5 -9 -9 -9 -9
+text bounds of none (0,0,0,0) of abc below top 1 above base 1 within 1
+CharExtra 196608 widens ab c by 8 ab by 17 space by 6
+CharExtra 98304 widens ab c by 4 ab by 14 space by 6
+cut "Macintosh" to 54 at 0: 0Macintosh 0Macintosh
+cut "Macintosh" to 53 at 0: 1Macinto$ 1Macinto$
+cut "Macintosh" to 27 at 0: 1Mac$ 1Mac$
+cut "Macintosh" to 6 at 0: -1 -1
+cut "Macintosh" to 2 at 0: -1 -1
+cut "Macintosh" to 0 at 0: -1 -1
+cut "Macintosh" to 54 at 4000: 0Macintosh 0Macintosh
+cut "Macintosh" to 53 at 4000: 1Maci$osh 1Maci$osh
+cut "Macintosh" to 27 at 4000: 1Ma$h 1Ma$h
+cut "Macintosh" to 6 at 4000: -1 -1
+cut "Macintosh" to 2 at 4000: -1 -1
+cut "Macintosh" to 0 at 4000: -1 -1
+cut "a b c d e f" to 66 at 0: 0a b c d e f 0a b c d e f
+cut "a b c d e f" to 65 at 0: 1a b c d e$ 1a b c d e$
+cut "a b c d e f" to 33 at 0: 1a b $ 1a b $
+cut "a b c d e f" to 6 at 0: -1 -1
+cut "a b c d e f" to 2 at 0: -1 -1
+cut "a b c d e f" to 0 at 0: -1 -1
+cut "a b c d e f" to 66 at 4000: 0a b c d e f 0a b c d e f
+cut "a b c d e f" to 65 at 4000: 1a b c$ e f 1a b c$ e f
+cut "a b c d e f" to 33 at 4000: 1a $ f 1a $ f
+cut "a b c d e f" to 6 at 4000: -1 -1
+cut "a b c d e f" to 2 at 4000: -1 -1
+cut "a b c d e f" to 0 at 4000: -1 -1
+break "one two  three" from 0 in 84 offset 0: code 0 at 9 left -31
+break "one two  three" from 0 in 83 offset 0: code 0 at 9 left -30
+break "one two  three" from 0 in 42 offset 0: code 0 at 4 left -19
+break "one two  three" from 0 in 41 offset 0: code 0 at 4 left -18
+break "one two  three" from 0 in 43 offset 0: code 0 at 9 left 10
+break "one two  three" from 0 in 18 offset 0: code 0 at 0 left -19
+break "one two  three" from 0 in 17 offset 0: code 0 at 0 left -18
+break "one two  three" from 0 in 1 offset 0: code 0 at 0 left -2
+break "one two  three" from 4 in 24 offset 0: code 0 at 9 left 5
+break "one two  three" from 9 in 12 offset 0: code 0 at 9 left -13
+break "one two  three" from 0 in 84 offset 1: code 0 at 9 left -31
+break "one two  three" from 0 in 83 offset 1: code 0 at 9 left -30
+break "one two  three" from 0 in 42 offset 1: code 0 at 4 left -19
+break "one two  three" from 0 in 41 offset 1: code 0 at 4 left -18
+break "one two  three" from 0 in 43 offset 1: code 0 at 9 left 10
+break "one two  three" from 0 in 18 offset 1: code 1 at 2 left -7
+break "one two  three" from 0 in 17 offset 1: code 1 at 2 left -6
+break "one two  three" from 0 in 1 offset 1: code 1 at 1 left 4
+break "one two  three" from 4 in 24 offset 1: code 0 at 9 left 5
+break "one two  three" from 9 in 12 offset 1: code 0 at 9 left -13
+break "onetwo" from 0 in 200 offset 1: code 0 at 4 left 0
+break "wonderful" from 0 in 20 offset 1: code 1 at 3 left -3
+break "wonderful" from 0 in 20 offset 0: code 0 at 0 left -21
+break "   " from 0 in 1 offset 1: code 0 at 3 left 16
+break "" from 0 in 10 offset 1: code 2 at 0 left 0
+break "one two  three" from 0 in 85 offset 0: code 2 at 14 left 0
+break "one two  three" from 0 in 85 offset 1: code 2 at 14 left 0
+break "one two  three" from 4 in 10 offset 1: code 0 at 4 left -11
+break "one two  three" from 2 in 10 offset 1: code 0 at 4 left 1
+break "one two  three" from 5 in 10 offset 1: code 0 at 4 left -11
+break "one two  three" from 5 in 10 offset 0: code 0 at 4 left -11
+break "one two  three" from 3 in 4 offset 1: code 0 at 4 left 1
+break "one  " from 0 in 400 offset 1: code 2 at 5 left 0
+break "one-two" from 0 in 36 offset 1: code 0 at 4 left -13
+break "onetwo" from 0 in 5 offset 1: code 1 at 1 left 0
+font 4 size 10 space 6 portion 20480 20480 20480 tripled 61440 space extra 20480 char extra 20480
+font 4 size 12 space 7 portion 24576 24576 24576 tripled 73728 space extra 24576 char extra 24576
+font 4 size 18 space 11 portion 36864 36864 36864 tripled 110592 space extra 36864 char extra 36864
+font 4 size 24 space 14 portion 49152 49152 49152 tripled 147456 space extra 49152 char extra 49152
+font 3 size 9 space 3 portion 18432 18432 18432 tripled 55296 space extra 18432 char extra 18432
+font 3 size 24 space 8 portion 49152 49152 49152 tripled 147456 space extra 49152 char extra 49152
+font 0 size 0 space 4 portion 26624 26624 26624 tripled 79872 space extra 26624 char extra 26624
+font 0 size 12 space 4 portion 24576 24576 24576 tripled 73728 space extra 24576 char extra 24576
+font 20 size 12 space 3 portion 24576 24576 24576 tripled 73728 space extra 24576 char extra 24576
+font 20 size 24 space 6 portion 49152 49152 49152 tripled 147456 space extra 49152 char extra 49152
+cut "Macintosh" to 5 at 0: -1 -1
+cut "Macintosh" to 5 at 4000: -1 -1
+cut "Macintosh" to 6 at 0: -1 -1
+cut "Macintosh" to 6 at 4000: -1 -1
+cut "Macintosh" to 7 at 0: 1$ 1$
+cut "Macintosh" to 7 at 4000: 1$ 1$
+cut "Macintosh" to 8 at 0: 1$ 1$
+cut "Macintosh" to 8 at 4000: 1$ 1$
+cut "Macintosh" to 9 at 0: 1$ 1$
+cut "Macintosh" to 9 at 4000: 1$ 1$
+cut "Macintosh" to 10 at 0: 1$ 1$
+cut "Macintosh" to 10 at 4000: 1$ 1$
+cut "Macintosh" to 11 at 0: 1$ 1$
+cut "Macintosh" to 11 at 4000: 1$ 1$
+cut "Macintosh" to 12 at 0: 1M$ 1M$
+cut "Macintosh" to 12 at 4000: 1M$ 1M$
+cut "Macintosh" to 13 at 0: 1M$ 1M$
+cut "Macintosh" to 13 at 4000: 1M$ 1M$
+cut "Macintosh" to 14 at 0: 1M$ 1M$
+cut "Macintosh" to 14 at 4000: 1M$ 1M$
+cut "Macintosh" to 15 at 0: 1M$ 1M$
+cut "Macintosh" to 15 at 4000: 1M$ 1M$
+cut "Macintosh" to 16 at 0: 1M$ 1M$
+cut "Macintosh" to 16 at 4000: 1M$ 1M$
+cut "Macintosh" to 17 at 0: 1M$ 1M$
+cut "Macintosh" to 17 at 4000: 1M$ 1M$
+cut "Macintosh" to 18 at 0: 1Ma$ 1Ma$
+cut "Macintosh" to 18 at 4000: 1M$h 1M$h
+cut "Macintosh" to 19 at 0: 1Ma$ 1Ma$
+cut "Macintosh" to 19 at 4000: 1M$h 1M$h
+cut "Macintosh" to 20 at 0: 1Ma$ 1Ma$
+cut "Macintosh" to 20 at 4000: 1M$h 1M$h
+text flags 1 5 7
+== End

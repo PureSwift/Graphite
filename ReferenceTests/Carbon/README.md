@@ -403,13 +403,38 @@ within the area the Mac drew over.
 
 ## Carbon's QuickDraw accessors
 
-`QuickDrawAccessorsCapture.c` has not been run on a Mac yet, so there is no
-capture beside it. It prints what the calls Carbon added to QuickDraw answer:
-a port's fields, recordings swapped out of it, the globals, coordinates, a
-region's rectangles, worlds over a program's pixels, and laying out a line of
+`QuickDrawAccessors-macos-10.5.8-ppc.txt` is `QuickDrawAccessorsCapture.c` on
+Mac OS X 10.5.8 in UTM. It prints what the calls Carbon added to QuickDraw
+answer: a port's fields, recordings swapped out of it, the globals, coordinates,
+a region's rectangles, worlds over a program's pixels, and laying out a line of
 text, less what `TextWidth` measures so that the font doesn't matter. It builds
 as the others do, or against `libQuickDraw` with `-DGRAPHITE`, to compare the
-two.
+two. What it settles:
+
+- `CharExtra` is kept rounded down; a text size of zero counts as 13 points,
+  the size of Mac OS X's system font (12 on Mac OS 9).
+- `MoveTo` puts the pen's fraction back in the middle of the pixel.
+- `PortionLine` is 1/32 of the text size for each space, times the scaling,
+  whatever the font, style, `SpaceExtra` and `CharExtra`.
+- `PixelToChar` gives the pixel where two characters meet to the first, and the
+  middle of a character to its leading half.
+- `StyledLineBreak` needs a line wider than its text. It breaks before the word
+  there is no room for even if that starts before the run does, and leaves the
+  width at -1 pixel.
+- `TruncString` and `TruncText` need more room than the ellipsis takes, and
+  otherwise leave no text at all.
+- `HiliteText` keeps its offsets in the order given. `SlopeFromAngle` repeats
+  every half turn.
+- `QDRegionToRects` needs both directions (-50), and a result other than zero
+  for a rectangle only skips the rest: the last call still comes, and the
+  answer is 0.
+- `NewGWorldFromPtr` without bounds and `GetFormatOrder` without a procedure
+  crash, so the probe leaves them out.
+
+Graphite differs on purpose in refusing a world without pixels or with rows too
+short for it (-50), which the Mac accepts, and in restoring an offscreen
+port's pixels, where the Mac's `QDRestoreRegionBits` leaves them. It also keeps
+Mac OS 9's 12 points for a text size of zero.
 
 ## HIObject and HIView
 
