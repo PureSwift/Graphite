@@ -841,15 +841,15 @@ extern int16_t GetPortTextFace(CGrafPtr p);
 
 extern void QDFlushPortBuffer(CGrafPtr p, RgnHandle rgn);
 
-extern void GetPortBounds(CGrafPtr p, Rect * r);
+extern Rect* GetPortBounds(CGrafPtr p, Rect * r);
 
-extern void GetPortVisibleRegion(CGrafPtr p, RgnHandle rgn);
+extern RgnHandle GetPortVisibleRegion(CGrafPtr p, RgnHandle rgn);
 
-extern void GetRegionBounds(RgnHandle rgn, Rect * r);
+extern Rect* GetRegionBounds(RgnHandle rgn, Rect * r);
 
 extern BitMap * GetPortBitMapForCopyBits(CGrafPtr p);
 
-extern void GetQDGlobalsScreenBits(BitMap * bm);
+extern BitMap* GetQDGlobalsScreenBits(BitMap * bm);
 
 enum {
     minSeed = 1024
@@ -1376,5 +1376,8 @@ extern PicHandle OpenCPicture(OpenCPicParams* newheaderp);
 #ifdef __cplusplus
 }
 #endif
+
+/* What Carbon added, written by hand. */
+#include "QuickdrawCarbon.h"
 
 #endif
