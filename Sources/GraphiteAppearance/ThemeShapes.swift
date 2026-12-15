@@ -87,13 +87,15 @@ public struct ThemeWindowAttributes: OptionSet, Hashable, Sendable {
     public var rawValue: UInt32
     public init(rawValue: UInt32) { self.rawValue = rawValue }
 
-    public static let grow = ThemeWindowAttributes(rawValue: 1 << 2)
-    public static let fullZoom = ThemeWindowAttributes(rawValue: 1 << 3)
-    public static let closeBox = ThemeWindowAttributes(rawValue: 1 << 4)
-    public static let collapseBox = ThemeWindowAttributes(rawValue: 1 << 5)
+    public static let grow = ThemeWindowAttributes(rawValue: 1 << 0)
+    public static let horizontalZoom = ThemeWindowAttributes(rawValue: 1 << 3)
+    public static let verticalZoom = ThemeWindowAttributes(rawValue: 1 << 4)
+    public static let fullZoom: ThemeWindowAttributes = [.horizontalZoom, .verticalZoom]
+    public static let closeBox = ThemeWindowAttributes(rawValue: 1 << 5)
+    public static let collapseBox = ThemeWindowAttributes(rawValue: 1 << 6)
     public static let titleText = ThemeWindowAttributes(rawValue: 1 << 7)
     public static let isCollapsed = ThemeWindowAttributes(rawValue: 1 << 8)
-    public static let toolbarButton = ThemeWindowAttributes(rawValue: 1 << 13)
+    public static let toolbarButton = ThemeWindowAttributes(rawValue: 1 << 11)
 }
 
 /// WindowRegionCode, for the theme's windows.
@@ -163,7 +165,7 @@ public struct ThemeWindow: Hashable, Sendable {
         let has: Bool = switch region {
         case .closeBox: attributes.contains(.closeBox)
         case .collapseBox: attributes.contains(.collapseBox)
-        default: attributes.contains(.fullZoom)
+        default: !attributes.isDisjoint(with: .fullZoom)
         }
         let small = [ThemeStep(0, 2), ThemeStep(1, 1), ThemeStep(2, 0), ThemeStep(10, 1), ThemeStep(11, 2)]
         switch type {
