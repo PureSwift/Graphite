@@ -30,8 +30,12 @@ import Graphite2D
     @Test func halvesOfACharacter() {
         let line = line("ab", slop: 0)
         let start = line.positions[1], end = line.positions[2]
-        #expect(line.hit(at: start) == .init(offset: 1, isLeading: true, remaining: nil))
-        #expect(line.hit(at: end - 1) == .init(offset: 2, isLeading: false, remaining: nil))
+        // The pixel where two meet is the first's.
+        #expect(line.hit(at: start) == .init(offset: 1, isLeading: false, remaining: nil))
+        #expect(line.hit(at: start + 1) == .init(offset: 1, isLeading: true, remaining: nil))
+        #expect(line.hit(at: (start + end) / 2) == .init(offset: 1, isLeading: true, remaining: nil))
+        #expect(line.hit(at: end) == .init(offset: 2, isLeading: false, remaining: nil))
+        #expect(line.hit(at: 0) == .init(offset: 0, isLeading: false, remaining: nil))
         #expect(line.hit(at: -1) == .init(offset: 0, isLeading: false, remaining: nil))
         #expect(line.hit(at: end + 3) == .init(offset: 2, isLeading: true, remaining: 3))
     }
@@ -47,15 +51,26 @@ import Graphite2D
             let found = port.lineBreak(bytes(text), from: 0, to: text.utf8.count, width: width, isFirstRun: first, fonts: fonts)
             return (found.kind, found.offset)
         }
-        #expect(find("one two", width("one two")) == (.overflow, 7))
-        #expect(find("one two", width("one two") - 1) == (.word, 4))
+        // The line has to be wider than the text.
+        #expect(find("one two", width("one two") + 1) == (.overflow, 7))
+        #expect(find("one two", width("one two")) == (.word, 4))
         // The spaces at a break need no room.
-        #expect(find("one   two", width("one")) == (.word, 6))
-        #expect(find("one   ", width("one")) == (.overflow, 6))
-        #expect(find("wonderful", width("won")) == (.character, 3))
-        #expect(find("wonderful", width("won"), first: false) == (.word, 0))
+        #expect(find("one   two", width("one") + 1) == (.word, 6))
+        #expect(find("one   ", width("one") + 1) == (.word, 6))
+        #expect(find("one-two", width("one-tw")) == (.word, 4))
+        #expect(find("wonderful", width("won") + 1) == (.character, 3))
+        #expect(find("wonderful", width("won") + 1, first: false) == (.word, 0))
         #expect(find("wonderful", 0) == (.character, 1))
         #expect(find("one\rtwo", 1000) == (.word, 4))
+    }
+
+    @Test func lineBreaksBeforeTheRun() {
+        let text = bytes("one two")
+        // The word starts before the run does.
+        let found = port.lineBreak(text, from: 5, to: 7, width: 1, isFirstRun: true, fonts: fonts)
+        #expect(found == (.word, 4, nil))
+        let fitting = port.lineBreak(text, from: 4, to: 7, width: width("two") + 5, isFirstRun: true, fonts: fonts)
+        #expect(fitting == (.overflow, 7, 5))
     }
 
     @Test func truncation() {
@@ -67,7 +82,10 @@ import Graphite2D
         #expect(end?.last == 0xC9 && end?.first == 0x4D)
         let middle = cut("Macintosh", width("Macintosh") - 1, middle: true)
         #expect(middle?.contains(0xC9) == true && middle?.last == 0x68)
-        #expect(cut("Macintosh", 0) == nil)
+        // Room for the ellipsis alone isn't enough.
+        let ellipsis = Double(port.textWidth(macRoman: [0xC9], fonts: fonts))
+        #expect(cut("Macintosh", ellipsis) == nil)
+        #expect(cut("Macintosh", ellipsis + 1) == [0xC9])
     }
 
     @Test func formatRuns() {
@@ -84,6 +102,9 @@ import Graphite2D
     @Test func lengthAndPortion() {
         #expect(visibleLength(bytes("ab  ")) == 2)
         #expect(visibleLength(bytes("   ")) == 0)
-        #expect(justifiedPortion(bytes("a b c")) == Fixed(2))
+        // 1/32 of the size for each space.
+        #expect(justifiedPortion(bytes("a b c"), size: 9) == Fixed(rawValue: 36864))
+        #expect(justifiedPortion(bytes("a b"), size: 24, numerator: 3) == Fixed(rawValue: 147_456))
+        #expect(justifiedPortion(bytes("word"), size: 9) == Fixed(0))
     }
 }
