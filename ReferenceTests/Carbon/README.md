@@ -410,3 +410,36 @@ region's rectangles, worlds over a program's pixels, and laying out a line of
 text, less what `TextWidth` measures so that the font doesn't matter. It builds
 as the others do, or against `libQuickDraw` with `-DGRAPHITE`, to compare the
 two.
+
+## HIObject and HIView
+
+`HIView-macos-10.5.8-ppc.txt` is `HIViewCapture.c` on Mac OS X 10.5.8 in UTM. The
+probe registers a view class of its own, gives each view a letter, and prints
+what the calls answer and the events each sends. `GraphiteViewsTests` makes the
+same calls on Graphite's views and compares the lines. What it settles:
+
+- A superview takes over the reference its subview's maker had: the count is 1
+  before and after, and a view taken out is the program's again.
+- Subviews are in front of those added before them. Index 1 is the one at the
+  back. Adding a view where it is does nothing.
+- A view laid out by another is told of its new bounds before the other is. A
+  bound side moves as far as what it is bound to; its offset isn't used, and
+  setting or applying a layout moves nothing by itself.
+- Hiding tells the innermost views first, showing the outermost, and disabling
+  and deactivating the outermost. Only views whose state changes are told.
+- A value is put over the minimum before it is under the maximum, and a view
+  size leaves it alone. Setting a value says so even if it ends up the same.
+- Hilite parts 254 and 0 disable and enable, leaving the part pressed before.
+- No view stands for the window's structure in conversions, not its content.
+- The focus goes from the view at the back to the front, each before those in
+  it in either direction, and around again. A view that can't have it gives it
+  back to the one that did; advancing with none to have it leaves none.
+- Without compositing there is no content view, and frames and bounds are both
+  in the window's content, so moving a view moves what is in it.
+- Registering a class without a name crashes. So does making an object its own
+  delegate, and adding a view to one of its own subviews never returns; the
+  probe leaves those two out.
+
+`HIViewSetFirstSubViewFocus` made no difference to where the focus went, and
+Graphite only keeps it. The test leaves out how often the Mac asks views for
+their regions and next focus candidates.

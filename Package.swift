@@ -30,6 +30,8 @@ import PackageDescription
 /// - `GraphiteControls`: the Control Manager: controls of the five kinds,
 ///   their values, parts and states, the window's list of them, and the
 ///   'CNTL' resources that define them.
+/// - `GraphiteViews`: HIObject's classes and HIView: a window's tree of
+///   views, their frames, layout, states, hits, focus and what to draw.
 /// - `GraphiteAppearance`: the Appearance Manager's theme: its metrics,
 ///   colors and fonts, and the shapes of its buttons, tracks, tabs, menus
 ///   and windows.
@@ -94,6 +96,10 @@ let package = Package(
         .library(
             name: "GraphiteControls",
             targets: ["GraphiteControls"]
+        ),
+        .library(
+            name: "GraphiteViews",
+            targets: ["GraphiteViews"]
         ),
         .library(
             name: "GraphiteAppearance",
@@ -192,6 +198,10 @@ let package = Package(
             dependencies: ["GraphiteCore", "Graphite2D"]
         ),
         .target(
+            name: "GraphiteViews",
+            dependencies: ["GraphiteCore", "Graphite2D"]
+        ),
+        .target(
             name: "GraphiteAppearance",
             dependencies: ["GraphiteCore", "Graphite2D"]
         ),
@@ -206,7 +216,7 @@ let package = Package(
         .target(name: "GraphiteMixedMode", dependencies: ["GraphiteCore", "GraphiteMemory"]),
         .target(
             name: "Graphite",
-            dependencies: ["GraphiteCore", "GraphiteTasks", "GraphiteFiles", "GraphiteResources", "GraphiteAutomation", "Graphite2D", "GraphiteText", "GraphiteSound", "GraphiteWindows", "GraphiteMenus", "GraphiteControls", "GraphiteAppearance", "GraphiteDialogs", "GraphiteEvents"]
+            dependencies: ["GraphiteCore", "GraphiteTasks", "GraphiteFiles", "GraphiteResources", "GraphiteAutomation", "Graphite2D", "GraphiteText", "GraphiteSound", "GraphiteWindows", "GraphiteMenus", "GraphiteControls", "GraphiteViews", "GraphiteAppearance", "GraphiteDialogs", "GraphiteEvents"]
         ),
         .testTarget(
             name: "GraphiteCoreTests",
@@ -255,6 +265,10 @@ let package = Package(
         .testTarget(
             name: "GraphiteControlsTests",
             dependencies: ["GraphiteControls", "Graphite2D"]
+        ),
+        .testTarget(
+            name: "GraphiteViewsTests",
+            dependencies: ["GraphiteViews", "GraphiteCore", "Graphite2D"]
         ),
         .testTarget(
             name: "GraphiteDialogsTests",

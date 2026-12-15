@@ -1,0 +1,531 @@
+== Objects
+register err 0 nonnil 1
+register twice err -22080 nonnil 0
+register subclass err 0
+register plain err 0
+register bad base err -50 nonnil 0
+ register nil name crashed
+register nil proc err 0
+unregister it err 0
+register without construct err -50
+create bad err -50
+create nil err -50
+create err 0 sent construct init:* next 0 features 00020040 initialize:* next 0
+create subclass err 0 sent construct construct init:* next 0 features 00020040 init:* next 0 features 00020042 initialize:* next 0 initialize:* next 0
+create plain err 0 sent construct initialize:* next 0
+object 0 class org.graphite.probe.view retain 1 of 1/1 0/0 0/0 1/0 0/0 0/0 target back 1 valid 1
+object 1 class org.graphite.probe.sub retain 1 of 1/1 1/1 0/0 1/0 0/0 0/0 target back 1 valid 1
+object 2 class org.graphite.probe.plain retain 1 of 0/0 0/0 1/1 0/0 0/0 0/0 target back 1 valid -1
+application target object nil 0
+archiving ignored 1 err 0 then 1
+custom data err 0 nil 1
+set custom data err 0 copy err 0 count 1 same 1
+add delegate at 0 err -50
+add delegate at 1 err 0
+add delegate at 2 err 0
+add delegate at 3 err -50
+add delegate at 4 err -50
+add second before err 0
+delegates err 0 count 2 before s o after o
+remove delegate after err 0 before err 0 again err -22091
+unregister in use err -22081
+unregister with subclass err -22081
+release plain sent destruct:*
+release subclass sent control1001:* control1001:* destruct:* destruct:*
+release view sent control1001:* destruct:*
+unregister err 0
+unregister nil err -50
+== Tree
+window err 0
+root 1 content 1 super is root 1 root's super nil 1 compositing 1
+content ? frame err 0 0 22 400 300 bounds err 0 0 0 400 300 control 22 0 322 400
+root ? frame err 0 0 0 400 322 bounds err 0 0 0 400 322 control 0 0 322 400
+new a frame err 0 0 0 0 0 bounds err 0 0 0 0 0 control 0 0 0 0
+new visible 0 latent 1 window 0 super - retain 1
+add a err 0 sent window:a(0>1)
+retain 1 visible 0 window 1
+add b err 0 sent window:b(0>1)
+add d err 0 sent window:d(0>1)
+add g to a err 0 sent added:a<g window:g(0>1)
+order count 3 first d last a forward d b a back a b d indexed 0:-50:- 1:0:a 2:0:b 3:0:d 4:-50:-
+in a count 1 first g last g forward g back g indexed 0:-50:- 1:0:g 2:-50:-
+add a again err 0
+order count 3 first d last a forward d b a back a b d indexed 0:-50:- 1:0:a 2:0:b 3:0:d 4:-50:-
+add to itself err -30594
+add nil err -30599
+add to nil err -30599
+remove nil err -30599
+remove root err 0
+a to top err 0 sent region:a/-1
+order count 3 first a last b forward a d b back b d a indexed 0:-50:- 1:0:b 2:0:d 3:0:a 4:-50:-
+a to bottom err 0
+order count 3 first d last a forward d b a back a b d indexed 0:-50:- 1:0:a 2:0:b 3:0:d 4:-50:-
+a above b err 0
+order count 3 first d last b forward d a b back b a d indexed 0:-50:- 1:0:b 2:0:a 3:0:d 4:-50:-
+d below b err 0 sent region:d/-1
+order count 3 first a last d forward a b d back d b a indexed 0:-50:- 1:0:d 2:0:b 3:0:a 4:-50:-
+b below a err 0
+order count 3 first a last d forward a b d back d b a indexed 0:-50:- 1:0:d 2:0:b 3:0:a 4:-50:-
+a above itself err -50
+order count 3 first a last d forward a b d back d b a indexed 0:-50:- 1:0:d 2:0:b 3:0:a 4:-50:-
+a above its subview err -50
+order count 3 first a last d forward a b d back d b a indexed 0:-50:- 1:0:d 2:0:b 3:0:a 4:-50:-
+a bad op err -50
+order count 3 first a last d forward a b d back d b a indexed 0:-50:- 1:0:d 2:0:b 3:0:a 4:-50:-
+nil err -30599
+order count 3 first a last d forward a b d back d b a indexed 0:-50:- 1:0:d 2:0:b 3:0:a 4:-50:-
+move g to c err 0 sent removing:a<g
+order count 4 first g last d forward g a b d back d b a g indexed 0:-50:- 1:0:d 2:0:b 3:0:a 4:0:g 5:-50:-
+in a count 0 first - last - forward back indexed 0:-50:- 1:-50:-
+remove b err 0 sent window:b(1>0)
+order count 3 first g last d forward g a d back d a g indexed 0:-50:- 1:0:d 2:0:a 3:0:g 4:-50:-
+b window 0 super - visible 0 retain 1
+remove b again err 0
+nil count 0
+nil first - next -
+id err 0 0 0 set err 0 find err 0 g missing err -30584 - in nil err -50
+kind err 0 appl base content err 0 appl cnvw root err 0 appl wfrm
+release b sent control1001:b destruct:b
+release the rest sent control1001:g destruct:g control1001:d destruct:d control1001:a destruct:a
+dispose window
+== Geometry
+scale 1
+window err 0
+a a frame err 0 10 20 200 150 bounds err 0 0 0 200 150 control 20 10 170 210
+b b frame err 0 30 40 50 60 bounds err 0 0 0 50 60 control 40 30 100 80
+d d frame err 0 100 100 80 80 bounds err 0 0 0 80 80 control 100 100 180 180
+set frame 0 err 0 sent region:a/-3 bounds:a/8(20,10,170,210>24,12,174,212) region:a/-3
+ a a frame err 0 12 24 200 150 bounds err 0 0 0 200 150 control 24 12 174 212
+ b b frame err 0 30 40 50 60 bounds err 0 0 0 50 60 control 40 30 100 80
+set frame 1 err 0 sent region:a/-3 bounds:a/4(24,12,174,212>24,12,184,232) region:a/-3
+ a a frame err 0 12 24 220 160 bounds err 0 0 0 220 160 control 24 12 184 232
+ b b frame err 0 30 40 50 60 bounds err 0 0 0 50 60 control 40 30 100 80
+set frame 2 err 0
+ a a frame err 0 12 24 220 160 bounds err 0 0 0 220 160 control 24 12 184 232
+ b b frame err 0 30 40 50 60 bounds err 0 0 0 50 60 control 40 30 100 80
+set frame 3 err 0 sent region:a/-3 bounds:a/c(24,12,184,232>20,10,70,110) region:a/-3
+ a a frame err 0 10.5 20.25 100.5 50.75 bounds err 0 0 0 100.5 50.75 control 20 10 71 111
+ b b frame err 0 30 40 50 60 bounds err 0 0 0 50 60 control 40 30 100 80
+set frame 4 err 0 sent region:a/-3 bounds:a/c(20,10,70,110>20,10,70,110) region:a/-3
+ a a frame err 0 10.6 20.6 100.6 50.6 bounds err 0 0 0 100.6 50.6 control 20 10 72 112
+ b b frame err 0 30 40 50 60 bounds err 0 0 0 50 60 control 40 30 100 80
+set frame 5 err 0 sent region:a/-3 bounds:a/c(20,10,70,110>5,5,25,-5) region:a/-3
+ a a frame err 0 5 5 -10 20 bounds err 0 0 0 -10 20 control 5 5 25 -5
+ b b frame err 0 30 40 50 60 bounds err 0 0 0 50 60 control 40 30 100 80
+set frame 6 err 0 sent region:a/-3 bounds:a/c(5,5,25,-5>-40,-30,-30,-20) region:a/-3
+ a a frame err 0 -30 -40 10 10 bounds err 0 0 0 10 10 control -40 -30 -30 -20
+ b b frame err 0 30 40 50 60 bounds err 0 0 0 50 60 control 40 30 100 80
+set frame 7 err 0 sent region:a/-3 bounds:a/c(-40,-30,-30,-20>0,0,10,-25536) region:a/-3
+ a a frame err 0 0 0 40000 10 bounds err 0 0 0 40000 10 control 0 0 10 -25536
+ b b frame err 0 30 40 50 60 bounds err 0 0 0 50 60 control 40 30 100 80
+set frame 8 err 0 sent region:a/-3 bounds:a/c(0,0,10,-25536>20,10,170,210) region:a/-3
+ a a frame err 0 10 20 200 150 bounds err 0 0 0 200 150 control 20 10 170 210
+ b b frame err 0 30 40 50 60 bounds err 0 0 0 50 60 control 40 30 100 80
+set frame nil view err -30599
+set frame nil err -50
+get frame nil view err -30599
+get frame nil err -50
+get bounds nil err -50
+move by err 0 sent region:a/-3 bounds:a/8(20,10,170,210>17,15,167,215) region:a/-3
+ a a frame err 0 15 17 200 150 bounds err 0 0 0 200 150 control 17 15 167 215
+move by 0 err 0
+move by half err 0 sent region:a/-3 bounds:a/8(17,15,167,215>17,15,167,215) region:a/-3
+ a a frame err 0 15.5 17.5 200 150 bounds err 0 0 0 200 150 control 17 15 168 216
+place at err 0 sent region:a/-3 bounds:a/8(17,15,167,215>20,10,170,210) region:a/-3
+ a a frame err 0 10 20 200 150 bounds err 0 0 0 200 150 control 20 10 170 210
+place there again err 0
+bounds origin err 0 sent region:a/-3 region:a/-3
+ a a frame err 0 10 20 200 150 bounds err 0 7 9 200 150 control 20 10 170 210
+ b b frame err 0 30 40 50 60 bounds err 0 0 0 50 60 control 40 30 100 80
+bounds origin again err 0
+convert a to content point err 0 13 31 rect err 0 4 13 3 4 region err 0 17 8 37 18
+convert b to content point err 0 43 71 rect err 0 34 53 3 4 region err 0 57 38 77 48
+convert content to b point err 0 -23 -31 rect err 0 -32 -49 3 4 region err 0 -45 -28 -25 -18
+convert b to d point err 0 -57 -29 rect err 0 -66 -47 3 4 region err 0 -43 -62 -23 -52
+convert d to b point err 0 77 69 rect err 0 68 51 3 4 region err 0 55 72 75 82
+convert b to nil point err 0 43 93 rect err 0 34 75 3 4 region err 0 79 38 99 48
+convert nil to b point err 0 -23 -53 rect err 0 -32 -71 3 4 region err 0 -67 -28 -47 -18
+convert a to a point err 0 10 20 rect err 0 1 2 3 4 region err 0 6 5 26 15
+convert nil to nil point err -50 10 20 rect err -50 1 2 3 4 region err -50 6 5 26 15
+convert b to loose point err 0 43 93 rect err 0 34 75 3 4 region err 0 79 38 99 48
+space 1 to 1 point 10 20 rect 1 2 3 4 size 5 6
+space 1 to 2 point 10 20 rect 1 2 3 4 size 5 6
+space 1 to 3 point -90 -58 rect -99 -76 3 4 size 5 6
+space 1 to 4 point -123 -131 rect -132 -149 3 4 size 5 6
+space 2 to 1 point 10 20 rect 1 2 3 4 size 5 6
+space 2 to 2 point 10 20 rect 1 2 3 4 size 5 6
+space 2 to 3 point -90 -58 rect -99 -76 3 4 size 5 6
+space 2 to 4 point -123 -131 rect -132 -149 3 4 size 5 6
+space 3 to 1 point 110 98 rect 101 80 3 4 size 5 6
+space 3 to 2 point 110 98 rect 101 80 3 4 size 5 6
+space 3 to 3 point 10 20 rect 1 2 3 4 size 5 6
+space 3 to 4 point -23 -53 rect -32 -71 3 4 size 5 6
+space 4 to 1 point 143 171 rect 134 153 3 4 size 5 6
+space 4 to 2 point 143 171 rect 134 153 3 4 size 5 6
+space 4 to 3 point 43 93 rect 34 75 3 4 size 5 6
+space 4 to 4 point 10 20 rect 1 2 3 4 size 5 6
+bounds origin back err 0 sent region:a/-3 region:a/-3
+set control bounds sent region:b/-3 bounds:b/c(40,30,100,80>30,40,90,140) region:b/-3
+ b b frame err 0 40 30 100 60 bounds err 0 0 0 100 60 control 30 40 90 140
+move and size control sent region:b/-3 bounds:b/8(30,40,90,140>2,1,62,101) region:b/-3 region:b/-3 bounds:b/4(2,1,62,101>2,1,46,34) region:b/-3
+ b b frame err 0 1 2 33 44 bounds err 0 0 0 33 44 control 2 1 46 34
+scroll err 0
+scroll nil err -30599
+scroll rect err 0
+constraints err -9874 -7 -7 -7 -7 sent constraints:a
+optimal err 0 10 20 0 0 base 0 sent optimal:a
+== State
+window err 0
+shown 1
+start a visible 1 latent 1 b visible 1 latent 1
+hide a err 0 sent region:a/-1 control157:b control157:a
+hidden a a visible 0 latent 0 b visible 0 latent 1
+hide a again err 0
+hide b err 0 sent region:b/-1
+hidden both a visible 0 latent 0 b visible 0 latent 0
+show a err 0 sent control157:a region:a/-3
+shown a a visible 1 latent 1 b visible 0 latent 0
+show b err 0 sent control157:b region:b/-3
+shown both a visible 1 latent 1 b visible 1 latent 1
+start a enabled 1 latent 0 b enabled 1 latent 0
+disable a err 0 sent control161:a control161:b
+disabled a a enabled 0 latent 0 b enabled 0 latent 1
+disable a again err 0
+disable b err 0
+enable a err 0 sent control161:a
+enabled a a enabled 1 latent 0 b enabled 0 latent 0
+enable b err 0 sent control161:b
+enabled both a enabled 1 latent 0 b enabled 1 latent 0
+start a active 1 latent 0 b active 1 latent 0
+deactivate a err 0 sent control10:a control10:b
+deactivated a a active 0 latent 0 b active 0 latent 1
+deactivate a again err 0
+activate a err 0 sent control9:a control9:b
+activated a a active 1 latent 0 b active 1 latent 0
+values 0 0 0 0
+value over err 0 sent control151:a
+ values 0 0 0 0
+maximum err 0 sent control151:a
+ values 0 0 100 0
+value err 0 sent control151:a
+ values 50 0 100 0
+value same err 0
+ values 50 0 100 0
+minimum err 0 sent control151:a
+ values 60 60 100 0
+maximum under err 0 sent control151:a
+ values 40 60 40 0
+value high err 0 sent control151:a
+ values 40 60 40 0
+value low err 0 sent control151:a
+ values 60 60 40 0
+view size err 0 sent control151:a
+ values 60 60 40 10
+view size negative err 0 sent control151:a
+ values 60 60 40 -10
+text nil 0 length 0
+set text err 0 sent control158:a
+text "Hello"
+set text same err 0 sent control158:a
+set text nil err -50
+text nil 0
+command err 0 0 set err 0 61626364
+hilite 1 err 0 sent control160:a
+ hilite 1
+hilite 1 err 0
+ hilite 1
+hilite 254 err 0 sent control161:a control161:b
+ hilite 254
+hilite 0 err 0 sent control161:a control161:b
+ hilite 1
+attributes err 0 0 set 1 err 0 1 set 2 err 0 3 set 4 err 0 7 set 80 err -50 7 clear err 0 6 both err -50 6
+features err 0 00000002 change err 0 22000000 all err -50 22000000 none err -50 22000000 content 02000002 root 00000002
+drawing enabled 1 off err 0 a 0 b 0 off twice, on 0 on again err 0 1
+text info err -50 state 4008636142 font 61166 h 4008636142 v 4008636142 options eeeeeeee trunc 4008636142 lines 4008636142
+flush err -30581 vertical err -30581 truncation err -30581 bad err -30581 font nil err -30581
+text info err -50 font 61166 h 4008636142 v 4008636142 options eeeeeeee trunc 4008636142 lines 4008636142
+nil visible 0
+nil value 0
+nil text nil 1
+nil valid 0
+nil set visible err -30599
+nil set value err -30599
+nil set text err -30599
+nil set enabled err -30599
+nil set id err -30599
+== Shapes
+window err 0
+shown 1
+shape part 0 err -30588 nil
+shape part 7 err -30588 nil sent region:b/7
+shape part -1 err 0 0 0 50 60 rect sent region:b/-1
+shape part -2 err -30588 nil sent region:b/-2
+shape part -3 err 0 0 0 0 0 empty rect sent region:b/-3
+shape part -4 err 0 0 0 50 60 rect sent region:b/-4
+shape part -5 err -30588 nil
+shape part 129 err -30588 nil sent region:b/129
+hit content 5 5 part err 0 1 subview err 0 - deep err 0 -
+hit content 15 25 part err 0 1 subview err 0 a deep err 0 h
+hit content 45 65 part err 0 1 subview err 0 a deep err 0 b
+hit content 150 150 part err 0 1 subview err 0 d deep err 0 d
+hit content 250 150 part err 0 1 subview err 0 d deep err 0 d
+hit content 6 16 part err 0 1 subview err 0 - deep err 0 -
+hit a 35 45 part err 0 7 subview err 0 b deep err 0 b
+hit a 190 140 part err 0 7 subview err 0 - deep err 0 -
+hit a 500 500 part err 0 0 subview err 0 - deep err 0 -
+hit a 200 150 part err 0 0 subview err 0 - deep err 0 -
+hit nil 1 1 part err -30599 77 subview err -30599 ? deep err -30599 ?
+hit with d hidden 150 150 part err 0 1 subview err 0 a deep err 0 a
+hit with a disabled 45 65 part err 0 1 subview err 0 a deep err 0 b
+hit with a ignoring clicks 45 65 part err 0 1 subview err 0 a deep err 0 b
+hit with a ignoring clicks 15 100 part err 0 1 subview err 0 a deep err 0 a
+view for mouse err 0 b in a err 0 b
+simulate click err 0 part 7 sent control160:b region:d/-3 region:a/-1 region:h/-1 region:h/-3 region:b/-3 region:a/-3 draw:a draw:b draw:a draw:b draw:h draw:d control160:b control1:b control1:a
+render err 0
+needs display 0 0
+needs display err 0
+needs a 1 b 0 d 0 content 1
+render a err 0 sent draw:a draw:b draw:h draw:d
+needs a 0 b 0
+needs in rect err 0
+needs a 1 b 0 h 0
+not in rect err 0
+needs a 0 h 0
+subviews in shape err 0
+needs a 1 b 0 h 0
+needs in shape err 0
+needs in region err 0
+render err 0 sent draw:a draw:b draw:d
+render with d opaque err 0 sent draw:a draw:b draw:h draw:d
+reshape err 0
+region changed err 0
+render hidden err 0
+render nil err -30599
+offscreen err 0 0 0 200 150 image 200 150 sent region:a/-3 region:h/-3 region:b/-3 bounds:a/8(20,10,170,210>0,0,150,200) region:a/-3 region:h/-3 region:b/-3 region:a/-1 region:h/-3 region:b/-3 draw:a draw:b draw:h region:h/-3 region:b/-3 region:a/-3 region:h/-3 region:b/-3 bounds:a/8(0,0,150,200>20,10,170,210) region:a/-3 region:h/-3 region:b/-3 region:a/-1
+transform 0 err 0 200 150 same 1
+transform 1 err 0 200 150 same 0
+transform 4000 err 0 200 150 same 0
+transform 4001 err 0 200 150 same 0
+tracking err 0 nonnil 1 id err 0 42 change err 0 dispose err 0 nil view err -30599 dispose nil err -50
+== Layout
+window err 0
+default err 0 version 0 binding -/0/0 -/0/0 -/0/0 -/0/0 scale -/0/0 -/0/0 position -/0/0 -/0/0 active 1 latent 0
+bind left 0 right 0 top 0 bottom 0 err 0
+ set b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ grow err 0 sent region:a/-3 bounds:a/4(0,0,100,200>0,0,160,300) region:a/-3
+ grown b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ shrunk b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ back b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+bind left 0 right 1 top 1 bottom 0 err 0
+ set b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ grow err 0 sent region:a/-3 bounds:a/4(0,0,100,200>0,0,160,300) region:a/-3
+ grown b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ shrunk b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ back b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+bind left 0 right 2 top 2 bottom 0 err 0
+ set b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ grow err 0 sent region:a/-3 region:b/-3 bounds:b/8(10,20,40,80>70,120,100,180) region:b/-3 bounds:a/4(0,0,100,200>0,0,160,300) region:a/-3
+ grown b frame err 0 120 70 60 30 bounds err 0 0 0 60 30 control 70 120 100 180
+ shrunk b frame err 0 -130 -60 60 30 bounds err 0 0 0 60 30 control -60 -130 -30 -70
+ back b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+bind left 1 right 0 top 0 bottom 1 err 0
+ set b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ grow err 0 sent region:a/-3 bounds:a/4(0,0,100,200>0,0,160,300) region:a/-3
+ grown b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ shrunk b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ back b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+bind left 1 right 1 top 1 bottom 1 err 0
+ set b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ grow err 0 sent region:a/-3 bounds:a/4(0,0,100,200>0,0,160,300) region:a/-3
+ grown b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ shrunk b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ back b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+bind left 1 right 2 top 2 bottom 1 err 0
+ set b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ info err 0 version 0 binding -/2/0 -/1/0 -/1/0 -/2/0 scale -/0/0 -/0/0 position -/0/0 -/0/0 active 1 latent 0
+ grow err 0 sent region:a/-3 region:b/-3 bounds:b/c(10,20,40,80>70,20,40,180) region:b/-3 bounds:a/4(0,0,100,200>0,0,160,300) region:a/-3
+ grown b frame err 0 20 70 160 -30 bounds err 0 0 0 160 -30 control 70 20 40 180
+ shrunk b frame err 0 20 -60 -90 100 bounds err 0 0 0 -90 100 control -60 20 40 -70
+ back b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+bind left 2 right 0 top 0 bottom 2 err 0
+ set b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ grow err 0 sent region:a/-3 region:b/-3 bounds:b/8(10,20,40,80>70,120,100,180) region:b/-3 bounds:a/4(0,0,100,200>0,0,160,300) region:a/-3
+ grown b frame err 0 120 70 60 30 bounds err 0 0 0 60 30 control 70 120 100 180
+ shrunk b frame err 0 -130 -60 60 30 bounds err 0 0 0 60 30 control -60 -130 -30 -70
+ back b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+bind left 2 right 1 top 1 bottom 2 err 0
+ set b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ grow err 0 sent region:a/-3 region:b/-3 bounds:b/c(10,20,40,80>10,120,100,80) region:b/-3 bounds:a/4(0,0,100,200>0,0,160,300) region:a/-3
+ grown b frame err 0 120 10 -40 90 bounds err 0 0 0 -40 90 control 10 120 100 80
+ shrunk b frame err 0 -130 10 210 -40 bounds err 0 0 0 210 -40 control 10 -130 -30 80
+ back b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+bind left 2 right 2 top 2 bottom 2 err 0
+ set b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ grow err 0 sent region:a/-3 region:b/-3 bounds:b/8(10,20,40,80>70,120,100,180) region:b/-3 bounds:a/4(0,0,100,200>0,0,160,300) region:a/-3
+ grown b frame err 0 120 70 60 30 bounds err 0 0 0 60 30 control 70 120 100 180
+ shrunk b frame err 0 -130 -60 60 30 bounds err 0 0 0 60 30 control -60 -130 -30 -70
+ back b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+bind to d err 0
+ set b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ info err 0 version 0 binding d/2/5 d/1/0 -/0/0 -/0/0 scale -/0/0 -/0/0 position -/0/0 -/0/0 active 1 latent 0
+ move d err 0 sent region:d/-3 region:b/-3 bounds:b/8(10,20,40,80>20,30,50,90) region:b/-3 bounds:d/c(50,120,70,160>55,130,80,170) region:d/-3
+ moved b frame err 0 30 20 60 30 bounds err 0 0 0 60 30 control 20 30 50 90
+ apply err 0
+ applied b frame err 0 30 20 60 30 bounds err 0 0 0 60 30 control 20 30 50 90
+offsets err 0
+ set b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ apply err 0
+ applied b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ grown b frame err 0 20 10 160 30 bounds err 0 0 0 160 30 control 10 20 40 180
+scale 0.5 err 0
+ set b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ applied b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ grown b frame err 0 20 10 150 30 bounds err 0 0 0 150 30 control 10 20 40 170
+scale 1 err 0
+ set b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ applied b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ grown b frame err 0 20 10 300 40 bounds err 0 0 0 300 40 control 10 20 50 320
+scale 1.5 err 0
+ set b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ applied b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ grown b frame err 0 20 10 450 30 bounds err 0 0 0 450 30 control 10 20 40 470
+position 0 err 0
+ set b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ applied b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ grown b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+position 1 err 0
+ set b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ applied b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ grown b frame err 0 123 61 60 30 bounds err 0 0 0 60 30 control 61 123 91 183
+position 2 err 0
+ set b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ applied b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ grown b frame err 0 3 -4 60 30 bounds err 0 0 0 60 30 control -4 3 26 63
+position 3 err 0
+ set b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ applied b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ grown b frame err 0 243 126 60 30 bounds err 0 0 0 60 30 control 126 243 156 303
+position 4 err 0
+ set b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ applied b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ grown b frame err 0 23 6 60 30 bounds err 0 0 0 60 30 control 6 23 36 83
+all three err 0
+ applied b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ grown b frame err 0 75 40 150 80 bounds err 0 0 0 150 80 control 40 75 120 225
+suspend err 0
+ info err 0 version 0 binding -/0/0 -/0/0 -/0/0 -/2/0 scale -/0/0 -/0/0 position -/0/0 -/0/0 active 0 latent 0
+ grown b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+resume err 0
+ resumed b frame err 0 20 10 60 30 bounds err 0 0 0 60 30 control 10 20 40 80
+ info err 0 version 0 binding -/0/0 -/0/0 -/0/0 -/2/0 scale -/0/0 -/0/0 position -/0/0 -/0/0 active 1 latent 0
+ small b frame err 0 -80 10 60 30 bounds err 0 0 0 60 30 control 10 -80 40 -20
+suspend a err 0
+ b err 0 version 0 binding -/0/0 -/0/0 -/0/0 -/2/0 scale -/0/0 -/0/0 position -/0/0 -/0/0 active 0 latent 1
+resume a err 0
+resume a again err 0
+bad version err 0
+bad kind err 0
+bind to itself err 0
+nil view err -50
+nil info err -50
+apply nil err 0
+with d gone err 0 version 0 binding -/0/0 b/1/0 -/0/0 -/0/0 scale -/0/0 -/0/0 position -/0/0 -/0/0 active 1 latent 0
+== Focus
+window err 0
+start focus err 0 - part 0 keyboard err 0 -
+advance err 0 sent getfocus:a focus:a/-1 control14:a getfocus:b focus:b/-1
+ then focus err 0 b part 3 keyboard err 0 b
+advance err 0 sent getfocus:b focus:b/-1 control14:b control14:a getfocus:d focus:d/-1
+ then focus err 0 d part 3 keyboard err 0 d
+advance err 0 sent getfocus:d focus:d/-1 control14:d control14:a getfocus:g focus:g/-1
+ then focus err 0 g part 3 keyboard err 0 g
+advance err 0 sent getfocus:g focus:g/-1 control14:g getfocus:h focus:h/-1
+ then focus err 0 h part 3 keyboard err 0 h
+advance err 0 sent getfocus:h focus:h/-1 control14:h getfocus:a focus:a/-1 control14:a getfocus:b focus:b/-1
+ then focus err 0 b part 3 keyboard err 0 b
+advance err 0 sent getfocus:b focus:b/-1 control14:b control14:a getfocus:d focus:d/-1
+ then focus err 0 d part 3 keyboard err 0 d
+back err 0 sent getfocus:d focus:d/-2 control14:d control14:a getfocus:b focus:b/-2
+ then focus err 0 b part 3 keyboard err 0 b
+back err 0 sent getfocus:b focus:b/-2 control14:b control14:a getfocus:h focus:h/-2
+ then focus err 0 h part 3 keyboard err 0 h
+back err 0 sent getfocus:h focus:h/-2 control14:h getfocus:g focus:g/-2
+ then focus err 0 g part 3 keyboard err 0 g
+back err 0 sent getfocus:g focus:g/-2 control14:g getfocus:a focus:a/-2 control14:a getfocus:d focus:d/-2
+ then focus err 0 d part 3 keyboard err 0 d
+back err 0 sent getfocus:d focus:d/-2 control14:d control14:a getfocus:b focus:b/-2
+ then focus err 0 b part 3 keyboard err 0 b
+back err 0 sent getfocus:b focus:b/-2 control14:b control14:a getfocus:h focus:h/-2
+ then focus err 0 h part 3 keyboard err 0 h
+set focus b err 0 sent getfocus:h focus:h/0 getfocus:b focus:b/3
+ then focus err 0 b part 3 keyboard err 0 b
+shows b 1 part 5 0 d 0 in a 1 in c 1 in g 0
+focus part err 0 3 a err 0 0
+set focus a err -30585 sent getfocus:b focus:b/0 getfocus:a focus:a/3 focus:b/3
+ then focus err 0 b part 3 keyboard err 0 b
+set focus none err 0 sent getfocus:b focus:b/0
+ then focus err 0 - part 0 keyboard err 0 -
+set focus nil err -30599
+advance options 0 err 0 sent getfocus:h focus:h/-1 control14:h getfocus:a focus:a/-1 control14:a getfocus:b focus:b/-1
+ then focus err 0 b part 3 keyboard err 0 b
+advance options 1 err 0 sent getfocus:h focus:h/-1 control14:h getfocus:a focus:a/-1 control14:a getfocus:b focus:b/-1
+ then focus err 0 b part 3 keyboard err 0 b
+advance options 2 err 0 sent getfocus:h focus:h/-1 control14:h getfocus:a focus:a/-1 control14:a getfocus:b focus:b/-1
+ then focus err 0 b part 3 keyboard err 0 b
+advance options 3 err -50
+ then focus err 0 h part 3 keyboard err 0 h
+advance options 4 err -30585 sent getfocus:h focus:h/-1 control14:h
+ then focus err 0 - part 0 keyboard err 0 -
+advance options 5 err -30585 sent getfocus:h focus:h/-1 control14:h
+ then focus err 0 - part 0 keyboard err 0 -
+advance options 6 err -30585 sent getfocus:h focus:h/-1 control14:h
+ then focus err 0 - part 0 keyboard err 0 -
+advance options 7 err -50
+ then focus err 0 h part 3 keyboard err 0 h
+next of b is h err -50
+advance err 0 sent getfocus:b focus:b/-1 control14:b control14:a getfocus:d focus:d/-1
+ then focus err 0 d part 3 keyboard err 0 d
+back err 0 sent getfocus:d focus:d/-2 control14:d control14:a getfocus:b focus:b/-2
+ then focus err 0 b part 3 keyboard err 0 b
+next of b is nil err 0
+next across parents err -50
+first in a is d err 0
+advance err 0 sent getfocus:h focus:h/-1 control14:h getfocus:a focus:a/-1 control14:a getfocus:b focus:b/-1
+ then focus err 0 b part 3 keyboard err 0 b
+advance err 0 sent getfocus:b focus:b/-1 control14:b control14:a getfocus:d focus:d/-1
+ then focus err 0 d part 3 keyboard err 0 d
+advance err 0 sent getfocus:d focus:d/-1 control14:d control14:a getfocus:g focus:g/-1
+ then focus err 0 g part 3 keyboard err 0 g
+advance err 0 sent getfocus:g focus:g/-1 control14:g getfocus:h focus:h/-1
+ then focus err 0 h part 3 keyboard err 0 h
+first not a subview err -50
+first nil err 0
+advance past disabled and hidden err 0 sent getfocus:b focus:b/-1 control14:b control14:a control14:d control14:a control14:g getfocus:h focus:h/-1
+ then focus err 0 h part 3 keyboard err 0 h
+hidden focus focus err 0 h part 3 keyboard err 0 h
+removed focus focus err 0 - part 0 keyboard err 0 -
+advance in a err -30585 sent getfocus:a focus:a/-1 control14:a control14:d control14:a getfocus:a focus:a/-1
+ then focus err 0 - part 0 keyboard err 0 -
+advance nil err -30599
+== Without compositing
+window err 0
+root nil 0
+root control err -30586 create err 0 nonnil 1
+root now 0 content nil 0 compositing 0
+add a err 0 sent control157:a window:a(0>1)
+add b err 0 sent control157:b added:a<b window:b(0>1)
+frame of b err 0 sent bounds:b/c(0,0,0,0>5,5,15,25)
+a a frame err 0 10 20 50 40 bounds err 0 10 20 50 40 control 20 10 60 60
+b b frame err 0 5 5 20 10 bounds err 0 5 5 20 10 control 5 5 15 25
+move a err 0 sent bounds:a/8(20,10,60,60>23,13,63,63) bounds:b/8(5,5,15,25>8,8,18,28)
+a a frame err 0 13 23 50 40 bounds err 0 13 23 50 40 control 23 13 63 63
+b b frame err 0 8 8 20 10 bounds err 0 8 8 20 10 control 8 8 18 28
+needs display err 0
+needs 0
+render err 0 sent region:a/-1 draw:a region:b/-1
+convert b to nil point err 0 10 42 rect err 0 1 24 3 4 region err 0 28 5 48 15
+convert b to a point err 0 10 20 rect err 0 1 2 3 4 region err 0 6 5 26 15
+bounds origin err 0
+a a frame err 0 13 23 50 40 bounds err 0 13 23 50 40 control 23 13 63 63
+remove b err 0 sent removing:a<b window:b(1>0)
+== End
