@@ -98,7 +98,8 @@ import GraphiteText
         #expect(spaced.textWidth("a b".unicodeScalars, fonts: fonts) == plain + 3)
         let extra = port()
         extra.text.characterExtra = Fixed(1)
-        #expect(extra.textWidth("a b".unicodeScalars, fonts: fonts) == plain + 3)
+        // Not the space.
+        #expect(extra.textWidth("a b".unicodeScalars, fonts: fonts) == plain + 2)
     }
 
     @Test func charactersItHasntAreQuestionMarks() {
