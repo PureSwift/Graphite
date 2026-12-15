@@ -43,7 +43,7 @@ import GraphiteFiles
         let folder = TemporaryFolder()
         folder.makeFolder("Data")
         folder.write("Data/File", [1])
-        let files = FileSystem(defaultFolder: folder.path)
+        let files = folder.fileSystem()
         let spec = files.spec(forPath: folder.path("Data/File"))
         #expect(spec.volume == -100)
         #expect(spec.name == "File")
@@ -65,7 +65,7 @@ import GraphiteFiles
         folder.makeFolder("Resources/Data")
         folder.write("Resources/Data/Level1", [])
         folder.makeFolder("MacOS")
-        let files = FileSystem(defaultFolder: folder.path("MacOS"))
+        let files = folder.fileSystem(defaultFolder: folder.path("MacOS"))
         // Pangea's games find their data so.
         let (spec, exists) = try files.makeSpec(volume: 0, directory: 0, name: "::Resources:Data:Level1")
         #expect(exists)
@@ -74,7 +74,7 @@ import GraphiteFiles
 
     @Test func makeSpecOfAnItemNotThereYet() throws {
         let folder = TemporaryFolder()
-        let files = FileSystem(defaultFolder: folder.path)
+        let files = folder.fileSystem()
         let (spec, exists) = try files.makeSpec(volume: 0, directory: 0, name: "New")
         #expect(!exists)
         #expect(files.path(of: spec) == folder.path("New"))
@@ -85,7 +85,7 @@ import GraphiteFiles
         let folder = TemporaryFolder()
         folder.makeFolder("Shaders")
         folder.write("Shaders/FX", [])
-        let files = FileSystem(defaultFolder: folder.path)
+        let files = folder.fileSystem()
         let (spec, exists) = try files.makeSpec(volume: 0, directory: 0, name: ":shaders:fx")
         #expect(exists)
         #expect(files.path(of: spec) == folder.path("Shaders/FX"))
@@ -97,7 +97,7 @@ import GraphiteFiles
         let folder = TemporaryFolder()
         let name = String(repeating: "y", count: 80)
         folder.write(name, [])
-        let files = FileSystem(defaultFolder: folder.path)
+        let files = folder.fileSystem()
         let spec = files.spec(forPath: folder.path(name))
         #expect(spec.name.count == 63)
         #expect(files.path(of: spec) == folder.path(name))
@@ -106,7 +106,7 @@ import GraphiteFiles
     @Test func folderIDsStayAcrossRenames() throws {
         let folder = TemporaryFolder()
         folder.makeFolder("Old")
-        let files = FileSystem(defaultFolder: folder.path)
+        let files = folder.fileSystem()
         let id = try #require(files.directoryID(ofFolder: folder.path("Old")))
         try files.rename(at: folder.path("Old"), to: "New")
         #expect(files.path(ofDirectory: id) == folder.path("New"))
@@ -118,15 +118,15 @@ import GraphiteFiles
         folder.makeFolder("a")
         folder.makeFolder("a/b")
         // Its inode, as another provider's catalog information gives it.
-        let inode = try FileSystem().catalogInfo(at: folder.path("a/b")).nodeID
-        let files = FileSystem(knownFolders: [folder.path])
+        let inode = try folder.fileSystem().catalogInfo(at: folder.path("a/b")).nodeID
+        let files = folder.fileSystem()
         #expect(files.path(ofDirectory: DirectoryID(inode)) == folder.path("a/b"))
     }
 
     @Test func theDefaultFolderCanBeSet() throws {
         let folder = TemporaryFolder()
         folder.makeFolder("Data")
-        let files = FileSystem(defaultFolder: folder.path)
+        let files = folder.fileSystem()
         let data = try #require(files.directoryID(ofFolder: folder.path("Data")))
         try files.setDefaultDirectory(volume: 0, directory: data)
         #expect(files.defaultDirectory.path == folder.path("Data"))
