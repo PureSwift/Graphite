@@ -20,6 +20,7 @@ struct ItemStatus {
 
     var device: UInt64
     var inode: UInt64
+    var ownerID, groupID: UInt32
     var mode: UInt32
     var size: Int64
     /// Bytes the item takes on disk.
@@ -52,6 +53,8 @@ struct ItemStatus {
     private init(_ info: stat) {
         device = UInt64(truncatingIfNeeded: info.st_dev)
         inode = UInt64(truncatingIfNeeded: info.st_ino)
+        ownerID = UInt32(info.st_uid)
+        groupID = UInt32(info.st_gid)
         mode = UInt32(truncatingIfNeeded: info.st_mode)
         size = Int64(info.st_size)
         allocated = Int64(info.st_blocks) * 512
