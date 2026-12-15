@@ -52,7 +52,7 @@ import GraphiteFiles
     /// App Disk (-101): BBEdit (3 + 1 bytes) and Read Me in Support (1 byte).
     private func mounted() throws -> (FileSystem, TemporaryFolder) {
         let folder = TemporaryFolder()
-        let files = FileSystem(defaultFolder: folder.path, volume: Volume(name: "Macintosh HD", spacePath: folder.path))
+        let files = folder.fileSystem(volume: Volume(name: "Macintosh HD", spacePath: folder.path))
         try files.mount(SnapshotCatalog(volume: -101, name: "App Disk", contents: [
             .file(.init(name: "BBEdit", dataFork: [1, 2, 3], resourceFork: [4])),
             .folder("Support", [.file(.init(name: "Read Me", dataFork: [7]))]),

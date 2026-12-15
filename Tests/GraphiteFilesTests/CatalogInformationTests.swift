@@ -56,7 +56,7 @@ import GraphiteFiles
     ///     Read Me        (18)  data 1 byte
     private func mounted() throws -> (FileSystem, TemporaryFolder) {
         let folder = TemporaryFolder()
-        let files = FileSystem(defaultFolder: folder.path)
+        let files = folder.fileSystem()
         try files.mount(SnapshotCatalog(volume: -101, name: "App Disk", contents: [
             .file(.init(name: "BBEdit", dataFork: [1, 2, 3], resourceFork: [UInt8](repeating: 9, count: 600),
                         finderInfo: FinderInfo(type: "APPL", creator: "R*ch"))),

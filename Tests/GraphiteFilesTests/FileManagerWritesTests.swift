@@ -43,11 +43,15 @@ private typealias FourCharCode = GraphiteCore.FourCharCode
 
     @Test func createsAndDeletesAsMacOSDoes() throws {
         let folder = TemporaryFolder()
-        let files = FileSystem(defaultFolder: folder.path)
+        let files = folder.fileSystem()
         let root = try #require(files.directoryID(ofFolder: folder.path))
         func spec(_ parent: DirectoryID, _ name: PascalString) -> FileSpec {
             FileSpec(volume: files.volume.reference, parent: parent, name: name)
         }
+
+        // An ID no file system gives a folder: a small one may be a folder's
+        // somewhere on the disk.
+        let missing = DirectoryID(0xFFFF_FFFE)
 
         // Folders.
         check("DirCreate Alpha") { _ = try files.createDirectory(spec(root, "Alpha")) }
@@ -58,7 +62,7 @@ private typealias FourCharCode = GraphiteCore.FourCharCode
         check("DirCreate colon in name") { _ = try files.createDirectory(spec(root, "a:b")) }
         check("DirCreate 31 bytes") { _ = try files.createDirectory(spec(root, same(31, "x"))) }
         check("DirCreate 32 bytes") { _ = try files.createDirectory(spec(root, same(32, "x"))) }
-        check("DirCreate in missing folder") { _ = try files.createDirectory(spec(DirectoryID(999_999), "Gamma")) }
+        check("DirCreate in missing folder") { _ = try files.createDirectory(spec(missing, "Gamma")) }
         check("DirCreate on a bad volume") {
             _ = try files.createDirectory(FileSpec(volume: -1234, parent: root, name: "Gamma"))
         }
@@ -72,7 +76,7 @@ private typealias FourCharCode = GraphiteCore.FourCharCode
         check("Create empty name") { try files.createFile(spec(root, ""), creator: creator, type: type) }
         check("Create colon in name") { try files.createFile(spec(root, "a:b"), creator: creator, type: type) }
         check("Create in missing folder") {
-            try files.createFile(spec(DirectoryID(999_999), "File9"), creator: creator, type: type)
+            try files.createFile(spec(missing, "File9"), creator: creator, type: type)
         }
         let info = try files.catalogInfo(at: folder.path + "/File1")
         #expect(info.finderInfo.type == type && info.finderInfo.creator == creator)
@@ -143,7 +147,7 @@ private typealias FourCharCode = GraphiteCore.FourCharCode
     /// contents.
     @Test func exchangesFiles() throws {
         let folder = TemporaryFolder()
-        let files = FileSystem(defaultFolder: folder.path)
+        let files = folder.fileSystem()
         let root = try #require(files.directoryID(ofFolder: folder.path))
         func spec(_ name: PascalString) -> FileSpec { FileSpec(volume: files.volume.reference, parent: root, name: name) }
         try files.createFile(spec("One"), creator: FourCharCode("CRTR"), type: FourCharCode("TYPA"))

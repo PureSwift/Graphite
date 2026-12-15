@@ -32,6 +32,9 @@ struct ItemStatus {
     /// When the item was made, where the file system keeps it; else when its
     /// status last changed.
     var created: Int64
+    /// Whether the item is in the cloud and not on the disk: reading it, even
+    /// a folder's names, waits for it to be downloaded.
+    var isDataless: Bool
 
     var isDirectory: Bool { mode & UInt32(S_IFMT) == UInt32(S_IFDIR) }
 
@@ -63,11 +66,13 @@ struct ItemStatus {
         changed = Int64(info.st_ctimespec.tv_sec)
         accessed = Int64(info.st_atimespec.tv_sec)
         created = Int64(info.st_birthtimespec.tv_sec)
+        isDataless = info.st_flags & UInt32(SF_DATALESS) != 0
         #else
         modified = Int64(info.st_mtim.tv_sec)
         changed = Int64(info.st_ctim.tv_sec)
         accessed = Int64(info.st_atim.tv_sec)
         created = changed
+        isDataless = false
         #endif
     }
 
@@ -81,16 +86,32 @@ enum POSIX {
 
     /// The names in a folder, without "." and "..".
     static func names(inFolder path: String) -> [String]? {
-        guard let directory = opendir(path) else { return nil }
-        defer { closedir(directory) }
         var names: [String] = []
+        let isRead = forEachItem(inFolder: path) { name, _ in
+            names.append(name)
+            return true
+        }
+        return isRead ? names : nil
+    }
+
+    /// Gives each name in a folder, without "." and "..", and whether it may
+    /// be a folder's, or a link's to one, until `body` returns false. False
+    /// if the folder can't be read.
+    @discardableResult
+    static func forEachItem(inFolder path: String, _ body: (_ name: String, _ mayBeFolder: Bool) -> Bool) -> Bool {
+        guard let directory = opendir(path) else { return false }
+        defer { closedir(directory) }
         while let entry = readdir(directory) {
             let name = withUnsafeBytes(of: entry.pointee.d_name) { bytes in
                 String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
             }
-            if name != "." && name != ".." { names.append(name) }
+            if name == "." || name == ".." { continue }
+            // Some file systems don't tell an item's type here.
+            let type = Int(entry.pointee.d_type)
+            let mayBeFolder = type == Int(DT_DIR) || type == Int(DT_LNK) || type == Int(DT_UNKNOWN)
+            if !body(name, mayBeFolder) { break }
         }
-        return names
+        return true
     }
 
     /// The path a path resolves to: symbolic links followed, "." and ".."

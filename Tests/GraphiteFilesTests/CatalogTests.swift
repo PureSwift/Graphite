@@ -38,7 +38,7 @@ import GraphiteFiles
 
     @Test func finderInfoIsWrittenOnCreate() throws {
         let folder = TemporaryFolder()
-        let files = FileSystem(defaultFolder: folder.path)
+        let files = folder.fileSystem()
         try files.createFile(at: folder.path("Doc"), finderInfo: FinderInfo(type: "TEXT", creator: "R*ch"))
         let info = try files.catalogInfo(at: folder.path("Doc"))
         #expect(info.finderInfo.type == "TEXT")
@@ -50,7 +50,7 @@ import GraphiteFiles
     @Test func createIsCaseInsensitive() throws {
         let folder = TemporaryFolder()
         folder.write("Read Me", [])
-        let files = FileSystem(defaultFolder: folder.path)
+        let files = folder.fileSystem()
         #expect(throws: MacError.duplicateFileName) { try files.createFile(at: folder.path("read me")) }
         #expect(throws: MacError.duplicateFileName) { try files.createDirectory(at: folder.path("READ ME")) }
     }
@@ -61,7 +61,7 @@ import GraphiteFiles
         folder.write("Folder/a", [1, 2, 3])
         folder.write("Folder/b", [])
         folder.write("Folder/._b", AppleDouble(entries: [AppleDouble.Entry(id: .resourceFork, bytes: [1, 2, 3, 4])]).bytes)
-        let files = FileSystem(defaultFolder: folder.path)
+        let files = folder.fileSystem()
         let directory = try files.catalogInfo(at: folder.path("Folder"))
         #expect(directory.isDirectory)
         // The AppleDouble file isn't an item.
@@ -82,7 +82,7 @@ import GraphiteFiles
         folder.makeFolder("To")
         folder.write("File", [])
         folder.write("._File", AppleDouble(entries: [AppleDouble.Entry(id: .resourceFork, bytes: [1])]).bytes)
-        let files = FileSystem(defaultFolder: folder.path)
+        let files = folder.fileSystem()
         let renamed = try files.rename(at: folder.path("File"), to: "Renamed")
         #expect(folder.exists("._Renamed") && !folder.exists("._File"))
         let moved = try files.move(at: renamed, into: folder.path("To"))
@@ -98,7 +98,7 @@ import GraphiteFiles
         let folder = TemporaryFolder()
         folder.write("name", [])
         folder.write("other", [])
-        let files = FileSystem(defaultFolder: folder.path)
+        let files = folder.fileSystem()
         #expect(throws: MacError.duplicateFileName) { try files.rename(at: folder.path("name"), to: "Other") }
         let renamed = try files.rename(at: folder.path("name"), to: "Name")
         #expect(renamed == folder.path("Name"))
@@ -108,7 +108,7 @@ import GraphiteFiles
         let folder = TemporaryFolder()
         folder.makeFolder("F")
         folder.write("F/._gone", [])
-        let files = FileSystem(defaultFolder: folder.path)
+        let files = folder.fileSystem()
         try files.delete(at: folder.path("F"))
         #expect(!folder.exists("F"))
         folder.makeFolder("G")
@@ -120,7 +120,7 @@ import GraphiteFiles
         let folder = TemporaryFolder()
         folder.write(".hidden", [])
         folder.write("shown", [])
-        let files = FileSystem(defaultFolder: folder.path)
+        let files = folder.fileSystem()
         #expect(try files.contents(ofFolder: folder.path).sorted() == [".hidden", "shown"])
         #expect(try files.contents(ofFolder: folder.path, includingHidden: false) == ["shown"])
     }

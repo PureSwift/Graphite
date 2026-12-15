@@ -31,7 +31,7 @@ import GraphiteFiles
         folder.makeFolder("New")
         folder.write("Old/Target", [])
         let alias = try Alias(target: folder.path("Old/Target"))
-        let files = FileSystem(defaultFolder: folder.path)
+        let files = folder.fileSystem()
         try files.move(at: folder.path("Old/Target"), into: folder.path("New"))
         let (path, changed) = try alias.resolve(in: files)
         #expect(path == folder.path("New/Target"))
@@ -42,13 +42,13 @@ import GraphiteFiles
         let folder = TemporaryFolder()
         folder.write("Target", [])
         let alias = try Alias(target: folder.path("Target"))
-        try FileSystem().delete(at: folder.path("Target"))
+        try folder.fileSystem().delete(at: folder.path("Target"))
         #expect(throws: MacError.fileNotFound) { try alias.resolve() }
     }
 
     @Test func specialFolders() throws {
         let folder = TemporaryFolder()
-        let files = FileSystem(folders: .macHome(folder.path))
+        let files = folder.fileSystem(folders: .macHome(folder.path))
         #expect(throws: MacError.fileNotFound) { try files.findFolder(FolderType.preferences, create: false) }
         let preferences = try files.findFolder(FolderType.preferences, create: true)
         #expect(preferences == folder.path("Library/Preferences"))

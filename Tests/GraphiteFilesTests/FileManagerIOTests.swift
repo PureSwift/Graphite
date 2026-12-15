@@ -11,7 +11,7 @@ import GraphiteFiles
         let catalog = try SnapshotCatalog(volume: -101, name: "Disk", contents: [
             .file(.init(name: "Text", dataFork: Array("line one\rline two".utf8))),
         ])
-        let files = FileSystem(defaultFolder: TemporaryFolder().path)
+        let files = TemporaryFolder().fileSystem()
         let spec = FileSpec(volume: -101, parent: .root, name: "Text")
         return (files, try files.open(spec, in: catalog, fork: .data, permission: .read).reference)
     }
@@ -137,7 +137,7 @@ import GraphiteFiles
 
     /// A FileSystem with a new, empty file open for reading and writing.
     private func openWritable(_ folder: TemporaryFolder) throws -> (FileSystem, Int16) {
-        let files = FileSystem(defaultFolder: folder.path)
+        let files = folder.fileSystem()
         let path = folder.path + "/Written"
         try files.createFile(at: path)
         return (files, try files.open(path, fork: .data, permission: .readWrite).reference)
