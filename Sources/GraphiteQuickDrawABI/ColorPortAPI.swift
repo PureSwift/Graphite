@@ -58,7 +58,13 @@ public func SetPortPix(_ p0: PixMapHandle?) {
 /// A GrafPort takes the pattern's bits.
 private func use(_ pattern: PixPatHandle?, _ own: WritableKeyPath<CQuickDraw.CGrafPort, PixPatHandle?>,
                  _ bits: (PortRef, CPattern) -> Void) {
-    guard let pattern, pattern.pointee != nil, let port = currentPort() else { return fail() }
+    guard let port = currentPort() else { return }
+    use(pattern, in: port, own, bits)
+}
+
+func use(_ pattern: PixPatHandle?, in port: PortRef, _ own: WritableKeyPath<CQuickDraw.CGrafPort, PixPatHandle?>,
+         _ bits: (PortRef, CPattern) -> Void) {
+    guard let pattern, pattern.pointee != nil else { return fail() }
     if port.isColor {
         port.color.pointee[keyPath: own] = pattern
     } else {
