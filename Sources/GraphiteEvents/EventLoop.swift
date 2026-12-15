@@ -20,7 +20,8 @@ public final class EventLoop {
         let id: UInt64
         var fireTime: Double
         var interval: Double
-        let callback: (UInt64) -> Void
+        var idle: IdleTimer?
+        let callback: (UInt64, IdleTimer.Message?) -> Void
     }
     public let queue: EventQueue
     public let target: EventTarget
@@ -44,15 +45,46 @@ public final class EventLoop {
     public func installTimer(delay: Double, interval: Double = 0, callback: @escaping (UInt64) -> Void) -> UInt64 {
         let id = nextTimer
         nextTimer &+= 1
-        timers.append(Timer(id: id, fireTime: host.eventTime + max(0, delay), interval: max(0, interval), callback: callback))
+        timers.append(Timer(id: id, fireTime: host.eventTime + max(0, delay), interval: max(0, interval), callback: { id, _ in callback(id) }))
         host.wakeEventLoop()
         return id
+    }
+
+    @discardableResult
+    public func installIdleTimer(delay: Double, interval: Double = 0,
+                                 callback: @escaping (UInt64, IdleTimer.Message) -> Void) -> UInt64 {
+        let idle = IdleTimer(now: host.eventTime, delay: delay, interval: interval)
+        let id = nextTimer
+        nextTimer &+= 1
+        timers.append(Timer(id: id, fireTime: idle.deadline, interval: interval, idle: idle) { id, message in
+            if let message { callback(id, message) }
+        })
+        host.wakeEventLoop()
+        return id
+    }
+
+    /// A host can also report activity consumed outside the queue, e.g. tracking.
+    public func userActivity() {
+        let now = host.eventTime
+        for id in timers.filter({ $0.idle != nil }).map(\.id) {
+            guard let index = timers.firstIndex(where: { $0.id == id }), var idle = timers[index].idle else { continue }
+            let message = idle.input(at: now)
+            timers[index].idle = idle
+            timers[index].fireTime = idle.deadline
+            if let message { timers[index].callback(id, message) }
+        }
+    }
+
+    private func noteInput(_ event: CarbonEvent) {
+        if event.type.eventClass == "mous" || event.type.eventClass == "keyb" { userActivity() }
     }
 
     public func removeTimer(_ id: UInt64) { timers.removeAll { $0.id == id } }
     public func setTimer(_ id: UInt64, delay: Double) {
         guard let index = timers.firstIndex(where: { $0.id == id }) else { return }
-        timers[index].fireTime = host.eventTime + max(0, delay)
+        let deadline = host.eventTime + max(0, delay)
+        timers[index].fireTime = deadline
+        timers[index].idle?.reschedule(at: deadline)
         host.wakeEventLoop()
     }
     public func quit() { shouldQuit = true; host.wakeEventLoop() }
@@ -64,7 +96,10 @@ public final class EventLoop {
         let deadline = timeout.map { host.eventTime + max(0, $0) }
         while true {
             if shouldQuit { return .quit }
-            if let event = queue.receive(matching: types, remove: remove) { return .event(event) }
+            if let event = queue.receive(matching: types, remove: remove) {
+                if remove { noteInput(event) }
+                return .event(event)
+            }
             let now = host.eventTime
             if let deadline, now >= deadline { return .timedOut }
             if fireDueTimer(at: now) { continue }
@@ -77,9 +112,16 @@ public final class EventLoop {
     private func fireDueTimer(at now: Double) -> Bool {
         guard let index = timers.indices.filter({ timers[$0].fireTime <= now }).min(by: { timers[$0].fireTime < timers[$1].fireTime }) else { return false }
         let timer = timers[index]
+        if var idle = timer.idle {
+            let message = idle.fire(at: now)
+            timers[index].idle = idle
+            timers[index].fireTime = idle.deadline
+            if let message { timer.callback(timer.id, message) }
+            return true
+        }
         if timer.interval > 0 { timers[index].fireTime = now + timer.interval }
         else { timers.remove(at: index) }
-        timer.callback(timer.id)
+        timer.callback(timer.id, nil)
         return true
     }
 
@@ -89,6 +131,7 @@ public final class EventLoop {
         let now = host.eventTime
         if fireDueTimer(at: now) { return true }
         if var event = queue.receive() {
+            noteInput(event)
             _ = target.send(&event)
             return true
         }
