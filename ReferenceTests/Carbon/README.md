@@ -440,6 +440,13 @@ same calls on Graphite's views and compares the lines. What it settles:
   delegate, and adding a view to one of its own subviews never returns; the
   probe leaves those two out.
 
+`HIViewControls-macos-10.5.8-ppc.txt` is `HIViewControlsCapture.c` there: the
+constants HIToolbox exports, and each standard control's kind, class, features
+and answers to the text calls. It also shows that a view both disabled and
+inactive has the hilite 255, that making a control gives a window its root
+control, that `GetRootControl` is the content view with compositing, and that a
+view destroyed takes its subviews out, front to back, before it goes.
+
 `HIViewSetFirstSubViewFocus` made no difference to where the focus went, and
 Graphite only keeps it. The test leaves out how often the Mac asks views for
 their regions and next focus candidates.
