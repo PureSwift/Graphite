@@ -250,12 +250,15 @@ private func ask(_ port: CGrafPtr?, _ question: (PortRef) -> Bool) -> QDBoolean 
 
 private func isEmpty(_ handle: RgnHandle?) -> Bool { handle.flatMap(RegionStorage.load)?.isEmpty ?? true }
 
+/// Mac OS X says so of no port too.
 @c @implementation
-public func IsPortColor(_ port: CGrafPtr?) -> QDBoolean { ask(port) { $0.isColor } }
+public func IsPortColor(_ port: CGrafPtr?) -> QDBoolean { port == nil ? boolean(true) : ask(port) { $0.isColor } }
 
-/// Whether it is a graphics world.
+/// Whether it is a graphics world. Mac OS X says so of no port too.
 @c @implementation
-public func IsPortOffscreen(_ port: CGrafPtr?) -> QDBoolean { ask(port) { Worlds.world(UnsafeMutableRawPointer($0.pointer)) != nil } }
+public func IsPortOffscreen(_ port: CGrafPtr?) -> QDBoolean {
+    port == nil ? boolean(true) : ask(port) { Worlds.world(UnsafeMutableRawPointer($0.pointer)) != nil }
+}
 
 @c @implementation
 public func IsPortRegionBeingDefined(_ port: CGrafPtr?) -> QDBoolean { ask(port) { Recordings[$0.pointer].region != nil } }
