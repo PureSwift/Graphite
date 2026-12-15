@@ -120,7 +120,7 @@ import GraphiteFiles
 
     @Test func forksOpenReadOnlyWithIndependentMarks() throws {
         let catalog = try catalog()
-        let files = FileSystem(defaultFolder: TemporaryFolder().path)
+        let files = TemporaryFolder().fileSystem()
         let spec = try catalog.makeSpec(volume: -101, directory: .root, name: "BBEdit").spec
         let first = try files.open(spec, in: catalog, fork: .data, permission: .read)
         let second = try files.open(spec, in: catalog, fork: .data, permission: .current)
