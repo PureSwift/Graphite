@@ -15,7 +15,7 @@ import GraphiteFiles
     }
 
     @Test func snapshotForkReferences() throws {
-        let files = FileSystem(defaultFolder: TemporaryFolder().path)
+        let files = TemporaryFolder().fileSystem()
         let first = try files.openSnapshot([1, 2, 3], fork: .data)
         let second = try files.openSnapshot([4, 5], fork: .resource, permission: .current)
         #expect(files.fork(first.reference) === first.fork)
@@ -77,7 +77,7 @@ import GraphiteFiles
     @Test func dataForks() throws {
         let folder = TemporaryFolder()
         folder.write("File", Array(0 ..< 10))
-        let files = FileSystem(defaultFolder: folder.path)
+        let files = folder.fileSystem()
         let (reference, fork) = try files.open(folder.path("File"), fork: .data, permission: .readWrite)
         #expect(reference >= 2)
         #expect(files.fork(reference) === fork)
