@@ -87,6 +87,10 @@ public enum ThemeDrawing {
 
     /// DrawThemeTrack: the track, a progress bar's done part and a thumb.
     public static func track(_ track: ThemeTrack, state: ThemeDrawState) -> [ThemeFill] {
+        // A bar whose arrows aren't its own has no parts, and fills its bounds.
+        if track.kind == .scrollBar || track.kind == .scrollBarSmall, track.attributes.contains(.noScrollBarArrows) {
+            return framed(Region(rect: track.bounds), state, face: brush(29))
+        }
         var bounds = Region(rect: track.trackBounds)
         if case .scrollBar = track.kind {} else if case .scrollBarSmall = track.kind {} else {
             bounds = Region(rect: track.dragRect.isEmpty ? track.trackBounds : track.dragRect)
@@ -156,10 +160,15 @@ public enum ThemeDrawing {
         return framed(Region(rect: shape.rect), state, face: isFront ? brush(35) : nil)
     }
 
-    /// DrawThemeMenuItem and DrawThemeMenuTitle: only a selected one draws,
-    /// the menu's background being drawn already.
+    /// DrawThemeMenuItem: only a selected one draws, the menu's background
+    /// being drawn already.
     public static func menuItem(_ item: Rect, isSelected: Bool) -> [ThemeFill] {
         isSelected ? [ThemeFill(item, highlight)] : []
+    }
+
+    /// DrawThemeMenuTitle: as a menu's item, two pixels further down.
+    public static func menuTitle(_ title: Rect, isSelected: Bool) -> [ThemeFill] {
+        menuItem(title.offsetBy(dh: 0, dv: 2), isSelected: isSelected)
     }
 
     // MARK: Pieces
