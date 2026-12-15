@@ -400,3 +400,13 @@ within the area the Mac drew over.
   button's focus; push buttons too narrow for their ends; a small slider's
   stray pixels and a mini slider's page part at the thumb's start; and a
   check box's 0x10 adornment, which is -192.
+
+## Carbon's QuickDraw accessors
+
+`QuickDrawAccessorsCapture.c` has not been run on a Mac yet, so there is no
+capture beside it. It prints what the calls Carbon added to QuickDraw answer:
+a port's fields, recordings swapped out of it, the globals, coordinates, a
+region's rectangles, worlds over a program's pixels, and laying out a line of
+text, less what `TextWidth` measures so that the font doesn't matter. It builds
+as the others do, or against `libQuickDraw` with `-DGRAPHITE`, to compare the
+two.
