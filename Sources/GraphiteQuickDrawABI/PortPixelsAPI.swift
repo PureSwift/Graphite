@@ -40,7 +40,10 @@ private func marking(_ port: CGrafPtr?, _ area: Bool) -> Int32 {
 }
 
 @c @implementation
-public func QDSetDirtyRegion(_ port: CGrafPtr?, _ rgn: RgnHandle?) -> Int32 { marking(port, rgn != nil) }
+public func QDSetDirtyRegion(_ port: CGrafPtr?, _ rgn: RgnHandle?) -> Int32 {
+    // Unlike adding to it, which a port without a buffer ignores.
+    Int32(status(QuickDrawError.parameter))
+}
 
 @c @implementation
 public func QDAddRectToDirtyRegion(_ inPort: CGrafPtr?, _ inBounds: UnsafePointer<CQuickDraw.Rect>?) -> Int32 {
