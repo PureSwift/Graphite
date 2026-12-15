@@ -5,6 +5,8 @@ import Musl
 #elseif canImport(Darwin)
 import Darwin
 #endif
+import GraphiteCore
+import GraphiteFiles
 
 /// A folder of its own for a test, deleted with what's in it at the end.
 ///
@@ -52,6 +54,16 @@ final class TemporaryFolder {
     }
 
     func path(_ name: String) -> String { path + "/" + name }
+
+    /// A File Manager that looks for folders only here, not in the home or
+    /// working folder of whoever runs the tests.
+    func fileSystem(
+        defaultFolder: String? = nil, folders: FolderLocations = .xdg, volume: Volume = Volume()
+    ) -> FileSystem {
+        FileSystem(
+            defaultFolder: defaultFolder ?? path, knownFolders: [path], knowsUserFolders: false, folders: folders, volume: volume
+        )
+    }
 
     func write(_ name: String, _ bytes: [UInt8]) {
         let descriptor = open(path(name), O_WRONLY | O_CREAT | O_TRUNC, 0o644)
