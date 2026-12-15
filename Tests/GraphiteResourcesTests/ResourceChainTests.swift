@@ -13,6 +13,21 @@ import GraphiteResources
         folder.write("._" + name, double.bytes)
     }
 
+    @Test func localizedApplicationResources() throws {
+        let folder = TemporaryFolder()
+        let shared = Resource(type: "PICT", id: 1)
+        let title = Resource(type: "STR ", id: 2)
+        folder.write("Example.rsrc", try ResourceMap.write([(shared, [1]), (title, [2])]))
+        folder.write("Localized.rsrc", try ResourceMap.write([(title, [3])]))
+        let chain = ResourceChain(fileSystem: FileSystem(defaultFolder: folder.path))
+        try makeFile(folder, "Document", [(Resource(type: "PICT", id: 3), [4])])
+        try chain.open(folder.path("Document"))
+        chain.openApplication(base: folder.path("Example.rsrc"), localized: folder.path("Localized.rsrc"))
+        #expect(try chain.get(type: "STR ", id: 2, oneFile: true).bytes == [3])
+        #expect(try chain.get(type: "PICT", id: 1, oneFile: true).bytes == [1])
+        #expect(throws: MacError.resourceNotFound) { try chain.get(type: "PICT", id: 3, oneFile: true) }
+    }
+
     @Test func getSearchesBackFromTheCurrentFile() throws {
         let folder = TemporaryFolder()
         try makeFile(folder, "Application", [(Resource(type: "TEXT", id: 1), [1]), (Resource(type: "TEXT", id: 2), [2])])

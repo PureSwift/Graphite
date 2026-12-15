@@ -23,7 +23,11 @@ public final class FontFinder: Sendable {
     }
 
     private let folders: [String]
-    private let entries = Mutex<[Entry]?>(nil)
+    private struct Catalog: Sendable {
+        let fonts: [Entry]
+        let families: [String: [Entry]]
+    }
+    private let entries = Mutex<Catalog?>(nil)
 
     /// Looks in the standard folders, and `extra` ones first.
     public init(extraFolders: [String] = []) {
@@ -38,7 +42,11 @@ public final class FontFinder: Sendable {
     }
 
     /// Every face found, scanned on first use.
-    public var fonts: [Entry] {
+    public var fonts: [Entry] { catalog.fonts }
+
+    // Index missing as well as installed family lookups. Classic font names
+    // are often absent, so each measurement otherwise scans every face.
+    private var catalog: Catalog {
         entries.withLock { cached in
             if let cached { return cached }
             var found: [Entry] = []
@@ -46,8 +54,9 @@ public final class FontFinder: Sendable {
             // a file is read once, whichever folder reaches it first.
             var seen = Set<String>()
             for folder in folders { Self.scan(folder, depth: 0, into: &found, seen: &seen) }
-            cached = found
-            return found
+            let result = Catalog(fonts: found, families: Dictionary(grouping: found) { $0.family.lowercased() })
+            cached = result
+            return result
         }
     }
 
@@ -55,7 +64,7 @@ public final class FontFinder: Sendable {
     /// one.
     public func face(family: String) -> FreeTypeFace? {
         let wanted = family.lowercased()
-        let matches = fonts.filter { $0.family.lowercased() == wanted }
+        guard let matches = catalog.families[wanted] else { return nil }
         guard let entry = matches.first(where: { ["regular", "roman", "book", "medium"].contains($0.style.lowercased()) }) ?? matches.first else { return nil }
         return try? FreeTypeFace(path: entry.path, index: entry.index)
     }

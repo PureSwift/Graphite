@@ -292,3 +292,17 @@ import GraphiteTasks
         MPMemory.free(nil)
     }
 }
+
+@Test func cooperativeThreadOrder() {
+    var threads = CooperativeThreads()
+    threads.add(10)
+    threads.add(20)
+    threads.add(30, suspended: true)
+    #expect(threads.next(after: 10) == 20)
+    #expect(threads.next(after: 20) == 10)
+    #expect(threads.next(after: 10, preferred: 30) == nil)
+    threads.add(30)
+    #expect(threads.next(after: 10, preferred: 30) == 30)
+    threads.remove(20)
+    #expect(threads.next(after: 10) == 30)
+}

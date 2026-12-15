@@ -63,6 +63,19 @@ public final class ResourceChain {
         }
     }
 
+    private var localizedBases: [Int16: Int16] = [:]
+
+    /// Present the bundle's localized and shared resources as one application
+    /// map for single-file searches. Each handle keeps its physical home file.
+    public func openApplication(base: String, localized: String?) {
+        let shared = try? open(base, fork: .data, permission: .read)
+        if let localized, localized != base,
+           let local = try? open(localized, fork: .data, permission: .read),
+           let shared, local != shared {
+            localizedBases[local] = shared
+        }
+    }
+
     /// A file of resources from bytes, which can't be written back.
     @discardableResult
     public func open(bytes: some ContiguousBytes) throws(MacError) -> Int16 {
@@ -139,6 +152,7 @@ public final class ResourceChain {
         } else {
             throw .resourceFileNotFound
         }
+        localizedBases = localizedBases.filter { $0.key != reference && $0.value != reference }
         if current == reference { current = files.first?.reference ?? 0 }
         defer { if open.file.fork != nil { try? fileSystem.close(reference) } }
         // A file opened read-only keeps what was changed in memory out of its fork.
@@ -168,7 +182,11 @@ public final class ResourceChain {
         guard let start = files.firstIndex(where: { $0.reference == current }) else {
             return orphans.firstIndex { $0.reference == current }.map { orphans[$0 ... $0] } ?? []
         }
-        return oneFile ? files[start ... start] : files[start...]
+        guard oneFile else { return files[start...] }
+        if let base = localizedBases[current], let shared = files.first(where: { $0.reference == base }) {
+            return [files[start], shared][...]
+        }
+        return files[start ... start]
     }
 
     // MARK: Finding resources
