@@ -1,0 +1,119 @@
+kHIViewWindowContentID wind 1
+kHIViewWindowCloseBoxID wind 2
+kHIViewWindowCollapseBoxID wind 3
+kHIViewWindowZoomBoxID wind 4
+kHIViewWindowToolbarButtonID wind 5
+kHIViewWindowTitleID wind 6
+kHIViewWindowToolbarID wind 8
+kHIViewWindowGrowBoxID wind 7
+kHIViewMenuContentID menu 0
+kHIObjectInitParamUserName username
+kHIObjectInitParamDescription description
+kHIObjectInitParamEventName eventname
+kHIObjectInitParamEventType type
+kHIObjectCustomDataParameterNamesKey com.apple.initparamnames
+kHIObjectCustomDataParameterTypesKey com.apple.initparamtypes
+kHIObjectCustomDataParameterValuesKey com.apple.initparamvalues
+kHIObjectCustomDataClassIDKey com.apple.classid
+kHIObjectCustomDataSuperClassIDKey com.apple.superclassid
+kHIObjectCustomDataCDEFProcIDKey com.apple.cdefprocid
+kHIObjectCustomDataDelegateGroupParametersKey com.apple.delegategroupparameters
+kHIDelegateBeforeKey HIDelegateBefore
+kHIDelegateAfterKey HIDelegateAfter
+== Window compositing 1
+root control err 0 nil 0 is root 0 is content 1
+create root err -30587 is content 1
+ in root id wind 1 kind cnvw visible 0 frame 0 22 400 300
+ in root id wind 2 kind wbut visible 0 frame 8 4 14 16
+ in root id wind 3 kind wbut visible 0 frame 29 4 14 16
+ in root id wind 4 kind wbut visible 0 frame 50 4 14 16
+ in root id wind 7 kind grow visible 0 frame 385 307 15 15
+window object 0 target back 1
+window class com.apple.hitoolbox.window.viewadapter
+before root: super control 0 1
+push kind 0 appl push class com.apple.HIPushButton features 01000000 control 0 01020250 super content frame 10 10 100 20 optimal 0 10 10 70 20 base -5 retain 1
+ text info -50 state 4008636142 font 61166 h 4008636142 v 4008636142 options eeeeeeee trunc 4008636142 lines 4008636142 set h 0 v 0 trunc 0 bad 0 then -50 h 4008636142 v 4008636142 trunc 4008636142 lines 4008636142
+ text Push set 0 New value 0 0 0 0 image 0 hit 0 0
+start hilite 0 active 1 enabled 1
+deactivate err 0 hilite 255 active 0 enabled 1 view active 0 enabled 1
+disable err 0 hilite 255 active 0 enabled 0 view active 0 enabled 0
+activate err 0 hilite 254 active 1 enabled 0 view active 1 enabled 0
+enable err 0 hilite 0 active 1 enabled 1 view active 1 enabled 1
+hilite 255: 255 active 0 enabled 1
+hilite 0: 0 active 1 enabled 1
+check kind 0 appl cbox class com.apple.HICheckBox features 01004000 control 0 01024240 super content frame 10 40 100 20 optimal 0 10 40 59 18 base -4 retain 1
+ text info -50 state 4008636142 font 61166 h 4008636142 v 4008636142 options eeeeeeee trunc 4008636142 lines 4008636142 set h 0 v 0 trunc 0 bad 0 then -50 h 4008636142 v 4008636142 trunc 4008636142 lines 4008636142
+ text Check set 0 New value 1 0 2 0 image -30581 hit 0 0
+static kind 0 appl stxt class com.apple.HIStaticTextView features 00000000 control 0 00020240 super content frame 10 70 100 20 optimal 0 10 70 100 16 base -3 retain 1
+ text info -50 state 4008636142 font 61166 h 4008636142 v 4008636142 options eeeeeeee trunc 4008636142 lines 4008636142 set h 0 v 0 trunc 0 bad 0 then -50 h 4008636142 v 4008636142 trunc 4008636142 lines 4008636142
+ text Static set 0 New value 0 0 0 0 image -30581 hit 0 0
+edit kind 0 appl eutx class com.apple.HITextField features 40800100 control 0 00820374 super content frame 10 100 100 20 optimal 0 10 100 24 16 base -3 retain 1
+ text info -50 state 4008636142 font 61166 h 4008636142 v 4008636142 options eeeeeeee trunc 4008636142 lines 4008636142 set h -30581 v -30581 trunc -30581 bad -30581 then -50 h 4008636142 v 4008636142 trunc 4008636142 lines 4008636142
+ text Edit set 0 New value 0 0 0 0 image -30581 hit 0 0
+scroll kind 0 appl sbar class com.apple.HIScrollBar features 00800001 control 0 00820241 super content frame 10 130 100 20 optimal 0 10 130 100 15 base 0 retain 1
+ text info -50 state 4008636142 font 61166 h 4008636142 v 4008636142 options eeeeeeee trunc 4008636142 lines 4008636142 set h -30581 v -30581 trunc -30581 bad -30581 then -50 h 4008636142 v 4008636142 trunc 4008636142 lines 4008636142
+ text  set 0 New value 5 0 10 2 image -30581 hit 0 0
+pane kind 0 appl upan class com.apple.HIUserPane features 00000002 control 0 00000042 super content frame 10 160 100 20 optimal 0 10 160 0 0 base 0 retain 1
+ text info -50 state 4008636142 font 61166 h 4008636142 v 4008636142 options eeeeeeee trunc 4008636142 lines 4008636142 set h -30581 v -30581 trunc -30581 bad -30581 then -50 h 4008636142 v 4008636142 trunc 4008636142 lines 4008636142
+ text  set 0 New value 0 0 0 0 image -30581 hit 0 0
+group kind 0 appl grpb class com.apple.HIGroupBox features 00000002 control 0 00020042 super content frame 10 160 100 20 optimal 0 10 160 0 0 base 0 retain 1
+ text info -50 state 4008636142 font 61166 h 4008636142 v 4008636142 options eeeeeeee trunc 4008636142 lines 4008636142 set h 0 v 0 trunc 0 bad 0 then -50 h 4008636142 v 4008636142 trunc 4008636142 lines 4008636142
+ text Group set 0 New value 0 0 0 0 image -30581 hit 0 0
+image kind 0 appl imag class com.apple.HIImageView features 00000000 control 0 00020040 super content frame 0 0 0 0 optimal 0 0 0 0 1.551e-39 base 0 retain 1
+ text info -50 state 4008636142 font 61166 h 4008636142 v 4008636142 options eeeeeeee trunc 4008636142 lines 4008636142 set h -30581 v -30581 trunc -30581 bad -30581 then -50 h 4008636142 v 4008636142 trunc 4008636142 lines 4008636142
+ text  set 0 New value 0 0 0 0 image 0 hit 0 0
+scrollview kind 0 appl scrl class com.apple.HIScrollView features 00000002 control 0 00020042 super content frame 0 0 0 0 optimal 0 0 0 0 0 base 0 retain 1
+ text info -50 state 4008636142 font 61166 h 4008636142 v 4008636142 options eeeeeeee trunc 4008636142 lines 4008636142 set h -30581 v -30581 trunc -30581 bad -30581 then -50 h 4008636142 v 4008636142 trunc 4008636142 lines 4008636142
+ text  set 0 New value 0 0 0 0 image -30581 hit 0 0
+ control154:a control159:a control154:b control159:b control154:d control159:d
+simulate: control1:b control1:a err 0 part 7
+release a after removing: control159:a control159:d control159:b control153:a control153:a object3:b object3:a
+d left: super 0 retain 1 object3:d
+ control154:e control159:e control154:f control159:f
+dispose control: control153:e control159:f object3:f object3:e
+ control154:g control159:g control154:i control159:i
+dispose window: control159:g control159:i retain 1 super 0 window 0
+== Window compositing 0
+root control err -30586 nil 1 is root 0 is content 0
+window object 0 target back 1
+window class com.apple.hitoolbox.window.viewadapter
+before root: super control 0 1
+create root after err -30587
+ super control 0 0
+push kind 0 appl push class com.apple.HIPushButton features 01000000 control 0 01020250 super ? frame 10 10 100 20 optimal 0 10 10 70 20 base -5 retain 1
+ text info -50 state 4008636142 font 61166 h 4008636142 v 4008636142 options eeeeeeee trunc 4008636142 lines 4008636142 set h 0 v 0 trunc 0 bad 0 then -50 h 4008636142 v 4008636142 trunc 4008636142 lines 4008636142
+ text Push set 0 New value 0 0 0 0 image 0 hit 0 0
+start hilite 0 active 1 enabled 1
+deactivate err 0 hilite 255 active 0 enabled 1 view active 0 enabled 1
+disable err 0 hilite 255 active 0 enabled 0 view active 0 enabled 0
+activate err 0 hilite 254 active 1 enabled 0 view active 1 enabled 0
+enable err 0 hilite 0 active 1 enabled 1 view active 1 enabled 1
+hilite 255: 255 active 0 enabled 1
+hilite 0: 0 active 1 enabled 1
+check kind 0 appl cbox class com.apple.HICheckBox features 01004000 control 0 01024240 super ? frame 10 40 100 20 optimal 0 10 40 59 18 base -4 retain 1
+ text info -50 state 4008636142 font 61166 h 4008636142 v 4008636142 options eeeeeeee trunc 4008636142 lines 4008636142 set h 0 v 0 trunc 0 bad 0 then -50 h 4008636142 v 4008636142 trunc 4008636142 lines 4008636142
+ text Check set 0 New value 1 0 2 0 image -30581 hit 0 0
+static kind 0 appl stxt class com.apple.HIStaticTextView features 00000000 control 0 00020240 super ? frame 10 70 100 20 optimal 0 10 70 100 16 base -3 retain 1
+ text info -50 state 4008636142 font 61166 h 4008636142 v 4008636142 options eeeeeeee trunc 4008636142 lines 4008636142 set h 0 v 0 trunc 0 bad 0 then -50 h 4008636142 v 4008636142 trunc 4008636142 lines 4008636142
+ text Static set 0 New value 0 0 0 0 image -30581 hit 0 0
+edit kind 0 appl eutx class com.apple.HITextField features 40800100 control 0 00820374 super ? frame 10 100 100 20 optimal 0 10 100 24 16 base -3 retain 1
+ text info -50 state 4008636142 font 61166 h 4008636142 v 4008636142 options eeeeeeee trunc 4008636142 lines 4008636142 set h -30581 v -30581 trunc -30581 bad -30581 then -50 h 4008636142 v 4008636142 trunc 4008636142 lines 4008636142
+ text Edit set 0 New value 0 0 0 0 image -30581 hit 0 0
+scroll kind 0 appl sbar class com.apple.HIScrollBar features 00800001 control 0 00820241 super ? frame 10 130 100 20 optimal 0 10 130 100 15 base 0 retain 1
+ text info -50 state 4008636142 font 61166 h 4008636142 v 4008636142 options eeeeeeee trunc 4008636142 lines 4008636142 set h -30581 v -30581 trunc -30581 bad -30581 then -50 h 4008636142 v 4008636142 trunc 4008636142 lines 4008636142
+ text  set 0 New value 5 0 10 2 image -30581 hit 0 0
+pane kind 0 appl upan class com.apple.HIUserPane features 00000002 control 0 00000042 super ? frame 10 160 100 20 optimal 0 10 160 0 0 base 0 retain 1
+ text info -50 state 4008636142 font 61166 h 4008636142 v 4008636142 options eeeeeeee trunc 4008636142 lines 4008636142 set h -30581 v -30581 trunc -30581 bad -30581 then -50 h 4008636142 v 4008636142 trunc 4008636142 lines 4008636142
+ text  set 0 New value 0 0 0 0 image -30581 hit 0 0
+group kind 0 appl grpb class com.apple.HIGroupBox features 00000002 control 0 00020042 super ? frame 10 160 100 20 optimal 0 10 160 0 0 base 0 retain 1
+ text info -50 state 4008636142 font 61166 h 4008636142 v 4008636142 options eeeeeeee trunc 4008636142 lines 4008636142 set h 0 v 0 trunc 0 bad 0 then -50 h 4008636142 v 4008636142 trunc 4008636142 lines 4008636142
+ text Group set 0 New value 0 0 0 0 image -30581 hit 0 0
+ control154:a control154:b control154:d
+simulate: err 0 part 0
+release a after removing: control153:a control153:a object3:b object3:a
+d left: super 0 retain 1 object3:d
+ control154:e control154:f
+dispose control: control153:e object3:f object3:e
+ control154:g control154:i
+dispose window: retain 2 super 0 window 0
+== End
