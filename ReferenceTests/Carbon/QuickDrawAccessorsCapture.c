@@ -12,6 +12,8 @@
 #else
 #include <Carbon/Carbon.h>
 #endif
+#include <setjmp.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -346,7 +348,8 @@ static void pixelMaps(void)
     err = NewGWorldFromPtr(&port, 32, &r, NULL, NULL, 0, NULL, 32); printf("no pixels %d", err);
     err = NewGWorldFromPtr(&port, 32, &r, NULL, NULL, 0, pixels, 8); printf(" short row %d", err);
     err = NewGWorldFromPtr(&port, 7, &r, NULL, NULL, 0, pixels, 32); printf(" depth 7 %d", err);
-    err = NewGWorldFromPtr(&port, 32, NULL, NULL, NULL, 0, pixels, 32); printf(" no bounds %d\n", err);
+    /* Without bounds it crashes on Mac OS X. */
+    printf("\n");
 }
 
 static void buffers(void)
@@ -490,6 +493,9 @@ static void lineBreak(const char *text, int start, int width, int flags)
            (long)(left >> 16) - width + (offset > start ? TextWidth((Ptr)text, start, offset - start) : 0));
 }
 
+/* GetFormatOrder crashes on Mac OS X without one: no run goes right to left. */
+static pascal Boolean leftToRight(short format, void *data) { return 0; }
+
 static void layout(void)
 {
     static const char *texts[] = {"a b c", "word", " lead", "trail  ", "", "   "};
@@ -548,7 +554,7 @@ static void layout(void)
     }
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 8; j++) order[j] = -9;
-        GetFormatOrder((void *)order, 2, 5, i, NULL, NULL);
+        GetFormatOrder((void *)order, 2, 5, i, leftToRight, NULL);
         printf("order %d:", i);
         for (j = 0; j < 8; j++) printf(" %d", order[j]);
         printf("\n");
@@ -592,27 +598,59 @@ static void layout(void)
         lineBreak("one\rtwo", 0, 200, 1);
         lineBreak("wonderful", 0, 20, 1); lineBreak("wonderful", 0, 20, 0);
         lineBreak("   ", 0, 1, 1); lineBreak("", 0, 10, 1);
+        lineBreak(text, 0, all + 1, 0); lineBreak(text, 0, all + 1, 1); lineBreak(text, 4, 10, 1); lineBreak(text, 2, 10, 1);
+        lineBreak(text, 5, 10, 1); lineBreak(text, 5, 10, 0); lineBreak(text, 3, 4, 1); lineBreak("one  ", 0, 400, 1);
+        lineBreak("one-two", 0, TextWidth((Ptr)"one-tw", 0, 6), 1); lineBreak("one\rtwo", 0, 5, 1);
+    }
+    {
+        static const short fonts[] = {4, 4, 4, 4, 3, 3, 0, 0, 20, 20}, sizes[] = {10, 12, 18, 24, 9, 24, 0, 12, 12, 24};
+        static const short faces[] = {0, 1, 2};
+        for (i = 0; i < 10; i++) {
+            TextFont(fonts[i]); TextSize(sizes[i]);
+            printf("font %d size %d space %d portion", fonts[i], sizes[i], CharWidth(' '));
+            for (j = 0; j < 3; j++) { TextFace(faces[j]); printf(" %ld", (long)PortionLine((Ptr)"a b", 3, 0, one, one)); }
+            TextFace(0);
+            SetPt(&pen, 3, 1); printf(" tripled %ld", (long)PortionLine((Ptr)"a b", 3, 0, pen, one));
+            SpaceExtra(0x20000); printf(" space extra %ld", (long)PortionLine((Ptr)"a b", 3, 0, one, one)); SpaceExtra(0);
+            CharExtra(0x20000); printf(" char extra %ld\n", (long)PortionLine((Ptr)"a b", 3, 0, one, one)); CharExtra(0);
+        }
+        TextFont(4); TextSize(9);
+        for (i = 5; i <= 20; i++) { cut("Macintosh", i, 0); cut("Macintosh", i, 0x4000); }
     }
     printf("text flags %d", QDSwapTextFlags(5) != 5);
     printf(" %lu", (unsigned long)QDSwapTextFlags(7));
     printf(" %lu\n", (unsigned long)QDSwapTextFlags(0));
 }
 
+static sigjmp_buf mark;
+
+static void crashed(int signal) { siglongjmp(mark, signal); }
+
+/* Runs a section; if it crashes the program, says so and goes on. */
+static void guarded(void (*section)(void))
+{
+    if (!sigsetjmp(mark, 1)) section();
+    else printf("\ncrashed\n");
+}
+
 int main(void)
 {
+    setvbuf(stdout, NULL, _IONBF, 0);
+    signal(SIGBUS, crashed);
+    signal(SIGSEGV, crashed);
 #ifdef GRAPHITE
     static QDGlobals qd;
     InitGraf(&qd.thePort);
 #endif
-    ports();
-    patterns();
-    globals();
-    coordinates();
-    regionRects();
-    pixelMaps();
-    buffers();
-    bitsAndAngles();
-    layout();
+    guarded(ports);
+    guarded(patterns);
+    guarded(globals);
+    guarded(coordinates);
+    guarded(regionRects);
+    guarded(pixelMaps);
+    guarded(buffers);
+    guarded(bitsAndAngles);
+    guarded(layout);
     section("End");
     return 0;
 }
