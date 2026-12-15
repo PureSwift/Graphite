@@ -42,6 +42,25 @@ private func result(_ code: Int16) -> Int16 {
 @c @implementation
 public func NewGWorld(_ p0: UnsafeMutablePointer<GWorldPtr?>?, _ p1: Int16, _ p2: UnsafePointer<CQuickDraw.Rect>?,
                       _ p3: CTabHandle?, _ p4: GDHandle?, _ p5: Int32) -> Int16 {
+    makeWorld(p0, p1, p2, p3, p4, p5, pixels: nil)
+}
+
+/// A world over the program's pixels, which are left as they are and stay its
+/// own. `PixelFormat` is a depth: the four-character formats, which are other
+/// layouts of the same depths, give cDepthErr.
+@c @implementation
+public func NewGWorldFromPtr(_ offscreenGWorld: UnsafeMutablePointer<GWorldPtr?>?, _ PixelFormat: UInt32,
+                             _ boundsRect: UnsafePointer<CQuickDraw.Rect>?, _ cTable: CTabHandle?, _ aGDevice: GDHandle?,
+                             _ flags: Int32, _ newBuffer: UnsafeMutablePointer<CChar>?, _ rowBytes: Int32) -> Int16 {
+    guard let newBuffer, rowBytes > 0 else { return result(QuickDrawError.parameter) }
+    guard PixelFormat > 0, PixelFormat <= 32 else { return result(depthError) }
+    return makeWorld(offscreenGWorld, Int16(PixelFormat), boundsRect, cTable, aGDevice, flags,
+                     pixels: (UnsafeMutableRawPointer(newBuffer), Int(rowBytes)))
+}
+
+private func makeWorld(_ p0: UnsafeMutablePointer<GWorldPtr?>?, _ p1: Int16, _ p2: UnsafePointer<CQuickDraw.Rect>?,
+                       _ p3: CTabHandle?, _ p4: GDHandle?, _ p5: Int32,
+                       pixels: (base: UnsafeMutableRawPointer, rowBytes: Int)?) -> Int16 {
     guard let p0, let p2 else { return result(QuickDrawError.parameter) }
     let flags = UInt32(truncatingIfNeeded: p5)
     p0.pointee = nil
@@ -50,7 +69,7 @@ public func NewGWorld(_ p0: UnsafeMutablePointer<GWorldPtr?>?, _ p1: Int16, _ p2
     let (depth, error) = resolve(p1, device: p4)
     if error != 0 { return result(error) }
     if GraphiteCore.Rect(p2.pointee).isEmpty { return result(QuickDrawError.parameter) }
-    guard let storage = MapStorage(bounds: p2.pointee, depth: depth, colorTable: p3) else {
+    guard let storage = MapStorage(bounds: p2.pointee, depth: depth, colorTable: p3, pixels: pixels) else {
         return result(QuickDrawError.parameter)
     }
     let world = World(storage: storage, device: device)
