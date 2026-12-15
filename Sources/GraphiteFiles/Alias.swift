@@ -73,7 +73,9 @@ public struct Alias: Hashable, Sendable {
     /// FSResolveAlias: the item's path now, and whether it isn't where the
     /// alias says. An item that moved is looked for by its inode near where
     /// it was: in the folders around its old one, up to three levels below
-    /// the nearest that is still there and the program's known folders.
+    /// the nearest that is still there and the program's known folders. On
+    /// macOS, which tells an inode's path, it may be further below them. The
+    /// search has a limit, past which the item is taken to be gone.
     public func resolve(in fileSystem: FileSystem? = nil) throws(MacError) -> (path: String, changed: Bool) {
         guard let device, let inode else {
             guard ItemStatus.exists(path) else { throw .fileNotFound }
@@ -95,10 +97,7 @@ public struct Alias: Hashable, Sendable {
         if let fileSystem {
             places += fileSystem.state.withLock { Array($0.paths.values) }
         }
-        var searched: Set<String> = []
-        for place in places where place != "/" && searched.insert(place).inserted {
-            if let found = Self.find(device: device, inode: inode, isDirectory: isDirectory, below: place, depth: 3) { return (found, true) }
-        }
+        if let found = Self.find(device: device, inode: inode, isDirectory: isDirectory, below: places) { return (found, true) }
         // Not found where it was looked for: the item now at its path, if
         // there is one.
         guard ItemStatus.exists(path) else { throw .fileNotFound }
@@ -107,18 +106,19 @@ public struct Alias: Hashable, Sendable {
 
     /// The item of a device and inode, of the kind the alias was made of: a
     /// file system may give a deleted file's inode to a folder.
-    private static func find(device: UInt64, inode: UInt64, isDirectory: Bool, below folder: String, depth: Int) -> String? {
-        guard depth > 0, let names = POSIX.names(inFolder: folder) else { return nil }
-        var folders: [String] = []
-        for name in names where !name.hasPrefix("._") {
-            let path = Paths.appending(name, to: folder)
-            guard let item = ItemStatus(path: path) else { continue }
-            if item.device == device, item.inode == inode, item.isDirectory == isDirectory { return path }
-            if item.isDirectory, !name.hasPrefix(".") { folders.append(path) }
+    private static func find(device: UInt64, inode: UInt64, isDirectory: Bool, below places: [String]) -> String? {
+        func isTarget(_ item: ItemStatus) -> Bool {
+            item.device == device && item.inode == inode && item.isDirectory == isDirectory
         }
-        for path in folders {
-            if let found = find(device: device, inode: inode, isDirectory: isDirectory, below: path, depth: depth - 1) { return found }
-        }
-        return nil
+        #if canImport(Darwin)
+        // Not in an invisible folder, where the system keeps old versions of
+        // a document: the one at its path is the one to find.
+        if let volume = places.first(where: { ItemStatus(path: $0)?.device == device }),
+           let path = FolderSearch.systemPath(ofInode: inode, onVolumesOf: [volume], below: places, where: { path, item in
+               isTarget(item) && !path.hasPrefix("._") && !path.contains("/._")
+                   && !path.split(separator: "/").dropLast().contains { $0.hasPrefix(".") }
+           }) { return path }
+        #endif
+        return FolderSearch().item(below: places, foldersOnly: false) { _, item in isTarget(item) }
     }
 }
