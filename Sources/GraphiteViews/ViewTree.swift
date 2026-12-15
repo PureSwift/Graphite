@@ -46,8 +46,8 @@ public final class ViewTree {
     }
 
     /// Where the window's structure is on the screen, and its content in that.
-    public var position: ViewPoint
-    let contentOrigin: ViewPoint
+    public private(set) var position: ViewPoint
+    private(set) var contentOrigin: ViewPoint
 
     private weak var focusedView: View?
     private var focusedPart = ViewPart.none
@@ -74,6 +74,19 @@ public final class ViewTree {
             root.setFrame(ViewRect(origin: .zero, size: rect.size))
         }
         root.setVisible(true)
+    }
+
+    /// The window has moved or has a new size. Views laid out by the content
+    /// go along with it.
+    public func place(structure: ViewRect, content rect: ViewRect) {
+        position = structure.origin
+        contentOrigin = rect.origin - structure.origin
+        if let content {
+            root.setFrame(ViewRect(origin: .zero, size: structure.size))
+            content.setFrame(ViewRect(origin: contentOrigin, size: rect.size))
+        } else {
+            root.setFrame(ViewRect(origin: .zero, size: rect.size))
+        }
     }
 
     // MARK: Drawing

@@ -593,6 +593,42 @@ private func flag(_ value: Bool) -> Int { value ? 1 : 0 }
     }
 }
 
+@Suite struct ViewTests {
+
+    /// HIViewControls-macos-10.5.8-ppc.txt's button, as it is turned off and on.
+    @Test func hilite() {
+        let view = View()
+        view.setActivated(false)
+        #expect(view.hilite == .inactive && view.isEnabled)
+        view.setEnabled(false)
+        #expect(view.hilite == .inactive)
+        view.setActivated(true)
+        #expect(view.hilite == .disabled && view.isActive)
+        view.setEnabled(true)
+        #expect(view.hilite == .none)
+        view.setHilite(.inactive)
+        #expect(view.hilite == .inactive && !view.isActive && view.isEnabled)
+        view.setHilite(.none)
+        #expect(view.hilite == .none && view.isActive)
+    }
+
+    @Test func resizingAWindowLaysOutItsViews() throws {
+        let tree = ViewTree(structure: ViewRect(x: 100, y: 78, width: 400, height: 322), content: ViewRect(x: 100, y: 100, width: 400, height: 300))
+        let view = View()
+        view.setFrame(ViewRect(x: 300, y: 260, width: 80, height: 20))
+        var layout = ViewLayout()
+        layout.left = SideBinding(.max)
+        layout.right = SideBinding(.max)
+        layout.top = SideBinding(.max)
+        layout.bottom = SideBinding(.max)
+        view.setLayout(layout)
+        try #require(tree.content).addSubview(view)
+        tree.place(structure: ViewRect(x: 50, y: 28, width: 500, height: 372), content: ViewRect(x: 50, y: 50, width: 500, height: 350))
+        #expect(view.frame == ViewRect(x: 400, y: 310, width: 80, height: 20))
+        #expect(ViewSpace.offset(from: .window(tree), to: .screen) == ViewPoint(x: 50, y: 28))
+    }
+}
+
 @Suite struct ObjectClassTests {
 
     @Test func registering() throws {

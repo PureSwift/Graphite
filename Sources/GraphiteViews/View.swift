@@ -195,10 +195,10 @@ public final class View {
     private func tell(_ change: ViewChange) { handler?.view(self, did: change) }
 
     /// Itself, then everything in it.
-    var descendants: [View] { [self] + subviews.flatMap(\.descendants) }
+    public var descendants: [View] { [self] + subviews.flatMap(\.descendants) }
 
     /// Itself, then its superview and those over it.
-    var ancestors: some Sequence<View> { sequence(first: self) { $0.superview } }
+    public var ancestors: some Sequence<View> { sequence(first: self) { $0.superview } }
 
     // MARK: The tree
 
@@ -423,8 +423,9 @@ public final class View {
         }
     }
 
-    /// GetControlHilite: the pressed part of a view that can have one.
-    public var hilite: ViewPart { !isEnabled ? .disabled : !isActive ? .inactive : pressed }
+    /// GetControlHilite: the pressed part of a view that can have one. One
+    /// that is both disabled and inactive says it is inactive.
+    public var hilite: ViewPart { !isActive ? .inactive : !isEnabled ? .disabled : pressed }
 
     /// HIViewSetHilite. Parts 254 and 255 disable and deactivate it, and any
     /// other only undoes that, leaving the part it had pressed.
