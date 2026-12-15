@@ -59,19 +59,24 @@ public final class FileSystem: Sendable {
     ///     the working folder by default.
     ///   - knownFolders: folders whose IDs, and their parents', are known
     ///     from the start, so that a program that keeps one finds it again.
-    ///     The working folder and the home are known whatever is given.
+    ///   - knowsUserFolders: whether the working folder and the home are
+    ///     known too, and looked in for a folder ID that hasn't been seen.
     ///   - folders: where FindFolder's folders are.
     ///   - volume: the volume's name and where its space is counted.
     public init(
         defaultFolder: String? = nil,
         knownFolders: [String] = [],
+        knowsUserFolders: Bool = true,
         folders: FolderLocations = .xdg,
         volume: Volume = Volume()
     ) {
         self.volume = volume
         let working = POSIX.workingDirectory
-        var known = [working] + knownFolders
-        if let home = POSIX.environment("HOME") { known.append(home) }
+        var known = knownFolders
+        if knowsUserFolders {
+            known.insert(working, at: 0)
+            if let home = POSIX.environment("HOME") { known.append(home) }
+        }
         state = Mutex(State(knownFolders: known, defaultFolder: defaultFolder ?? working, folders: folders))
     }
 
@@ -120,32 +125,25 @@ public final class FileSystem: Sendable {
             }
         }
         if let path = state.paths[id] { return path }
-        // An ID from the catalog information of a folder this hasn't seen:
-        // looked for in the folders below those it has, nearest first.
-        let known = Array(state.paths.values)
-        for depth in 1 ... 3 {
-            for folder in known where folder != "/" {
-                if let found = findFolder(withInode: id.rawValue, below: folder, depth: depth) {
-                    _ = directoryID(ofFolder: found, in: &state)
-                    if let path = state.paths[id] { return path }
-                }
-            }
-        }
-        return nil
+        // An ID from the catalog information of a folder this hasn't seen, or
+        // of none: looked for below the folders it has seen.
+        guard let found = findFolder(withInode: id.rawValue, in: state) else { return nil }
+        _ = directoryID(ofFolder: found, in: &state)
+        return state.paths[id]
     }
 
-    private static func findFolder(withInode inode: UInt32, below folder: String, depth: Int) -> String? {
-        guard let names = POSIX.names(inFolder: folder) else { return nil }
-        for name in names where !name.hasPrefix(".") {
-            let path = Paths.appending(name, to: folder)
-            guard let item = ItemStatus(path: path), item.isDirectory else { continue }
-            if depth == 1 {
-                if UInt32(truncatingIfNeeded: item.inode) == inode { return path }
-            } else if let found = findFolder(withInode: inode, below: path, depth: depth - 1) {
-                return found
-            }
+    private static func findFolder(withInode inode: UInt32, in state: State) -> String? {
+        let known = Array(state.paths.values)
+        let search = FolderSearch(identified: Set(state.ids.keys))
+        #if canImport(Darwin)
+        var volumes: [UInt64: String] = [:]
+        for (key, id) in state.ids where volumes[key.device] == nil {
+            // One that's still there.
+            if let path = state.paths[id], ItemStatus.exists(path) { volumes[key.device] = path }
         }
-        return nil
+        if let path = search.systemPath(ofInode: inode, onVolumesOf: Array(volumes.values), below: known) { return path }
+        #endif
+        return search.folder(withInode: inode, below: known)
     }
 
     // MARK: The default folder
