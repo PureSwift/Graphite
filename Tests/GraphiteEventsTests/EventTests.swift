@@ -205,3 +205,54 @@ private final class WaitingHost: EventLoopHost, ClassicEventHost {
         #expect(!registry.unregister(keyCode: 0, modifiers: 256))
     }
 }
+
+extension EventTests {
+    @Test func motionCoalescingAndAcquisition() {
+        let queue = EventQueue()
+        let motion = EventType(eventClass: "mous", kind: 5)
+        queue.post(CarbonEvent(type: key, time: 0))
+        queue.post(CarbonEvent(type: motion, time: 1))
+        queue.post(CarbonEvent(type: motion, time: 2))
+        #expect(queue.acquireFirstMatchingEvent([motion])?.time == 2)
+        #expect(queue.acquireFirstMatchingEvent()?.time == 0)
+        #expect(queue.count == 2)
+        #expect(queue.setMouseCoalescingEnabled(false))
+        queue.post(CarbonEvent(type: motion, time: 3))
+        #expect(queue.count == 3)
+        #expect(!queue.setMouseCoalescingEnabled(true))
+    }
+
+    @Test func idleTransitions() {
+        var timer = IdleTimer(now: 0, delay: 2, interval: 1)
+        #expect(timer.input(at: 1) == nil)
+        #expect(timer.fire(at: 2) == nil)
+        #expect(timer.fire(at: 3) == .started)
+        #expect(timer.fire(at: 4) == .idling)
+        #expect(timer.input(at: 4.5) == .stopped)
+        #expect(timer.fire(at: 6.5) == .started)
+        var once = IdleTimer(now: 0, delay: 1, interval: 0)
+        #expect(once.fire(at: 1) == .started)
+        #expect(once.fire(at: 5) == nil)
+        #expect(once.input(at: 6) == .stopped)
+        #expect(once.fire(at: 7) == .started)
+    }
+}
+
+extension EventTests {
+    @Test func idleTimerInputAndRemoval() {
+        let host = TestHost()
+        let loop = EventLoop(host: host)
+        var messages: [IdleTimer.Message] = []
+        loop.installIdleTimer(delay: 1) { id, message in
+            messages.append(message)
+            if message == .stopped { loop.removeTimer(id) }
+        }
+        host.eventTime = 1
+        #expect(loop.runOne())
+        loop.post(CarbonEvent(type: key, time: 1))
+        #expect(loop.runOne())
+        host.eventTime = 3
+        #expect(!loop.runOne())
+        #expect(messages == [.started, .stopped])
+    }
+}
