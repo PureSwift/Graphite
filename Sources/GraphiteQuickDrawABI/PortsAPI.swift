@@ -14,14 +14,7 @@ public func InitGraf(_ gp: UnsafeMutablePointer<GrafPtr?>?) {
     let globals = (UnsafeMutableRawPointer(gp) - offset).assumingMemoryBound(to: CQuickDraw.QDGlobals.self)
     globals.pointee.randSeed = 1
     globals.pointee.screenBits = Screen.bitMap
-    let arrow = Graphite2D.Cursor.arrow
-    withUnsafeMutableBytes(of: &globals.pointee.arrow.data) { bytes in
-        bytes.withMemoryRebound(to: UInt16.self) { _ = $0.initialize(from: arrow.data) }
-    }
-    withUnsafeMutableBytes(of: &globals.pointee.arrow.mask) { bytes in
-        bytes.withMemoryRebound(to: UInt16.self) { _ = $0.initialize(from: arrow.mask) }
-    }
-    globals.pointee.arrow.hotSpot = arrow.hotSpot.c
+    globals.pointee.arrow = record(of: .arrow)
     globals.pointee.dkGray = Graphite2D.Pattern.darkGray.c
     globals.pointee.ltGray = Graphite2D.Pattern.lightGray.c
     globals.pointee.gray = Graphite2D.Pattern.gray.c
