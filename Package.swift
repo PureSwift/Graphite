@@ -30,6 +30,9 @@ import PackageDescription
 /// - `GraphiteControls`: the Control Manager: controls of the five kinds,
 ///   their values, parts and states, the window's list of them, and the
 ///   'CNTL' resources that define them.
+/// - `GraphiteAppearance`: the Appearance Manager's theme: its metrics,
+///   colors and fonts, and the shapes of its buttons, tracks, tabs, menus
+///   and windows.
 /// - `Graphite`: re-exports the modules above.
 ///
 /// Everything here depends only on the Swift standard library, the C
@@ -91,6 +94,10 @@ let package = Package(
         .library(
             name: "GraphiteControls",
             targets: ["GraphiteControls"]
+        ),
+        .library(
+            name: "GraphiteAppearance",
+            targets: ["GraphiteAppearance"]
         ),
         .library(
             name: "GraphiteDialogs",
@@ -185,6 +192,10 @@ let package = Package(
             dependencies: ["GraphiteCore", "Graphite2D"]
         ),
         .target(
+            name: "GraphiteAppearance",
+            dependencies: ["GraphiteCore", "Graphite2D"]
+        ),
+        .target(
             name: "GraphiteDialogs",
             dependencies: ["GraphiteCore", "GraphiteWindows", "GraphiteControls", "GraphiteResources", "GraphiteEvents"]
         ),
@@ -195,7 +206,7 @@ let package = Package(
         .target(name: "GraphiteMixedMode", dependencies: ["GraphiteCore", "GraphiteMemory"]),
         .target(
             name: "Graphite",
-            dependencies: ["GraphiteCore", "GraphiteTasks", "GraphiteFiles", "GraphiteResources", "GraphiteAutomation", "Graphite2D", "GraphiteText", "GraphiteSound", "GraphiteWindows", "GraphiteMenus", "GraphiteControls", "GraphiteDialogs", "GraphiteEvents"]
+            dependencies: ["GraphiteCore", "GraphiteTasks", "GraphiteFiles", "GraphiteResources", "GraphiteAutomation", "Graphite2D", "GraphiteText", "GraphiteSound", "GraphiteWindows", "GraphiteMenus", "GraphiteControls", "GraphiteAppearance", "GraphiteDialogs", "GraphiteEvents"]
         ),
         .testTarget(
             name: "GraphiteCoreTests",
@@ -232,6 +243,10 @@ let package = Package(
         .testTarget(
             name: "GraphiteWindowsTests",
             dependencies: ["GraphiteWindows", "GraphiteControls", "Graphite2D"]
+        ),
+        .testTarget(
+            name: "GraphiteAppearanceTests",
+            dependencies: ["GraphiteAppearance", "GraphiteCore", "Graphite2D"]
         ),
         .testTarget(
             name: "GraphiteMenusTests",
