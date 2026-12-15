@@ -46,7 +46,7 @@ import GraphiteFiles
 
     @Test func indexedCatInfoWalksPOSIXFoldersInHFSOrder() throws {
         let folder = TemporaryFolder()
-        let files = FileSystem(defaultFolder: folder.path)
+        let files = folder.fileSystem()
         for name in ["zeta", "File2", "Alpha", "File10", "beta"] { try files.createFile(at: folder.path + "/" + name) }
         var names: [PascalString] = []
         for index in 1 ... 5 {
