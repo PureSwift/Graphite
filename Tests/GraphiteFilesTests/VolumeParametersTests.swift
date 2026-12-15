@@ -21,7 +21,7 @@ import GraphiteFiles
     }
 
     @Test func answersAsMacOSDoesForEveryRequestSize() throws {
-        let files = FileSystem(defaultFolder: NSTemporaryDirectory())
+        let files = FileSystem(defaultFolder: NSTemporaryDirectory(), knowsUserFolders: false)
         for count in [0, 1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 32, 64] {
             let label = "VolParms by number, \(count) bytes"
             let line = try #require(Self.capture.first { $0.hasPrefix(label + " -> ") })
@@ -35,7 +35,7 @@ import GraphiteFiles
     }
 
     @Test func refusesAVolumeThatIsNotMounted() throws {
-        let files = FileSystem(defaultFolder: NSTemporaryDirectory())
+        let files = FileSystem(defaultFolder: NSTemporaryDirectory(), knowsUserFolders: false)
         for (label, volume) in [("VolParms by -1234", Int16(-1234)), ("VolParms by 99", 99)] {
             let outcome = files.volumeParameters(volume: volume, requestCount: 64)
             #expect(Self.capture.contains("\(label) -> \(outcome.result.code) act -7 touched 0"), "\(label)")
