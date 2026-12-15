@@ -77,7 +77,8 @@ public func DrawJustified(_ textPtr: UnsafeMutablePointer<CChar>?, _ textLength:
 @c @implementation
 public func PortionLine(_ textPtr: UnsafeMutablePointer<CChar>?, _ textLen: Int, _ styleRunPosition: Int16,
                         _ numer: CQuickDraw.Point, _ denom: CQuickDraw.Point) -> Int32 {
-    justifiedPortion(bytes(textPtr, textLen)).rawValue
+    guard let record = currentPort() else { return 0 }
+    return justifiedPortion(bytes(textPtr, textLen), size: characterSize(record), numerator: numer.h, denominator: denom.h).rawValue
 }
 
 @c @implementation
@@ -85,13 +86,13 @@ public func VisibleLength(_ textPtr: UnsafeMutablePointer<CChar>?, _ textLength:
     visibleLength(bytes(textPtr, textLength))
 }
 
-/// The characters to highlight for a selection: one range, and two that are
-/// empty, as text of one direction needs no more.
+/// The characters to highlight for a selection: one range, as it was given,
+/// and two that are empty, as text of one direction needs no more.
 @c @implementation
 public func HiliteText(_ textPtr: UnsafeMutablePointer<CChar>?, _ textLength: Int16, _ firstOffset: Int16, _ secondOffset: Int16,
                        _ offsets: UnsafeMutablePointer<OffPair>?) {
     guard let offsets else { return fail() }
-    offsets[0] = OffPair(offFirst: min(firstOffset, secondOffset), offSecond: max(firstOffset, secondOffset))
+    offsets[0] = OffPair(offFirst: firstOffset, offSecond: secondOffset)
     offsets[1] = OffPair(offFirst: 0, offSecond: 0)
     offsets[2] = OffPair(offFirst: 0, offSecond: 0)
 }
@@ -109,8 +110,9 @@ public func GetFormatOrder(_ ordering: FormatOrderPtr?, _ firstFormat: Int16, _ 
     }
 }
 
-/// `textWidth` is the room left on the line, and loses what the characters
-/// before the break take. `textOffset` is not zero for a line's first run.
+/// `textWidth` is the room left on the line, and comes back as what there is
+/// after the run, or -1 pixel if the line breaks for want of it. `textOffset`
+/// is not zero for a line's first run.
 @c @implementation
 public func StyledLineBreak(_ textPtr: UnsafeMutablePointer<CChar>?, _ textLen: Int32, _ textStart: Int32, _ textEnd: Int32,
                             _ flags: Int32, _ textWidth: UnsafeMutablePointer<Int32>?, _ textOffset: UnsafeMutablePointer<Int32>?) -> Int8 {
@@ -123,17 +125,18 @@ public func StyledLineBreak(_ textPtr: UnsafeMutablePointer<CChar>?, _ textLen: 
                                              width: Double(textWidth.pointee) / 65536, isFirstRun: textOffset.pointee != 0,
                                              fonts: Fonts.registry)
     textOffset.pointee = Int32(found.offset)
-    textWidth.pointee &-= GraphiteCore.Fixed(found.width).rawValue
+    textWidth.pointee = found.remaining.map { GraphiteCore.Fixed($0).rawValue } ?? -(1 << 16)
     return found.kind.rawValue
 }
 
 // MARK: Cutting text short
 
-/// The text cut to fit, and the result code for it.
+/// The text cut to fit, and the result code for it; none of it, with an error,
+/// where there is no room.
 private func cut(_ text: [UInt8], _ width: Int16, _ truncWhere: Int16) -> (text: [UInt8], code: Int16) {
     guard let record = currentPort(),
           let short = enginePort(record).truncated(text, to: Int(width), middle: truncWhere & Int16(truncMiddle) != 0,
-                                                   fonts: Fonts.registry) else { return (text, Int16(truncErr)) }
+                                                   fonts: Fonts.registry) else { return ([], Int16(truncErr)) }
     return (short, Int16(short == text ? notTruncated : truncated))
 }
 
