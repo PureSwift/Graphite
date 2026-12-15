@@ -3,7 +3,7 @@
 // port's pixels, clip region and visible region. A pattern's bits are
 // the foreground color and its clear bits the background color. Patterns
 // repeat from the origin of the port's local coordinates, as Mac OS 9.2.2
-// drew them.
+// drew them, or from where the port's patternOrigin puts it.
 
 import GraphiteCore
 
@@ -58,8 +58,9 @@ public extension Port {
                 for h in rect.left ..< rect.right {
                     let point = Point(v: v, h: h)
                     // A pixel pattern's pixel is drawn as a set bit of its own color.
-                    let own = pattern.tile?.color(at: point)
-                    let isSet = own == nil ? pattern.isSet(at: point) : true
+                    let place = point + patternOrigin
+                    let own = pattern.tile?.color(at: place)
+                    let isSet = own == nil ? pattern.isSet(at: place) : true
                     guard let existing = pixels.color(at: point) else { continue }
                     let color = mode.combine(isForeground: isSet, drawn: own ?? foreColor, existing: existing,
                                              fore: own ?? foreColor, back: backColor, opColor: opColor)

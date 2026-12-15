@@ -91,8 +91,23 @@ public func GetFontInfo(_ ip: UnsafeMutablePointer<CQuickDraw.FontInfo>?) {
     ip.pointee = CQuickDraw.FontInfo(ascent: metrics.ascent, descent: metrics.descent, widMax: metrics.widMax, leading: metrics.leading)
 }
 
-/// A black and white port has nowhere to keep it.
+/// A black and white port has nowhere to keep it. A color port's chExtra is in
+/// 4.12 fixed point, for each point of the text's size, so that it widens as
+/// the text does.
 @c @implementation
 public func CharExtra(_ Extra: Int32) {
-    _ = currentPort()
+    guard let record = currentPort(), record.isColor else { return }
+    // To the nearest, so that a whole number of pixels stays one.
+    let unit = 16 * Double(characterSize(record))
+    record.color.pointee.chExtra = Int16(clamping: Int((Double(Extra) / unit).rounded()))
+}
+
+/// The size text is drawn at: a TextSize of zero is 12 points.
+private func characterSize(_ record: PortRef) -> Int16 { record.txSize > 0 ? record.txSize : 12 }
+
+extension PortRef {
+    /// What CharExtra adds to each character at the port's size.
+    var characterExtra: GraphiteCore.Fixed {
+        isColor ? GraphiteCore.Fixed(rawValue: Int32(color.pointee.chExtra) * 16 * Int32(characterSize(self))) : GraphiteCore.Fixed(rawValue: 0)
+    }
 }

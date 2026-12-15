@@ -5,13 +5,13 @@ import CQuickDraw
 import GraphiteCore
 import Graphite2D
 
-private enum Seed {
+enum Seed {
     /// randSeed before InitGraf.
     nonisolated(unsafe) static var unbound: UInt32 = 1
 }
 
 /// The program's globals, which lie around its thePort; nil before InitGraf.
-private func globals() -> UnsafeMutablePointer<CQuickDraw.QDGlobals>? {
+func globals() -> UnsafeMutablePointer<CQuickDraw.QDGlobals>? {
     guard let thePort = CurrentPort.global,
           let offset = MemoryLayout<CQuickDraw.QDGlobals>.offset(of: \.thePort) else { return nil }
     return (UnsafeMutableRawPointer(thePort) - offset).assumingMemoryBound(to: CQuickDraw.QDGlobals.self)
@@ -109,7 +109,8 @@ public func RGB2HSV(_ p0: UnsafeMutablePointer<CQuickDraw.RGBColor>?, _ p1: Unsa
 
 // MARK: Accessors
 
-private func read<T>(_ port: CGrafPtr?, _ value: (PortRef) -> T) -> T? {
+/// What an accessor reads of a port; nil with QDError set without one.
+func read<T>(_ port: CGrafPtr?, _ value: (PortRef) -> T) -> T? {
     guard let port else {
         fail()
         return nil
@@ -118,19 +119,29 @@ private func read<T>(_ port: CGrafPtr?, _ value: (PortRef) -> T) -> T? {
     return value(PortRef(GrafPtr(OpaquePointer(port))))
 }
 
-@c @implementation
-public func GetPortBounds(_ p: CGrafPtr?, _ r: UnsafeMutablePointer<CQuickDraw.Rect>?) {
-    guard let r, let bounds = read(p, { $0.portRect }) else { return fail() }
-    r.pointee = bounds
+/// An accessor that fills in what it is given and returns it.
+func give<T>(_ port: CGrafPtr?, _ result: UnsafeMutablePointer<T>?, _ value: (PortRef) -> T?) -> UnsafeMutablePointer<T>? {
+    if let result, let value = read(port, value) ?? nil { result.pointee = value } else { fail() }
+    return result
+}
+
+/// The same for one of the port's regions, which is copied.
+func give(_ port: CGrafPtr?, _ result: RgnHandle?, _ region: (PortRef) -> RgnHandle?) -> RgnHandle? {
+    if let result, let region = (read(port, region) ?? nil).flatMap(RegionStorage.load) {
+        RegionStorage.store(region, in: result)
+    } else {
+        fail()
+    }
+    return result
 }
 
 @c @implementation
-public func GetPortVisibleRegion(_ p: CGrafPtr?, _ rgn: RgnHandle?) {
-    guard let rgn, let handle = read(p, { $0.visRgn }), let visible = handle.flatMap(RegionStorage.load) else {
-        return fail()
-    }
-    RegionStorage.store(visible, in: rgn)
+public func GetPortBounds(_ p: CGrafPtr?, _ r: UnsafeMutablePointer<CQuickDraw.Rect>?) -> UnsafeMutablePointer<CQuickDraw.Rect>? {
+    give(p, r) { $0.portRect }
 }
+
+@c @implementation
+public func GetPortVisibleRegion(_ p: CGrafPtr?, _ rgn: RgnHandle?) -> RgnHandle? { give(p, rgn) { $0.visRgn } }
 
 @c @implementation
 public func GetPortTextFont(_ p: CGrafPtr?) -> Int16 { read(p) { $0.txFont } ?? 0 }
@@ -152,15 +163,23 @@ public func GetPortBitMapForCopyBits(_ p: CGrafPtr?) -> UnsafeMutablePointer<CQu
 }
 
 @c @implementation
-public func GetRegionBounds(_ rgn: RgnHandle?, _ r: UnsafeMutablePointer<CQuickDraw.Rect>?) {
-    guard let r, let region = rgn?.pointee else { return fail() }
+public func GetRegionBounds(_ rgn: RgnHandle?, _ r: UnsafeMutablePointer<CQuickDraw.Rect>?) -> UnsafeMutablePointer<CQuickDraw.Rect>? {
+    guard let r, let region = rgn?.pointee else {
+        fail()
+        return r
+    }
     r.pointee = region.pointee.rgnBBox
     succeed()
+    return r
 }
 
 @c @implementation
-public func GetQDGlobalsScreenBits(_ bm: UnsafeMutablePointer<CQuickDraw.BitMap>?) {
-    guard let bm else { return fail() }
+public func GetQDGlobalsScreenBits(_ bm: UnsafeMutablePointer<CQuickDraw.BitMap>?) -> UnsafeMutablePointer<CQuickDraw.BitMap>? {
+    guard let bm else {
+        fail()
+        return nil
+    }
     bm.pointee = globals()?.pointee.screenBits ?? Screen.bitMap
     succeed()
+    return bm
 }

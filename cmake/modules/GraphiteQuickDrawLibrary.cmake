@@ -54,6 +54,7 @@ function(graphite_add_quickdraw_library)
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
   install(FILES
     ${source_dir}/CQuickDraw/include/Quickdraw.h
+    ${source_dir}/CQuickDraw/include/QuickdrawCarbon.h
     ${source_dir}/CQuickDraw/include/QuickDrawTypes.h
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/QuickDraw)
 endfunction()

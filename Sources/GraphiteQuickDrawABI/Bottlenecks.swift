@@ -261,5 +261,15 @@ public func SetStdCProcs(_ cProcs: UnsafeMutablePointer<CQuickDraw.CQDProcs>?) {
     guard let cProcs else { return fail() }
     cProcs.pointee = CQuickDraw.CQDProcs()
     UnsafeMutableRawPointer(cProcs).storeBytes(of: standardProcs(), as: CQuickDraw.QDProcs.self)
+    let opcode: QDOpcodeProcPtr = { StdOpcode($0, $1, $2, $3) }
+    cProcs.pointee.opcodeProc = unsafeBitCast(opcode, to: UnsafeMutablePointer<CChar>.self)
+    succeed()
+}
+
+/// What a picture's unknown opcodes do: nothing. DrawPicture skips them, and
+/// doesn't ask the port's opcodeProc.
+@c @implementation
+public func StdOpcode(_ fromRect: UnsafePointer<CQuickDraw.Rect>?, _ toRect: UnsafePointer<CQuickDraw.Rect>?, _ opcode: UInt16,
+                      _ version: Int16) {
     succeed()
 }

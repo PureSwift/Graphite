@@ -113,8 +113,8 @@ public extension Port {
     }
 
     /// Where each character goes from the pen: its advance, the style's
-    /// extra, CharExtra for every one and SpaceExtra for spaces. A carriage
-    /// return takes no room.
+    /// extra, SpaceExtra for spaces and CharExtra for the others, which is how
+    /// Imaging With QuickDraw has them. A carriage return takes no room.
     private func layOut(_ characters: some Sequence<Unicode.Scalar>, fonts: FontRegistry) -> Layout {
         let face = fonts.face(family: text.font, style: TextStyle(rawValue: text.face))
         let style = synthesizedStyle(for: face)
@@ -137,7 +137,7 @@ public extension Port {
             }
             guard let glyph = face.glyph(for: character, size: native) ?? SystemFont.shared.glyph(for: character, size: native) else { continue }
             glyphs.append(Placed(glyph: glyph, x: x))
-            x += Double(glyph.advance + extra) + characterExtra + (character == " " ? spaceExtra : 0)
+            x += Double(glyph.advance + extra) + (character == " " ? spaceExtra : characterExtra)
         }
         return Layout(face: face, style: style, glyphs: glyphs, width: max(0, x), size: size, native: native)
     }

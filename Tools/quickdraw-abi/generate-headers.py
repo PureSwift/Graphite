@@ -7,7 +7,8 @@
 (https://github.com/autc04/multiversal, MIT): declarations written from the
 clean-room Executor, not from Apple's headers. This reads its MacTypes,
 QuickDraw and CQuickDraw definitions and writes Sources/CQuickDraw/include's
-QuickDrawTypes.h and Quickdraw.h. The headers are committed, so building needs
+QuickDrawTypes.h and Quickdraw.h, which includes the hand-written
+QuickdrawCarbon.h. The headers are committed, so building needs
 neither multiversal nor this script. It needs Ruby, to read the YAML.
 
 The layouts are the host's: pointers are as wide as the host's, and members are
@@ -36,6 +37,12 @@ APPLE = {
     "ProcPtr", "ResType", "SInt16", "SInt32", "SInt8", "ScriptCode", "SignedByte", "Size", "Str15", "Str255", "Str31", "Str32",
     "Str63", "StringHandle", "StringPtr", "Style", "UInt16", "UInt32", "UInt8", "UniversalProcPtr", "bold",
     "condense", "extend", "italic", "noErr", "normal", "outline", "shadow", "underline",
+}
+# The accessors that on Mac OS return what they were given to fill, where
+# multiversal has them return nothing.
+RETURNS = {
+    "GetPortBounds": "Rect*", "GetPortVisibleRegion": "RgnHandle", "GetRegionBounds": "Rect*",
+    "GetQDGlobalsScreenBits": "BitMap*",
 }
 # QuickDraw names these from other managers' headers.
 EXTRA_TYPES = "typedef GrafPtr WindowPtr;\n#ifndef __APPLE__\ntypedef long (*ProcPtr)(void);\n#endif\n"
@@ -139,14 +146,15 @@ class Header:
             if self.new(function["name"]):
                 args = ", ".join(declare(a.get("name", f"p{i}"), a["type"])
                                  for i, a in enumerate(function.get("args", []))) or "void"
-                self.body.append(f"extern {function.get('return', 'void')} {function['name']}({args});")
+                result = RETURNS.get(function["name"], function.get("return", "void"))
+                self.body.append(f"extern {result} {function['name']}({args});")
 
-    def write(self, path: pathlib.Path, guard: str, includes: str) -> None:
+    def write(self, path: pathlib.Path, guard: str, includes: str, after: str = "") -> None:
         path.write_text(
             f"{PREAMBLE}\n#ifndef {guard}\n#define {guard}\n\n{includes}\n"
             "#ifdef __cplusplus\nextern \"C\" {\n#endif\n\n"
             + "\n".join(self.forward) + "\n\n" + "\n\n".join(self.body)
-            + "\n\n#ifdef __cplusplus\n}\n#endif\n\n#endif\n")
+            + "\n\n#ifdef __cplusplus\n}\n#endif\n\n" + after + "#endif\n")
 
 
 def main() -> None:
@@ -168,7 +176,8 @@ def main() -> None:
             quickdraw.add(entry)
             if entry.get("typedef", {}).get("name") == "GrafPtr":
                 quickdraw.body.append(EXTRA_TYPES.strip())
-    quickdraw.write(OUTPUT / "Quickdraw.h", "GRAPHITE_QUICKDRAW_H", '#include "QuickDrawTypes.h"\n')
+    quickdraw.write(OUTPUT / "Quickdraw.h", "GRAPHITE_QUICKDRAW_H", '#include "QuickDrawTypes.h"\n',
+                    '/* What Carbon added, written by hand. */\n#include "QuickdrawCarbon.h"\n\n')
     (HERE / "LICENSE.multiversal").write_text((directory / "COPYING").read_text())
 
 

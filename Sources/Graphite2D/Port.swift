@@ -98,6 +98,11 @@ public final class Port {
     public var backPattern: Pattern = .white
     public var fillPattern: Pattern = .black
 
+    /// QDSetPatternOrigin: added to a point of the port's plane to find the
+    /// pixel of a pattern drawn there. After SetOrigin(10, 10), (-10, -10)
+    /// lines patterns up with the port's top left as before.
+    public var patternOrigin = Point(v: 0, h: 0)
+
     /// clipRgn: drawing is kept inside it. A new port's is as wide as can
     /// be.
     public var clipRegion = Region(rect: Rect(top: -32767, left: -32767, bottom: 32767, right: 32767))

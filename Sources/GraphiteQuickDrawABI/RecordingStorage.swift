@@ -43,6 +43,34 @@ struct Recordings {
     /// Drops a port's recordings, for InitPort and ClosePort.
     static func forget(_ port: GrafPtr) {
         open[UnsafeMutableRawPointer(port)] = nil
+        PortExtras.forget(port)
+    }
+
+    /// Recordings a program has taken out of a port, by the handle it was
+    /// given for each.
+    nonisolated(unsafe) private static var taken: [CHandle: Recordings] = [:]
+
+    /// SwapPortRegionSaveHandle and the rest: takes one of the port's
+    /// recordings out of it, for a handle that stands for it, and puts in the
+    /// one another such handle stands for. NULL is no recording.
+    static func swap<T>(_ recording: WritableKeyPath<Recordings, T?>, of port: GrafPtr, for handle: CHandle?) -> CHandle? {
+        var current = Recordings[port]
+        var result: CHandle?
+        if let value = current[keyPath: recording] {
+            let stand = CHandle.allocate(capacity: 1)
+            stand.initialize(to: nil)
+            taken[stand, default: Recordings()][keyPath: recording] = value
+            result = stand
+        }
+        current[keyPath: recording] = nil
+        // Only a handle made here, and for this kind of recording.
+        if let handle, let value = taken[handle]?[keyPath: recording] {
+            current[keyPath: recording] = value
+            taken[handle] = nil
+            handle.deallocate()
+        }
+        Recordings[port] = current
+        return result
     }
 
     /// Stops ClosePoly from filling a handle that is being freed.

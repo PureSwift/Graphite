@@ -189,9 +189,24 @@ struct PortRef {
     /// The procedures a program installed; a CQDProcs starts as a QDProcs
     /// does.
     var procs: CQuickDraw.QDProcs? {
-        let record = isColor ? color.pointee.grafProcs.map { UnsafeMutableRawPointer($0) }
-            : pointer.pointee.grafProcs.map { UnsafeMutableRawPointer($0) }
-        return record?.load(as: CQuickDraw.QDProcs.self)
+        grafProcs.map { UnsafeMutableRawPointer($0).load(as: CQuickDraw.QDProcs.self) }
+    }
+
+    /// Where they are. A GrafPort's are only a QDProcs.
+    var grafProcs: UnsafeMutablePointer<CQuickDraw.CQDProcs>? {
+        get {
+            isColor ? color.pointee.grafProcs
+                : pointer.pointee.grafProcs.map { UnsafeMutableRawPointer($0).assumingMemoryBound(to: CQuickDraw.CQDProcs.self) }
+        }
+        nonmutating set {
+            if isColor {
+                color.pointee.grafProcs = newValue
+            } else {
+                pointer.pointee.grafProcs = newValue.map {
+                    UnsafeMutableRawPointer($0).assumingMemoryBound(to: CQuickDraw.QDProcs.self)
+                }
+            }
+        }
     }
 
     var polySave: CHandle? {
