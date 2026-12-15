@@ -17,7 +17,7 @@ import GraphiteFiles
 
     @Test func mountsAndListsVolumes() throws {
         let folder = TemporaryFolder()
-        let files = FileSystem(defaultFolder: folder.path)
+        let files = folder.fileSystem()
         let disk = try catalog()
         try files.mount(disk)
         #expect(files.mountedVolumes == [-100, -101])
@@ -34,7 +34,7 @@ import GraphiteFiles
 
     @Test func callsGoToTheVolumeTheyName() throws {
         let folder = TemporaryFolder()
-        let files = FileSystem(defaultFolder: folder.path)
+        let files = folder.fileSystem()
         try files.mount(catalog())
         // A catalog volume, by number; its folder 0 is its root while the
         // POSIX volume is the default.
@@ -56,7 +56,7 @@ import GraphiteFiles
 
     @Test func theDefaultVolumeCanBeACatalog() throws {
         let folder = TemporaryFolder()
-        let files = FileSystem(defaultFolder: folder.path)
+        let files = folder.fileSystem()
         try files.mount(catalog())
         #expect(files.defaultVolume == -100)
         try files.setDefaultDirectory(volume: -101, directory: DirectoryID(17))
@@ -85,7 +85,7 @@ import GraphiteFiles
 
     @Test func forksOpenOnTheirVolume() throws {
         let folder = TemporaryFolder()
-        let files = FileSystem(defaultFolder: folder.path)
+        let files = folder.fileSystem()
         try files.mount(catalog())
         let fromCatalog = try files.open(FileSpec(volume: -101, parent: .root, name: "BBEdit"), fork: .data, permission: .read)
         #expect(fromCatalog.fork.size == 3)
