@@ -139,7 +139,9 @@ func enginePort(_ record: PortRef) -> Graphite2D.Port {
                                    mode: TransferMode(rawValue: record.pnMode), pattern: record.penPattern,
                                    visibility: record.pnVis)
     port.text = Graphite2D.TextSettings(font: record.txFont, face: record.txFace, size: record.txSize,
-                                        mode: TransferMode(rawValue: record.txMode), spaceExtra: Fixed(rawValue: record.spExtra))
+                                        mode: TransferMode(rawValue: record.txMode), spaceExtra: GraphiteCore.Fixed(rawValue: record.spExtra),
+                                        characterExtra: record.characterExtra)
+    port.patternOrigin = PortExtras[record.pointer].patternOrigin
     if record.isColor {
         port.foreColor = Graphite2D.RGBColor(record.color.pointee.rgbFgColor)
         port.backColor = Graphite2D.RGBColor(record.color.pointee.rgbBkColor)
