@@ -357,3 +357,46 @@ every plot pixel for pixel into a white 48 by 48 GWorld.
   rule; `GetIconFamilyData` of 'PICT' makes a picture; an IconRef's 16-pixel
   and selected plots go through Core Graphics; and a generic IconRef's
   address is reused.
+
+## The Appearance Manager and HITheme
+
+`Appearance-macos-10.5.8-ppc.txt` is what `AppearanceCapture.c` printed on
+the same Mac OS X 10.5.8 in UTM, built as
+
+    gcc -arch ppc -mmacosx-version-min=10.5 -std=gnu99 -O2 \
+        AppearanceCapture.c -framework Carbon -o AppearanceCapture
+
+and run from Terminal in `/tmp`, with the blue Aqua appearance and Lucida
+Grande; two runs printed the same. It records numbers in full, and of
+drawing only the area drawn over and how many pixels changed, not Aqua's
+artwork. `GraphiteAppearanceTests/AppearanceCaptureTests` prints the same
+lines from `GraphiteAppearance` and compares them, and `ThemeDrawingTests`
+checks that Graphite's flat drawing of each piece stays
+within the area the Mac drew over.
+
+- Metrics 0 to 141 are fixed numbers; 142 and up are -50. Brushes -5 to -1
+  and 1 to 59 have a QuickDraw color, others -30560; their CGColors are the
+  same, but for the window's gray (232) behind the window brushes, and the
+  sheet and drawer brushes' alphas. A text color past the list is -30563.
+  A brush's text color pairs brushes 1 to 6 active and inactive; others
+  answer -30568.
+- Cursors 0 to 22; only 7 and 11 to 14 animate, others -30565.
+- Theme fonts 0 to 8 and 100 to 109 are Lucida Grande at 9 to 14 points;
+  a line is 11, 12, 13, 15, 16 or 17 high by size. A text's height is its
+  lines times that; its baseline is the ascent less the height.
+- A button's content and background follow its kind and the rectangle's
+  height: a push button under 20 high is the small one, a popup button
+  picks its own size; check boxes, radio buttons and disclosure triangles
+  center their mark on the left. Inset bevels and rounded buttons have no
+  shape (-18057).
+- A scroll bar's thumb is at least 26 (small: 20), its length in proportion
+  to the view; its value rounds half up. Its arrows sit together at the end.
+  Sliders' thumbs and tick marks follow fixed tables by size and direction.
+- Window regions follow the type: a document title bar is 22 high, a
+  utility one 16, its buttons 11 by 12; plain dialogs, shadows and popups
+  answer -50.
+- Where this Mac answers otherwise than Graphite does: the first rows of
+  some push, mini push, incDec and large round buttons; a tall radio
+  button's focus; push buttons too narrow for their ends; a small slider's
+  stray pixels and a mini slider's page part at the thumb's start; and a
+  check box's 0x10 adornment, which is -192.
