@@ -137,12 +137,12 @@ too (`ReferenceTests/Retro68/GWorldCapture.c`); what differs is listed below.
 9.2.2 gave on every captured line
 (`ReferenceTests/Retro68/UtilitiesCapture.c`).
 
-Nothing Carbon added has been compared yet. Those calls follow Apple's
-documentation, and where it says nothing they are a guess: that
-`CreateNewPort` makes its port current, the rounding in `MeasureJustified`, the
-`chExtra` that `CharExtra` leaves, and the result codes for what isn't a port
-or a region. `ReferenceTests/Carbon/QuickDrawAccessorsCapture.c` prints them
-all, from Carbon or from this library, to settle it.
+What Carbon added is compared with Mac OS X 10.5.8's, through
+`ReferenceTests/Carbon/QuickDrawAccessorsCapture.c` built against Carbon and
+against this library. Besides the font's widths, what differs is deliberate:
+`NewGWorldFromPtr` refuses a world without pixels or with rows too short for it,
+`QDRestoreRegionBits` restores an offscreen port's pixels, and a text size of
+zero is Mac OS 9's 12 points.
 
 The programs below were also built against this library and their output
 compared with Mac OS 9.2.2's. What differed:

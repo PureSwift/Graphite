@@ -263,7 +263,7 @@ static void coordinates(void)
     CHECK(calls == 5 && rows[1] == 1001 && rows[2] == 20 && rows[3] == 0);
     calls = 0;
     stop = 2;
-    CHECK(QDRegionToRects(rgn, kQDParseRegionFromTopLeft, upp, &calls) == 1234 && calls == 2);
+    CHECK(QDRegionToRects(rgn, kQDParseRegionFromTopLeft, upp, &calls) == noErr && calls == 3);
     DisposeRegionToRectsUPP(upp);
     DisposeRgn(rgn);
     DisposeRgn(hole);
@@ -303,7 +303,7 @@ static void pixels(void)
     CHECK(LockPortBits((GrafPtr)port) == noErr && UnlockPortBits((GrafPtr)port) == noErr);
     CHECK(!QDIsPortBuffered(port) && !QDIsPortBufferDirty(port));
     SetRectRgn(rgn, 1, 1, 5, 5);
-    CHECK(QDSetDirtyRegion(port, rgn) == noErr && QDAddRegionToDirtyRegion(port, rgn) == noErr);
+    CHECK(QDSetDirtyRegion(port, rgn) == paramErr && QDAddRegionToDirtyRegion(port, rgn) == noErr);
     CHECK(QDAddRectToDirtyRegion(port, &r) == noErr && QDGetDirtyRegion(port, rgn) == noErr && EmptyRgn(rgn));
 
     SetRect(&r, 0, 0, 20, 20);
@@ -381,10 +381,10 @@ static void text(void)
     CHECK(locations[0] == 0 && locations[2] == TextWidth(line, 0, 2) && locations[3] == TextWidth(line, 0, 3) + 3);
     CHECK(locations[7] == plain + 6);
     for (i = 0; i <= length; i++) CHECK(CharToPixel(line, length, 0x60000, i, 1, onlyStyleRun, one, one) == locations[i]);
-    CHECK(PixelToChar(line, length, 0x60000, 0, &leading, &left, onlyStyleRun, one, one) == 0 && leading && left == -0x10000);
+    CHECK(PixelToChar(line, length, 0x60000, 0, &leading, &left, onlyStyleRun, one, one) == 0 && !leading && left == -0x10000);
     CHECK(PixelToChar(line, length, 0x60000, (Fixed)(locations[4] - 1) << 16, &leading, &left, onlyStyleRun, one, one) == 4 && !leading);
     CHECK(PixelToChar(line, length, 0x60000, (Fixed)(plain + 10) << 16, &leading, &left, onlyStyleRun, one, one) == 7 && left == 0x40000);
-    CHECK(PortionLine(line, length, onlyStyleRun, one, one) == 0x20000 && VisibleLength("ab  ", 4) == 2);
+    CHECK(PortionLine(line, length, onlyStyleRun, one, one) == 2 * 0x6000 && VisibleLength("ab  ", 4) == 2);
 
     SetStdCProcs(&procs);
     procs.textProc = upp;
@@ -404,7 +404,7 @@ static void text(void)
     DisposeQDRectUPP(rectUPP);
 
     HiliteText(line, length, 5, 2, offsets);
-    CHECK(offsets[0].offFirst == 2 && offsets[0].offSecond == 5 && offsets[1].offFirst == offsets[1].offSecond);
+    CHECK(offsets[0].offFirst == 5 && offsets[0].offSecond == 2 && offsets[1].offFirst == offsets[1].offSecond);
     GetFormatOrder((FormatOrderPtr)order, 1, 4, 0, NewStyleRunDirectionUPP(secondIsRightToLeft), NULL);
     CHECK(order[0] == 1 && order[1] == 3 && order[2] == 2 && order[3] == 4);
     GetFormatOrder((FormatOrderPtr)order, 1, 4, 1, NewStyleRunDirectionUPP(secondIsRightToLeft), NULL);
@@ -417,7 +417,7 @@ static void text(void)
     CHECK(StyledLineBreak(line, length, 0, length, 0, &left, &offset) == smBreakOverflow && offset == 7 && left == 0x50000);
     left = (Fixed)(TextWidth("wonder", 0, 6)) << 16;
     offset = 1;
-    CHECK(StyledLineBreak("wonderful", 9, 0, 9, 0, &left, &offset) == smBreakChar && offset == 6);
+    CHECK(StyledLineBreak("wonderful", 9, 0, 9, 0, &left, &offset) == smBreakChar && offset == 5);
     left = (Fixed)(TextWidth("wonder", 0, 6)) << 16;
     offset = 0;
     CHECK(StyledLineBreak("wonderful", 9, 0, 9, 0, &left, &offset) == smBreakWord && offset == 0);
@@ -433,10 +433,10 @@ static void text(void)
     CHECK(r.top < 0 && r.bottom > 0 && r.right - r.left == TextWidth("ab", 0, 2));
 
     /* CharExtra widens every character but a space, and more at a larger
-     * size. */
+     * size. Rounded down, so 2 points on three of them come to 5. */
     plain = TextWidth("ab c", 0, 4);
     CharExtra(0x20000);
-    CHECK(TextWidth("ab c", 0, 4) == plain + 6 && GetPortChExtra(port) != 0);
+    CHECK(TextWidth("ab c", 0, 4) == plain + 5 && GetPortChExtra(port) != 0);
     TextSize(24);
     CharExtra(0);
     plain = TextWidth("ab c", 0, 4);
