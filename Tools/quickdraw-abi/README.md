@@ -9,6 +9,7 @@ the host's width and structures are naturally aligned, so nothing built for
 | Where | What |
 | --- | --- |
 | `Sources/CQuickDraw/include` | `Quickdraw.h` and `QuickDrawTypes.h`, generated from Retro68's MIT-licensed [Multiversal Interfaces](https://github.com/autc04/multiversal) (`LICENSE.multiversal`), not from Apple's headers |
+| `Sources/CQuickDraw/include/QuickdrawCarbon.h` | what Carbon added, written by hand from Apple's documentation; `Quickdraw.h` includes it |
 | `Sources/CQuickDraw` | the generated stubs and export lists |
 | `Sources/GraphiteQuickDrawABI` | the functions written in Swift, one `@c @implementation` each |
 | `cmake/modules/GraphiteQuickDrawLibrary.cmake` | the library to install |
@@ -25,7 +26,11 @@ sh Tools/quickdraw-abi/check-exports.sh build/lib/libQuickDraw.dylib   # or .so
 cmake --build build && cmake --install build --prefix <prefix>   # installs all of Graphite
 cc -I<prefix>/include/QuickDraw Tools/quickdraw-abi/conformance/pure.c -L<prefix>/lib -lQuickDraw
 cc -I<prefix>/include/QuickDraw Tools/quickdraw-abi/conformance/drawing.c -L<prefix>/lib -lQuickDraw
+cc -I<prefix>/include/QuickDraw Tools/quickdraw-abi/conformance/carbon.c -L<prefix>/lib -lQuickDraw
 ```
+
+On Linux, the Files library that Graphite2D links needs swift-system installed
+as the module `System`.
 
 `swift build --product QuickDraw` builds the same code for development, without
 the soname or the export list.
@@ -33,8 +38,9 @@ the soname or the export list.
 ## Adding a function
 
 Write it in `Sources/GraphiteQuickDrawABI`, add its name to `implemented.txt`,
-and run `python3 Tools/quickdraw-abi/generate-abi.py`, which drops its stub. The
-headers change only through `generate-headers.py <multiversal>`.
+and run `python3 Tools/quickdraw-abi/generate-abi.py`, which drops its stub. `Quickdraw.h` and `QuickDrawTypes.h` change only through
+`generate-headers.py <multiversal>`; a function Multiversal doesn't have is
+declared in `QuickdrawCarbon.h`.
 
 ## What is implemented
 
@@ -78,13 +84,40 @@ headers change only through `generate-headers.py <multiversal>`.
   conversions between RGB and CMY, HSL and HSV;
 - the accessors `GetPortBounds`, `GetPortVisibleRegion`, `GetPortTextFont`,
   `GetPortTextSize`, `GetPortTextFace`, `GetPortBitMapForCopyBits`,
-  `GetRegionBounds` and `GetQDGlobalsScreenBits`.
+  `GetRegionBounds` and `GetQDGlobalsScreenBits`, and the rest of Carbon's, for
+  a port's fields, its recordings and QuickDraw's globals;
+- `CreateNewPort`, `DisposePort`, `QDSwapPort` and `NewGWorldFromPtr`, whose
+  pixels stay the program's;
+- `QDLocalToGlobalPoint` and the like for rectangles and regions, `DeltaPoint`,
+  `SlopeFromAngle`, `AngleFromSlope` and the pattern origin;
+- `QDRegionToRects`, and `QDSaveRegionBits` and `QDRestoreRegionBits`;
+- a line of text: `PixelToChar`, `CharToPixel`, `MeasureJustified`,
+  `DrawJustified`, `PortionLine`, `VisibleLength`, `HiliteText`,
+  `GetFormatOrder`, `StyledLineBreak`, `TruncString`, `TruncText` and
+  `QDTextBounds`;
+- `PackBits` and `UnpackBits`;
+- `New…UPP`, `Dispose…UPP` and `Invoke…UPP` for QuickDraw's routine types: a
+  UPP is the routine's own address.
 
 Every function in `symbols.txt` is written, so there are no stubs. Some can do
 nothing useful here and report that instead: there is no Resource Manager, so
-`GetCCursor`, `GetPixPat`, `GetNewPalette` and a `GetCTable` of an unknown ID
-give NULL; there is no display, so the cursor, `ActivatePalette` and `GetColor`
-change nothing on screen.
+`GetCCursor`, `GetPixPat`, `GetNewPalette`, `GetPicture`, `GetPattern`,
+`GetCursor` and a `GetCTable` of an unknown ID give NULL; there is no display, so the cursor, `ActivatePalette` and `GetColor`
+change nothing on screen. Drawing goes straight to a port's pixels, so
+`QDIsPortBuffered` is false and the dirty region is always empty. The text flags
+and antialiasing are kept and given back, and change nothing.
+
+## What is left out
+
+- Core Graphics (`QDBeginCGContext`, `CreateCGContextForPort`, `QDPict…`),
+  ColorSync, and `CreateNewPortForCGDisplayID`;
+- cursors by name, from pixel maps or scaled, and `QDDisplayWaitCursor`;
+- the `LM…` low-memory accessors;
+- `RgnToHandle` and `HandleToRgn`, as there are no Memory Manager handles;
+- `GetPortCustomXFerProc`, `SetPortCustomXFerProc` and `StandardGlyphs`;
+- the Font Manager's, ATSUI's and the Display Manager's headers.
+
+## What was compared with a Macintosh
 
 The behaviour is Graphite's engine's. The port, pen and text-setting calls
 replay what Mac OS 9.2.2 left in a GrafPort
@@ -102,7 +135,14 @@ differ in bold condensed text and at 9 points. Graphics worlds are compared
 too (`ReferenceTests/Retro68/GWorldCapture.c`); what differs is listed below.
 `Random`, `StuffHex`, `PtToAngle` and the color conversions give what Mac OS
 9.2.2 gave on every captured line
-(`ReferenceTests/Retro68/UtilitiesCapture.c`); the accessors were not captured.
+(`ReferenceTests/Retro68/UtilitiesCapture.c`).
+
+Nothing Carbon added has been compared yet. Those calls follow Apple's
+documentation, and where it says nothing they are a guess: that
+`CreateNewPort` makes its port current, the rounding in `MeasureJustified`, the
+`chExtra` that `CharExtra` leaves, and the result codes for what isn't a port
+or a region. `ReferenceTests/Carbon/QuickDrawAccessorsCapture.c` prints them
+all, from Carbon or from this library, to settle it.
 
 The programs below were also built against this library and their output
 compared with Mac OS 9.2.2's. What differed:
@@ -145,7 +185,9 @@ every host. It differs from a Macintosh's in that:
 - disposing of the world that is the current port leaves no current port, so
   drawing does nothing until one is set.
 
-`CharExtra` still does nothing, in a color port too.
+`CharExtra` needs a color port, as a `GrafPort` has no field for it. It widens
+every character but a space, in proportion to `TextSize`, and is rounded to
+1/4096 of a point.
 
 ## Structures and ownership
 
@@ -166,8 +208,9 @@ The program reads QuickDraw's structures, so their layout is part of the API.
 
 - `GrafPort` is the program's own record, in the host's layout: a program may
   write its fields. The library keeps nothing about a port outside it but what
-  `OpenRgn` and `OpenPoly` are recording, until they are closed or the port is
-  initialized or closed; `rgnSave` and `polySave` are only marked.
+  `OpenRgn` and `OpenPoly` are recording, until they are closed, and its
+  pattern origin and text flags, until the port is initialized or closed;
+  `rgnSave` and `polySave` are only marked.
   `OpenPort` makes `visRgn` and `clipRgn`; `ClosePort` frees them and sets them
   to NULL, so drawing in a closed port that is still current does nothing.
 - `InitGraf` takes the address of a `QDGlobals`' `thePort` and fills in the
