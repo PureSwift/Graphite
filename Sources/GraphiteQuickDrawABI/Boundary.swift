@@ -1,6 +1,9 @@
 // What crosses between QuickDraw's C structures and Graphite's types. Both
 // have a Point, a Rect and a Region, so the C ones are named for what they are.
 
+#if canImport(Darwin)
+import Darwin
+#endif
 import CQuickDraw
 import GraphiteCore
 import Graphite2D
@@ -24,9 +27,15 @@ func fail(_ code: Int16 = QuickDrawError.parameter) { cquickdraw_set_error(code)
 #if canImport(Darwin)
 public typealias QDBoolean = Bool
 func boolean(_ value: Bool) -> QDBoolean { value }
+/// The same in memory and in what a program's routine returns.
+public typealias QDStoredBoolean = DarwinBoolean
+func boolean(_ value: DarwinBoolean) -> QDBoolean { value.boolValue }
 #else
 public typealias QDBoolean = UInt8
 func boolean(_ value: Bool) -> QDBoolean { value ? 1 : 0 }
+public typealias QDStoredBoolean = UInt8
+extension UInt8 { init(_ value: Bool) { self = value ? 1 : 0 } }
+func boolean(_ value: UInt8) -> QDBoolean { value }
 #endif
 
 extension GraphiteCore.Point {
