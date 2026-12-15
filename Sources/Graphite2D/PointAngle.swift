@@ -26,15 +26,14 @@ private let margin = 501
 
 /// SlopeFromAngle: the slope QuickDraw keeps for a whole angle, in 16.16 fixed
 /// point. Angles from 1 to 89 give the negative of the table's slope, 90 gives
-/// the largest, and 91 to 180 give the slope of the supplementary angle. Only 0
-/// through 180 were captured; others give 0.
+/// the largest, and 91 to 180 give the slope of the supplementary angle. Others
+/// are a half turn or more from those.
 public func slope(fromAngle angle: Int16) -> Int32 {
+    let angle = (Int(angle) % 180 + 180) % 180
     switch angle {
-    case 0: return 0
-    case 1..<90: return -Int32(slopes[Int(angle)])
+    case ..<90: return -Int32(slopes[angle])
     case 90: return .max
-    case 91...180: return Int32(slopes[180 - Int(angle)])
-    default: return 0
+    default: return Int32(slopes[180 - angle])
     }
 }
 
