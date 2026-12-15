@@ -110,17 +110,27 @@ struct MapStorage {
     let map: PixMapHandle
     let memory: UnsafeMutableRawPointer
     let table: CTabHandle
+    /// Whether the memory is the library's and not the program's, as
+    /// NewGWorldFromPtr's is.
+    let ownsMemory: Bool
 
     /// White indexed pixels or black direct ones, in a map as NewGWorld
-    /// makes it.
-    init?(bounds: CRect, depth: Int, colorTable: CTabHandle?) {
+    /// makes it. With `pixels`, the map is over those instead, as they are.
+    init?(bounds: CRect, depth: Int, colorTable: CTabHandle?,
+          pixels: (base: UnsafeMutableRawPointer, rowBytes: Int)? = nil) {
         let rect = GraphiteCore.Rect(bounds)
-        let row = rowBytes(width: rect.width, depth: depth)
+        let row = pixels?.rowBytes ?? rowBytes(width: rect.width, depth: depth)
         // rowBytes shares its word with the flags.
         guard row < 0x4000 else { return nil }
-        let size = row * rect.height
-        memory = UnsafeMutableRawPointer.allocate(byteCount: size, alignment: 16)
-        memory.initializeMemory(as: UInt8.self, repeating: 0, count: size)
+        if let pixels {
+            guard row >= (rect.width * depth + 7) / 8 else { return nil }
+            memory = pixels.base
+        } else {
+            let size = row * rect.height
+            memory = UnsafeMutableRawPointer.allocate(byteCount: size, alignment: 16)
+            memory.initializeMemory(as: UInt8.self, repeating: 0, count: size)
+        }
+        ownsMemory = pixels == nil
         if depth <= 8 {
             let standard = Graphite2D.ColorTable.standard(depth: depth)?.colors ?? []
             let theirs = colors(of: colorTable)
@@ -147,7 +157,7 @@ struct MapStorage {
     func free() {
         disposeHandle(map)
         disposeHandle(table)
-        memory.deallocate()
+        if ownsMemory { memory.deallocate() }
     }
 }
 
@@ -240,8 +250,8 @@ final class World {
         let record = new.map.pointee!.pointee
         old.map.pointee!.pointee = record
         disposeHandle(new.map)
-        storage = MapStorage(map: old.map, memory: new.memory, table: new.table)
-        old.memory.deallocate()
+        storage = MapStorage(map: old.map, memory: new.memory, table: new.table, ownsMemory: new.ownsMemory)
+        if old.ownsMemory { old.memory.deallocate() }
         disposeHandle(old.table)
         deviceChanged()
         colorsChanged()
@@ -266,7 +276,8 @@ final class World {
 }
 
 extension MapStorage {
-    init(map: PixMapHandle, memory: UnsafeMutableRawPointer, table: CTabHandle) {
+    init(map: PixMapHandle, memory: UnsafeMutableRawPointer, table: CTabHandle, ownsMemory: Bool) {
+        self.ownsMemory = ownsMemory
         self.map = map
         self.memory = memory
         self.table = table
