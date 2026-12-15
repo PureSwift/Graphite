@@ -57,3 +57,29 @@ func startPOSIXThread(_ body: @escaping @Sendable () -> Void) -> Bool {
     if error != 0 { Unmanaged<ThreadBody>.fromOpaque(context).release() }
     return error == 0
 }
+
+/// Ready order for a cooperative Thread Manager task. The host owns the
+/// stacks and transfers control only after choosing a runnable thread.
+public struct CooperativeThreads: Sendable {
+    private var ready: [UInt32] = []
+    private var stopped: Set<UInt32> = []
+
+    public init() {}
+
+    public mutating func add(_ id: UInt32, suspended: Bool = false) {
+        remove(id)
+        if suspended { stopped.insert(id) } else { ready.append(id) }
+    }
+
+    public mutating func remove(_ id: UInt32) {
+        ready.removeAll { $0 == id }
+        stopped.remove(id)
+    }
+
+    public func next(after current: UInt32, preferred: UInt32 = 0) -> UInt32? {
+        if preferred != 0 { return ready.contains(preferred) ? preferred : nil }
+        guard !ready.isEmpty else { return nil }
+        guard let index = ready.firstIndex(of: current) else { return ready.first }
+        return ready[(index + 1) % ready.count]
+    }
+}
