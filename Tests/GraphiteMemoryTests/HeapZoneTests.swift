@@ -81,6 +81,16 @@ import GraphiteMemory
         #expect(try memory.load32(handle) == after && zone.handleSize(handle) == 4)
     }
 
+    @Test func maxMemPurgesAndGivesTheLargestBlock() throws {
+        let (zone, memory) = zone(size: 1024)
+        let handle = try zone.newHandle(200)
+        try zone.update(handle, setting: .purgeable, clearing: [])
+        let largest = try zone.maxMem()
+        #expect(largest == zone.largestBlock)
+        // Purged: its master pointer is nil.
+        #expect(try memory.load32(handle) == 0)
+    }
+
     @Test func compactionSlidesUnlockedBlocksDown() throws {
         let (zone, memory) = zone(size: 1024)
         // 256 bytes of master pointers, then three 200-byte handles.
