@@ -86,6 +86,10 @@ let package = Package(
             targets: ["GraphiteSound"]
         ),
         .library(
+            name: "GraphiteMovieFile",
+            targets: ["GraphiteMovieFile"]
+        ),
+        .library(
             name: "GraphiteWindows",
             targets: ["GraphiteWindows"]
         ),
@@ -136,6 +140,14 @@ let package = Package(
         .target(
             name: "GraphiteTasks",
             dependencies: ["GraphiteCore"]
+        ),
+        .target(
+            name: "GraphiteMovieFile",
+            dependencies: ["GraphiteCore"]
+        ),
+        .testTarget(
+            name: "GraphiteMovieFileTests",
+            dependencies: ["GraphiteMovieFile", "GraphiteCore"]
         ),
         .target(
             name: "GraphiteFiles",
