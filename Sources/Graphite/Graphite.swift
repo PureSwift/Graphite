@@ -16,3 +16,6 @@
 @_exported import GraphiteAppearance
 @_exported import GraphiteDialogs
 @_exported import GraphiteEvents
+@_exported import GraphiteDrawSprocket
+@_exported import GraphiteInputSprocket
+@_exported import GraphiteQuickTime
