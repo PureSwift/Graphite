@@ -365,6 +365,17 @@ public final class HeapZone {
         }
     }
 
+    /// MaxMem: purges every purgeable, unlocked block and compacts, giving
+    /// the largest free block.
+    @discardableResult
+    public func maxMem() throws(MacError) -> UInt32 {
+        try record { () throws(MacError) -> UInt32 in
+            while try purgeOne(keeping: nil) {}
+            try compactBlocks()
+            return UInt32(gaps().map(\.count).max() ?? 0)
+        }
+    }
+
     // MARK: Blocks
 
     private static func physical(_ size: Int32) -> UInt32 { max(UInt32(size).aligned, alignment) }
