@@ -475,3 +475,23 @@ view destroyed takes its subviews out, front to back, before it goes.
 `HIViewSetFirstSubViewFocus` made no difference to where the focus went, and
 Graphite only keeps it. The test leaves out how often the Mac asks views for
 their regions and next focus candidates.
+
+## The standard controls, and the port a view draws in
+
+Two probes have not been run on a Mac yet, so there are no captures of them
+here. Build and run them from Terminal on Mac OS X 10.5:
+
+    gcc -arch ppc -mmacosx-version-min=10.5 -std=gnu99 -O2 \
+        StandardControlsCapture.c -framework Carbon -o StandardControlsCapture
+    ./StandardControlsCapture > StandardControls-macos-10.5.8-ppc.txt
+    ./StandardControlsCapture classic > StandardControlsClassic-macos-10.5.8-ppc.txt
+
+    gcc -arch ppc -mmacosx-version-min=10.5 -std=gnu99 -O2 \
+        ViewPortCapture.c -framework Carbon -o ViewPortCapture
+    ./ViewPortCapture > ViewPort-macos-10.5.8-ppc.txt
+
+`StandardControlsCapture.c` prints what the calls that make and change the
+standard controls answer, and what each kind of control is once made. An
+argument, whatever it is, runs it in a window without compositing.
+`ViewPortCapture.c` prints QuickDraw's origin, clip and visible region while a
+view draws itself, next to the CGContext's, and where its paint comes out.
