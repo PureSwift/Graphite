@@ -71,15 +71,17 @@ public struct CatalogInfo: Hashable, Sendable {
 
 public extension FileSystem {
 
-    /// Effective access for FSCatalogInfo. POSIX and AFP number the read
-    /// and write bits differently. The owner bit belongs only to AFP.
+    /// Effective access for FSCatalogInfo. `userAccess` has POSIX's bits of
+    /// what the user may do. `userPrivileges` is AFP's, and its bits say what
+    /// the user may not: see folders (0x01), see files (0x02) and make
+    /// changes (0x04), and that the user is not the owner (0x80).
     func catalogAccess(at path: String, ownerID: UInt32) -> (userAccess: UInt8, userPrivileges: UInt8) {
         let read = access(path, R_OK) == 0
         let write = access(path, W_OK) == 0
         let search = access(path, X_OK) == 0
         let posix: UInt8 = (read ? 4 : 0) | (write ? 2 : 0) | (search ? 1 : 0)
-        let afp: UInt8 = (read ? 2 : 0) | (write ? 4 : 0) | (search ? 1 : 0)
-        return (posix, afp | (ownerID == getuid() ? 0x80 : 0))
+        let afp: UInt8 = (read && search ? 0 : 0x03) | (write ? 0 : 0x04)
+        return (posix, afp | (ownerID == getuid() ? 0 : 0x80))
     }
 
     /// An item's catalog information; its folder's ID, and its own if it is
