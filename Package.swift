@@ -35,6 +35,10 @@ import PackageDescription
 /// - `GraphiteAppearance`: the Appearance Manager's theme: its metrics,
 ///   colors and fonts, and the shapes of its buttons, tracks, tabs, menus
 ///   and windows.
+/// - `GraphiteDrawSprocket`: DrawSprocket over the host's screen: display
+///   contexts, their states and front buffers, and gamma fades.
+/// - `GraphiteInputSprocket`: InputSprocket over the host's keyboard: needs,
+///   virtual elements and their states.
 /// - `Graphite`: re-exports the modules above.
 ///
 /// Everything here depends only on the Swift standard library, the C
@@ -113,6 +117,9 @@ let package = Package(
             name: "GraphiteDialogs",
             targets: ["GraphiteDialogs"]
         ),
+        .library(name: "GraphiteDrawSprocket", targets: ["GraphiteDrawSprocket"]),
+        .library(name: "GraphiteInputSprocket", targets: ["GraphiteInputSprocket"]),
+        .library(name: "GraphiteQuickTime", targets: ["GraphiteQuickTime"]),
         .library(name: "GraphiteCacaoHost", targets: ["GraphiteCacaoHost"]),
         .library(name: "GraphiteCacaoRenderer", targets: ["GraphiteCacaoRenderer"]),
         .library(name: "GraphiteEvents", targets: ["GraphiteEvents"]),
@@ -221,6 +228,9 @@ let package = Package(
             name: "GraphiteDialogs",
             dependencies: ["GraphiteCore", "GraphiteWindows", "GraphiteControls", "GraphiteResources", "GraphiteEvents"]
         ),
+        .target(name: "GraphiteDrawSprocket", dependencies: ["GraphiteCore", "Graphite2D"]),
+        .target(name: "GraphiteInputSprocket", dependencies: ["GraphiteCore", "GraphiteEvents"]),
+        .target(name: "GraphiteQuickTime", dependencies: ["GraphiteCore", "Graphite2D"]),
         .target(name: "GraphiteCacaoHost", dependencies: ["GraphiteCore", "GraphiteWindows", "GraphiteDialogs", "GraphiteEvents", "GraphiteCacaoRenderer", .product(name: "CacaoHost", package: "Cacao"), .product(name: "CacaoRender", package: "Cacao")]),
         .target(name: "GraphiteCacaoRenderer", dependencies: ["GraphiteCore", "Graphite2D", "GraphiteWindows", "GraphiteControls", "GraphiteDialogs", .product(name: "CacaoRender", package: "Cacao")]),
         .target(name: "GraphiteEvents", dependencies: ["GraphiteCore"]),
@@ -228,7 +238,7 @@ let package = Package(
         .target(name: "GraphiteMixedMode", dependencies: ["GraphiteCore", "GraphiteMemory"]),
         .target(
             name: "Graphite",
-            dependencies: ["GraphiteCore", "GraphiteTasks", "GraphiteFiles", "GraphiteResources", "GraphiteAutomation", "Graphite2D", "GraphiteText", "GraphiteSound", "GraphiteWindows", "GraphiteMenus", "GraphiteControls", "GraphiteViews", "GraphiteAppearance", "GraphiteDialogs", "GraphiteEvents"]
+            dependencies: ["GraphiteCore", "GraphiteTasks", "GraphiteFiles", "GraphiteResources", "GraphiteAutomation", "Graphite2D", "GraphiteText", "GraphiteSound", "GraphiteWindows", "GraphiteMenus", "GraphiteControls", "GraphiteViews", "GraphiteAppearance", "GraphiteDialogs", "GraphiteEvents", "GraphiteDrawSprocket", "GraphiteInputSprocket", "GraphiteQuickTime"]
         ),
         .testTarget(
             name: "GraphiteCoreTests",
@@ -287,6 +297,9 @@ let package = Package(
             dependencies: ["GraphiteDialogs"]
         ),
         .testTarget(name: "GraphiteCacaoHostTests", dependencies: ["GraphiteCacaoHost", "GraphiteCore", "GraphiteDialogs", "GraphiteWindows", "Graphite2D", .product(name: "CacaoHost", package: "Cacao")]),
+        .testTarget(name: "GraphiteDrawSprocketTests", dependencies: ["GraphiteDrawSprocket", "GraphiteCore", "Graphite2D"]),
+        .testTarget(name: "GraphiteInputSprocketTests", dependencies: ["GraphiteInputSprocket", "GraphiteCore", "GraphiteEvents"]),
+        .testTarget(name: "GraphiteQuickTimeTests", dependencies: ["GraphiteQuickTime", "GraphiteCore", "Graphite2D"]),
         .testTarget(name: "GraphiteEventsTests", dependencies: ["GraphiteEvents"]),
         .testTarget(name: "GraphiteMemoryTests", dependencies: ["GraphiteMemory"]),
         .testTarget(name: "GraphiteMixedModeTests", dependencies: ["GraphiteMixedMode", "GraphiteMemory"]),
