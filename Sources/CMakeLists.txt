@@ -58,12 +58,22 @@ target_link_libraries(GraphiteMemory PUBLIC GraphiteCore)
 graphite_add_library(GraphiteMixedMode)
 target_link_libraries(GraphiteMixedMode PUBLIC GraphiteCore GraphiteMemory)
 
+graphite_add_library(GraphiteDrawSprocket)
+target_link_libraries(GraphiteDrawSprocket PUBLIC GraphiteCore Graphite2D)
+
+graphite_add_library(GraphiteQuickTime)
+target_link_libraries(GraphiteQuickTime PUBLIC GraphiteCore Graphite2D)
+
+graphite_add_library(GraphiteInputSprocket)
+target_link_libraries(GraphiteInputSprocket PUBLIC GraphiteCore GraphiteEvents)
+
 # The umbrella, which re-exports the managers.
 graphite_add_library(Graphite)
 target_link_libraries(Graphite PUBLIC
   GraphiteCore GraphiteTasks GraphiteFiles GraphiteResources GraphiteAutomation
   Graphite2D GraphiteText GraphiteSound GraphiteWindows GraphiteMenus
-  GraphiteControls GraphiteViews GraphiteAppearance GraphiteDialogs GraphiteEvents)
+  GraphiteControls GraphiteViews GraphiteAppearance GraphiteDialogs GraphiteEvents
+  GraphiteDrawSprocket GraphiteInputSprocket GraphiteQuickTime)
 
 # Graphite's windows on screen, drawn and hosted by the installed Cacao.
 if(GRAPHITE_BUILD_CACAO)
