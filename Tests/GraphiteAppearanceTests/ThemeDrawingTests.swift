@@ -116,6 +116,30 @@ import Graphite2D
         #expect(problems.isEmpty, Comment(rawValue: problems.joined(separator: "\n")))
     }
 
+    /// A progress bar's done part.
+    private static func done(_ bounds: Rect, _ minimum: Int32, _ maximum: Int32, _ value: Int32,
+                             _ attributes: ThemeTrackAttributes = .horizontal) -> Rect? {
+        ThemeDrawing.track(ThemeTrack(kind: .progressBar, bounds: bounds, minimum: minimum, maximum: maximum, value: value,
+                                      attributes: attributes), state: .active).last?.region.bounds
+    }
+
+    @Test func aProgressBarsValuesCanBeAnyInt32() {
+        // The length times the value, and then the range, pass 32 bits.
+        let bar = Rect(top: 20, left: 30, bottom: 32, right: 232)
+        #expect(Self.done(bar, 0, 100, 50) == Rect(top: 21, left: 31, bottom: 31, right: 131))
+        #expect(Self.done(bar, 0, 2_000_000_000, 1_000_000_000) == Rect(top: 21, left: 31, bottom: 31, right: 131))
+        #expect(Self.done(bar, .min, .max, 0) == Rect(top: 21, left: 31, bottom: 31, right: 131))
+        #expect(Self.done(bar, .min, .max, .max) == Rect(top: 21, left: 31, bottom: 31, right: 231))
+        #expect(Self.done(Rect(top: 20, left: 30, bottom: 222, right: 42), 0, 2_000_000_000, 1_000_000_000, [])
+            == Rect(top: 121, left: 31, bottom: 221, right: 41))
+    }
+
+    @Test func aProgressBarCanBeWiderThanAnInt16() {
+        let bar = Rect(top: 20, left: -30001, bottom: 32, right: 30001)
+        #expect(Self.done(bar, 0, 100, 50) == Rect(top: 21, left: -30000, bottom: 31, right: 0))
+        #expect(Self.done(bar, 0, 100, 100) == Rect(top: 21, left: -30000, bottom: 31, right: 30000))
+    }
+
     @Test func portFills() throws {
         let port = Port(pixels: PixelBuffer(bounds: Rect(top: 0, left: 0, bottom: 20, right: 20), format: try #require(PixelFormat(depth: 32))))
         port.eraseAll()
