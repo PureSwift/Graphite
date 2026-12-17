@@ -229,7 +229,7 @@ extension View {
     /// A region of its superview's coordinates in its own.
     func inverseShifted(_ area: Region) -> Region {
         let delta = origin - frame.origin
-        return area.offsetBy(dh: Int16(clamping: Int(delta.x.rounded(.up))), dv: Int16(clamping: Int(delta.y.rounded(.up))))
+        return area.offsetBy(dh: Int16(limiting: delta.x.rounded(.up)), dv: Int16(limiting: delta.y.rounded(.up)))
     }
 }
 
