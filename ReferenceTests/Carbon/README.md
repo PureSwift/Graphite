@@ -495,3 +495,15 @@ standard controls answer, and what each kind of control is once made. An
 argument, whatever it is, runs it in a window without compositing.
 `ViewPortCapture.c` prints QuickDraw's origin, clip and visible region while a
 view draws itself, next to the CGContext's, and where its paint comes out.
+
+## Internet Config
+
+`InternetConfig-macos-27.0.1-arm64.txt` is the output of
+`InternetConfigCapture.c` on an Apple M4 running macOS 27.0.1 (build 26A434),
+built for arm64 against HIServices. It covers the table of file mappings, in a
+handle of the program's own, and preferences nobody has set. It sets none, so
+what `InternetConfig` does with one that is there follows the notes in
+`InternetConfig.h`. `InternetConfigTests` compares Graphite with it, apart from
+three lines: macOS counts an entry cut short as whole, answers for an index one
+past the last with the last entry it read, and reads an empty entry from a
+position inside another. Graphite gives an error for each.
