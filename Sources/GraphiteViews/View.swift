@@ -542,7 +542,7 @@ public final class View {
     /// A region in its coordinates in its superview's.
     func shifted(_ area: Region, to superview: View) -> Region {
         let delta = frame.origin - origin
-        return area.offsetBy(dh: Int16(clamping: Int(delta.x.rounded(.down))), dv: Int16(clamping: Int(delta.y.rounded(.down))))
+        return area.offsetBy(dh: Int16(limiting: delta.x.rounded(.down)), dv: Int16(limiting: delta.y.rounded(.down)))
     }
 
     // MARK: Parts
