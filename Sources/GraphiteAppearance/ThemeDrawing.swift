@@ -99,11 +99,13 @@ public enum ThemeDrawing {
         if [.progressBar, .progressBarLarge, .relevanceBar].contains(track.kind), track.maximum > track.minimum {
             let drag = track.dragRect
             let horizontal = track.isHorizontal
-            let length = Int(horizontal ? drag.right - drag.left : drag.bottom - drag.top)
-            let done = length * Int(Int64(track.value) - Int64(track.minimum)) / Int(Int64(track.maximum) - Int64(track.minimum))
+            // In 64 bits: the length times the value needn't fit an Int, nor
+            // the length an Int16.
+            let length = horizontal ? Int64(drag.right) - Int64(drag.left) : Int64(drag.bottom) - Int64(drag.top)
+            let done = length * (Int64(track.value) - Int64(track.minimum)) / (Int64(track.maximum) - Int64(track.minimum))
             let part = horizontal
-                ? Rect(top: drag.top, left: drag.left, bottom: drag.bottom, right: drag.left &+ Int16(clamping: done))
-                : Rect(top: drag.bottom &- Int16(clamping: done), left: drag.left, bottom: drag.bottom, right: drag.right)
+                ? Rect(top: drag.top, left: drag.left, bottom: drag.bottom, right: Int16(clamping: Int64(drag.left) + done))
+                : Rect(top: Int16(clamping: Int64(drag.bottom) - done), left: drag.left, bottom: drag.bottom, right: drag.right)
             fills.append(ThemeFill(part, state.isActive ? highlight : brush(28)))
         }
         let thumb = track.thumbRegion
