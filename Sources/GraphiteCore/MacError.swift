@@ -222,6 +222,7 @@ extension MacError: CustomStringConvertible {
             -30586: "errNoRootControl", -30587: "errRootAlreadyExists", -30588: "errInvalidPartCode",
             -30589: "errControlsAlreadyExist", -30590: "errControlIsNotEmbedder",
             -30592: "errControlHiddenOrDisabled", -30596: "errItemNotControl", -5640: "dialogNoTimeoutErr",
+            -666: "icPrefNotFoundErr", -667: "icPermErr", -668: "icPrefDataErr", -670: "icTruncatedErr", -673: "icNoURLErr",
         ]
         guard let name = names[code] else { return "\(code)" }
         return "\(name) (\(code))"
@@ -309,4 +310,20 @@ public extension MacError {
 
     /// dialogNoTimeoutErr: no timeout was set for the modal session.
     static var dialogNoTimeout: MacError { MacError(-5640) }
+}
+
+// MARK: - Internet Config
+
+public extension MacError {
+
+    /// icPrefNotFoundErr: no such preference, or no entry that suits.
+    static var preferenceNotFound: MacError { MacError(-666) }
+    /// icPermErr: the preference can't be set.
+    static var preferencePermission: MacError { MacError(-667) }
+    /// icPrefDataErr: the preference's data isn't what it should be.
+    static var preferenceData: MacError { MacError(-668) }
+    /// icTruncatedErr: there was more data than was returned.
+    static var preferenceTruncated: MacError { MacError(-670) }
+    /// icNoURLErr: the text has no URL.
+    static var noURL: MacError { MacError(-673) }
 }
