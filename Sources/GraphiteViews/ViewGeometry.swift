@@ -77,15 +77,24 @@ public struct ViewRect: Hashable, Sendable {
                     right: wrapped(left + size.width.rounded(.towardZero)))
     }
 
-    /// The pixels it touches, for drawing: none without a size, and no
-    /// farther than QuickDraw's coordinates go.
+    /// The pixels it touches, for drawing: none without a size or with a side
+    /// that is no number, and no farther than QuickDraw's coordinates go.
     var area: Rect {
-        guard size.width > 0, size.height > 0 else { return .zero }
-        return Rect(top: Int16(clamping: Int(origin.y.rounded(.down))), left: Int16(clamping: Int(origin.x.rounded(.down))),
-                    bottom: Int16(clamping: Int(maxY.rounded(.up))), right: Int16(clamping: Int(maxX.rounded(.up))))
+        guard size.width > 0, size.height > 0, !maxX.isNaN, !maxY.isNaN else { return .zero }
+        return Rect(top: Int16(limiting: origin.y.rounded(.down)), left: Int16(limiting: origin.x.rounded(.down)),
+                    bottom: Int16(limiting: maxY.rounded(.up)), right: Int16(limiting: maxX.rounded(.up)))
+    }
+}
+
+extension Int16 {
+    /// The nearest there is to a whole number of any size, which needn't fit
+    /// an Int; 0 for what is no number.
+    init(limiting value: Double) {
+        self = value.isNaN ? 0 : Int16(Swift.max(-32768, Swift.min(32767, value)))
     }
 }
 
 private func wrapped(_ value: Double) -> Int16 {
-    value.isFinite ? Int16(truncatingIfNeeded: Int(max(-1e15, min(1e15, value)))) : 0
+    // Through Int64: an Int can have 32 bits.
+    value.isFinite ? Int16(truncatingIfNeeded: Int64(max(-1e15, min(1e15, value)))) : 0
 }
