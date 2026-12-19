@@ -17,6 +17,7 @@ Graphite has three kinds of clients:
 - [Bridge32](https://github.com/colemancda/Bridge32), which runs i386 and
   PowerPC Mac programs on Apple Silicon and needs Carbon's parts that have
   no 64-bit host.
+- [swift-pef](https://github.com/MillerTechnologyPeru/swift-pef), which runs Classic Mac OS 9 PowerPC binaries on Linux.
 - Linux Swift programs, which import Graphite directly: a resource viewer,
   a file manager that shows classic icons, a port of an old game.
 
