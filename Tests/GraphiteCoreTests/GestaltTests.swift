@@ -26,6 +26,12 @@ import GraphiteCore
         #expect(Gestalt.physicalMemory > 0)
     }
 
+    /// macOS 27's answer, with gestaltMenuMgrAquaLayoutBit (1) set.
+    @Test func menuManagerHasAquaLayout() {
+        let gestalt = Gestalt.standard(systemVersion: (10, 5, 8), architecture: .intel)
+        #expect(gestalt["menu"] == 0x7f)
+    }
+
     @Test func registering() throws {
         var gestalt = Gestalt()
         #expect(throws: MacError.gestaltUndefinedSelector) { try gestalt.response(for: "qtim") }
