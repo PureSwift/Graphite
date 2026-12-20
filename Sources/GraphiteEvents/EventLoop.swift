@@ -18,9 +18,12 @@ public enum EventReceiveResult: Sendable {
 public final class EventLoop {
     private struct Timer {
         let id: UInt64
-        var fireTime: Double
-        var interval: Double
+        var schedule: EventTimerSchedule
         var idle: IdleTimer?
+        var deadline: Double? {
+            if let idle { return idle.deadline.isFinite ? idle.deadline : nil }
+            return schedule.deadline
+        }
         let callback: (UInt64, IdleTimer.Message?) -> Void
     }
     public let queue: EventQueue
@@ -45,7 +48,7 @@ public final class EventLoop {
     public func installTimer(delay: Double, interval: Double = 0, callback: @escaping (UInt64) -> Void) -> UInt64 {
         let id = nextTimer
         nextTimer &+= 1
-        timers.append(Timer(id: id, fireTime: host.eventTime + max(0, delay), interval: max(0, interval), callback: { id, _ in callback(id) }))
+        timers.append(Timer(id: id, schedule: EventTimerSchedule(now: host.eventTime, delay: delay, interval: interval), callback: { id, _ in callback(id) }))
         host.wakeEventLoop()
         return id
     }
@@ -56,7 +59,7 @@ public final class EventLoop {
         let idle = IdleTimer(now: host.eventTime, delay: delay, interval: interval)
         let id = nextTimer
         nextTimer &+= 1
-        timers.append(Timer(id: id, fireTime: idle.deadline, interval: interval, idle: idle) { id, message in
+        timers.append(Timer(id: id, schedule: EventTimerSchedule(now: host.eventTime, delay: delay, interval: interval), idle: idle) { id, message in
             if let message { callback(id, message) }
         })
         host.wakeEventLoop()
@@ -70,7 +73,6 @@ public final class EventLoop {
             guard let index = timers.firstIndex(where: { $0.id == id }), var idle = timers[index].idle else { continue }
             let message = idle.input(at: now)
             timers[index].idle = idle
-            timers[index].fireTime = idle.deadline
             if let message { timers[index].callback(id, message) }
         }
     }
@@ -82,9 +84,8 @@ public final class EventLoop {
     public func removeTimer(_ id: UInt64) { timers.removeAll { $0.id == id } }
     public func setTimer(_ id: UInt64, delay: Double) {
         guard let index = timers.firstIndex(where: { $0.id == id }) else { return }
-        let deadline = host.eventTime + max(0, delay)
-        timers[index].fireTime = deadline
-        timers[index].idle?.reschedule(at: deadline)
+        timers[index].schedule.reschedule(now: host.eventTime, delay: delay)
+        timers[index].idle?.reschedule(at: timers[index].schedule.deadline ?? .infinity)
         host.wakeEventLoop()
     }
     public func quit() { shouldQuit = true; host.wakeEventLoop() }
@@ -103,25 +104,23 @@ public final class EventLoop {
             let now = host.eventTime
             if let deadline, now >= deadline { return .timedOut }
             if fireDueTimer(at: now) { continue }
-            let timerDeadline = timers.map(\.fireTime).min()
+            let timerDeadline = timers.compactMap(\.deadline).min()
             let wake = [deadline, timerDeadline].compactMap { $0 }.min()
             host.waitForEvents(until: wake, queue: queue)
         }
     }
 
     private func fireDueTimer(at now: Double) -> Bool {
-        guard let index = timers.indices.filter({ timers[$0].fireTime <= now }).min(by: { timers[$0].fireTime < timers[$1].fireTime }) else { return false }
+        guard let index = timers.indices.filter({ (timers[$0].deadline ?? .infinity) <= now })
+            .min(by: { (timers[$0].deadline ?? .infinity) < (timers[$1].deadline ?? .infinity) }) else { return false }
         let timer = timers[index]
         if var idle = timer.idle {
             let message = idle.fire(at: now)
             timers[index].idle = idle
-            timers[index].fireTime = idle.deadline
             if let message { timer.callback(timer.id, message) }
             return true
         }
-        if timer.interval > 0 { timers[index].fireTime = now + timer.interval }
-        else { timers.remove(at: index) }
-        timer.callback(timer.id, nil)
+        if timers[index].schedule.fire(at: now) { timer.callback(timer.id, nil) }
         return true
     }
 
@@ -136,7 +135,7 @@ public final class EventLoop {
             return true
         }
         guard !shouldQuit, deadline == nil || now < deadline! else { return false }
-        let timerDeadline = timers.map(\.fireTime).min()
+        let timerDeadline = timers.compactMap(\.deadline).min()
         let wake = [deadline, timerDeadline].compactMap { $0 }.min()
         host.waitForEvents(until: wake, queue: queue)
         return false
