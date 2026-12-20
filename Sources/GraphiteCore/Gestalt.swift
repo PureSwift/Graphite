@@ -79,6 +79,10 @@ public extension Gestalt {
     /// - 'ram ' and 'lram': the physical memory in bytes, at most 2 GB,
     ///   which an SInt32 holds.
     /// - 'sysa': the processor's architecture.
+    /// - 'menu': what the Menu Manager does, the seven bits macOS 27
+    ///   answers for every version. A Carbon program takes its own Quit
+    ///   out of the File menu when gestaltMenuMgrAquaLayoutBit is set, as
+    ///   the application menu has one.
     static func standard(systemVersion: (major: Int32, minor: Int32, patch: Int32),
                          architecture: Architecture,
                          physicalMemory: Int64 = Gestalt.physicalMemory) -> Gestalt {
@@ -93,6 +97,7 @@ public extension Gestalt {
         table.replace("ram ", with: .value(memory))
         table.replace("lram", with: .value(memory))
         table.replace("sysa", with: .value(architecture.rawValue))
+        table.replace("menu", with: .value(0x7f))
         return table
     }
 
