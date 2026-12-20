@@ -85,7 +85,8 @@ public final class EventLoop {
     public func setTimer(_ id: UInt64, delay: Double) {
         guard let index = timers.firstIndex(where: { $0.id == id }) else { return }
         timers[index].schedule.reschedule(now: host.eventTime, delay: delay)
-        timers[index].idle?.reschedule(at: timers[index].schedule.deadline ?? .infinity)
+        let deadline = timers[index].schedule.deadline ?? .infinity
+        timers[index].idle?.reschedule(at: deadline)
         host.wakeEventLoop()
     }
     public func quit() { shouldQuit = true; host.wakeEventLoop() }
