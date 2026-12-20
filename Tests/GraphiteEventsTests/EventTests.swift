@@ -149,6 +149,28 @@ private final class WaitingHost: EventLoopHost, ClassicEventHost {
         #expect(!loop.runOne(until: 2))
     }
 
+    @Test func suspendedAndOneShotTimersCanBeRescheduled() {
+        let host = TestHost()
+        let loop = EventLoop(host: host)
+        var fired: [UInt64] = []
+        let timer = loop.installTimer(delay: -1, interval: -1) { fired.append($0) }
+        #expect(!loop.runOne(until: 10))
+        #expect(host.deadline == 10)
+        loop.setTimer(timer, delay: 1)
+        host.eventTime = 1
+        #expect(loop.runOne())
+        #expect(fired == [timer])
+        #expect(!loop.runOne(until: 10))
+        #expect(host.deadline == 10)
+        loop.setTimer(timer, delay: 2)
+        host.eventTime = 3
+        #expect(loop.runOne())
+        #expect(fired == [timer, timer])
+        loop.removeTimer(timer)
+        loop.setTimer(timer, delay: 0)
+        #expect(!loop.runOne(until: 10))
+    }
+
     @Test func inputState() {
         let input = InputState()
         input.setKey(42, down: true)
