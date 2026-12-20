@@ -120,6 +120,22 @@ private final class WaitingHost: EventLoopHost, ClassicEventHost {
         #expect(order == [1])
     }
 
+    @Test func sendingToEveryHandlerPreservesFirstStatus() {
+        let target = EventTarget()
+        var order: [Int] = []
+        target.install(types: [key]) { _, _ in order.append(1); return .handled }
+        target.install(types: [key]) { _, _ in order.append(2); return .notHandled }
+        let first = target.install(types: [key]) { _, _ in order.append(3); return .error(-50) }
+        var event = CarbonEvent(type: key, time: 0)
+
+        #expect(target.send(&event, toAllHandlers: true) == .error(-50))
+        #expect(order == [3, 2, 1])
+        target.remove(first)
+        order.removeAll()
+        #expect(target.send(&event, toAllHandlers: true) == .handled)
+        #expect(order == [2, 1])
+    }
+
     @Test func hostLoopAndTimers() {
         let host = TestHost()
         let loop = EventLoop(host: host)

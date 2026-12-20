@@ -56,16 +56,23 @@ public final class EventTarget {
         return true
     }
 
-    public func send(_ event: inout CarbonEvent) -> EventHandlingResult {
+    /// With the send-to-all option, every matching handler is invoked even
+    /// when an earlier handler handles the event or returns an error.
+    public func send(_ event: inout CarbonEvent, toAllHandlers: Bool = false) -> EventHandlingResult {
         let handlers = registrations.filter { $0.types.contains(event.type) }.map(\.handler)
         func dispatch(_ index: Int, _ event: inout CarbonEvent) -> EventHandlingResult {
             guard index < handlers.count else { return .notHandled }
-            var calledNext = false
+            var nextResult: EventHandlingResult?
             let result = handlers[index](&event) { nextEvent in
-                calledNext = true
-                return dispatch(index + 1, &nextEvent)
+                let next = dispatch(index + 1, &nextEvent)
+                nextResult = next
+                return next
             }
-            return result == .notHandled && !calledNext ? dispatch(index + 1, &event) : result
+            if toAllHandlers {
+                let remaining = nextResult ?? dispatch(index + 1, &event)
+                return result == .notHandled ? remaining : result
+            }
+            return result == .notHandled && nextResult == nil ? dispatch(index + 1, &event) : result
         }
         return dispatch(0, &event)
     }
