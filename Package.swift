@@ -135,7 +135,7 @@ let package = Package(
         .default(enabledTraits: ["FreeType"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/PureSwift/Cacao.git", branch: "develop"),
+        .package(url: "https://github.com/PureSwift/Cacao.git", from: "0.8.1"),
         .package(url: "https://github.com/apple/swift-system.git", from: "1.9.0"),
         .package(url: "https://github.com/PureSwift/swift-freetype.git", from: "0.1.1"),
     ],
