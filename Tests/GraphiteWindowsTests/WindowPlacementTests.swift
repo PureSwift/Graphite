@@ -81,4 +81,16 @@ import GraphiteWindows
         let edgeParent = try window(manager, Rect(top: 100, left: 20, bottom: 300, right: 200))
         #expect(drawer.drawerBounds(beside: edgeParent, screen: screen)?.edge == .right)
     }
+
+    @Test func theIdealStandardStateFitsTheScreen() throws {
+        let manager = WindowManager(quickDraw: QuickDraw(screens: [.screen(width: 640, height: 480)]))
+        let window = try window(manager, Rect(top: 300, left: 400, bottom: 350, right: 450))
+        let small = window.idealStandardState(contentSize: Point(v: 100, h: 120))
+        #expect(small.width == 120 && small.height == 100)
+        let huge = window.idealStandardState(contentSize: Point(v: 2000, h: 2000))
+        #expect(huge.width < 640 && huge.height < 480 - manager.menuBarHeight)
+        #expect(huge.left >= 0 && huge.top >= manager.menuBarHeight)
+        #expect(manager.mainDesktopBounds == Rect(top: manager.menuBarHeight, left: 0, bottom: 480, right: 640))
+        #expect(manager.desktopBounds(of: window) == manager.mainDesktopBounds)
+    }
 }
