@@ -13,7 +13,8 @@ neither multiversal nor this script. It needs Ruby, to read the YAML.
 
 The layouts are the host's: pointers are as wide as the host's, and members are
 naturally aligned, so this is source compatibility with classic programs, not
-binary compatibility.
+binary compatibility. On 32-bit hosts other than Apple's the records are
+two-byte aligned instead, as Carbon's 32-bit records were.
 """
 
 import json
@@ -22,6 +23,10 @@ import subprocess
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
+
+# Carbon's 32-bit packing, around every header's declarations.
+PACK_PUSH = "/* On 32-bit hosts other than Apple's the records are laid out as Carbon's\n * 32-bit ones were, two-byte aligned as on the 68000, so that programs built\n * for those Macs can share them. */\n#if !defined(__APPLE__) && __SIZEOF_POINTER__ == 4\n#pragma pack(push, 2)\n#endif\n\n"
+PACK_POP = '\n\n#if !defined(__APPLE__) && __SIZEOF_POINTER__ == 4\n#pragma pack(pop)\n#endif'
 OUTPUT = HERE.parent.parent / "Sources" / "CQuickDraw" / "include"
 
 # What MacTypes declares that no QuickDraw declaration needs: the OS queues.
@@ -152,8 +157,8 @@ class Header:
     def write(self, path: pathlib.Path, guard: str, includes: str, after: str = "") -> None:
         path.write_text(
             f"{PREAMBLE}\n#ifndef {guard}\n#define {guard}\n\n{includes}\n"
-            "#ifdef __cplusplus\nextern \"C\" {\n#endif\n\n"
-            + "\n".join(self.forward) + "\n\n" + "\n\n".join(self.body)
+            "#ifdef __cplusplus\nextern \"C\" {\n#endif\n\n" + PACK_PUSH
+            + "\n".join(self.forward) + "\n\n" + "\n\n".join(self.body) + PACK_POP
             + "\n\n#ifdef __cplusplus\n}\n#endif\n\n" + after + "#endif\n")
 
 
