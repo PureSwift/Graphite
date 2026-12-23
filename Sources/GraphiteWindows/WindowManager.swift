@@ -262,6 +262,18 @@ public final class WindowManager {
         recompute()
     }
 
+    internal func changeClass(of window: Window, to newClass: WindowClass) {
+        let wasActive = activeWindow === window || activeFloatingWindow === window
+        if activeWindow === window { activeWindow = nil }
+        if activeFloatingWindow === window { activeFloatingWindow = nil }
+        window.windowClass = newClass
+        moveToFrontOfLayer(window)
+        if wasActive { activate(window) }
+        if activeWindow == nil { activeWindow = nextActive(ofScope: .all) }
+        if activeFloatingWindow == nil { activeFloatingWindow = nextActive(ofScope: .independent) }
+        recompute()
+    }
+
     /// An active window sent behind another of its scope stops being active,
     /// and the one now in front becomes so.
     internal func sendBehind(_ window: Window, behind other: Window) {
