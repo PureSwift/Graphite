@@ -151,4 +151,22 @@ extension Window {
         guard !bounds.isEmpty else { return nil }
         return (bounds, chosen)
     }
+
+    /// ZoomWindowIdeal's standard state: the content at an ideal size
+    /// (width in h, height in v), no larger than the screen the window is
+    /// on allows with its frame, at the content's top left, moved as far
+    /// as it takes for the structure to be on that screen.
+    public func idealStandardState(contentSize ideal: Point) -> Rect {
+        let content = uncollapsedContentBounds
+        let structure = definition.structureBounds(around: content, of: kind)
+        let screen = manager?.desktopBounds(of: self) ?? structure
+        let frameWidth = Int(structure.width) - Int(content.width), frameHeight = Int(structure.height) - Int(content.height)
+        let width = max(1, min(Int(ideal.h), Int(screen.width) - frameWidth))
+        let height = max(1, min(Int(ideal.v), Int(screen.height) - frameHeight))
+        let sized = Rect(top: content.top, left: content.left,
+                         bottom: Int16(clamping: Int(content.top) + height), right: Int16(clamping: Int(content.left) + width))
+        let around = definition.structureBounds(around: sized, of: kind)
+        let fitted = WindowConstraint.fit(around, within: screen)
+        return sized.offsetBy(dh: fitted.left &- around.left, dv: fitted.top &- around.top)
+    }
 }
