@@ -68,6 +68,32 @@ public enum WindowClass: UInt32, Hashable, Sendable {
         }
     }
 
+    /// GetAvailableWindowAttributes: the attributes a window of the class
+    /// can have. The frame's widgets belong to the titled classes (close
+    /// and zoom boxes to documents, palettes and movable modals; collapse
+    /// boxes, side title bars and hidden title bars to documents and
+    /// palettes; resizing to those and sheets), the textured look and its
+    /// variants to documents and floating windows, the toolbar button and
+    /// the Window menu to documents; the behaviors (updates, activation,
+    /// clicks, shadows, dragging, hiding, constraining) to every class.
+    public var availableAttributes: WindowAttributes {
+        var available: WindowAttributes = [
+            .doesNotCycle, .noUpdates, .noActivates, .opaqueForEvents, .compositing, .highResolutionCapable,
+            .noShadow, .canBeVisibleWithoutLogin, .asyncDrag, WindowAttributes(rawValue: 1 << 24),
+            .standardHandler, .hideOnFullScreen, .liveResize, .ignoreClicks, .noConstrain,
+        ]
+        let palette = self == .floating || self == .utility
+        if self == .document || palette || self == .movableModal { available.formUnion([.closeBox, .fullZoom]) }
+        if self == .document || palette { available.formUnion([.collapseBox, .noTitleBar]) }
+        if self == .document || palette || self == .movableModal || self == .sheet { available.insert(.resizable) }
+        if palette { available.insert(.sideTitlebar) }
+        if self == .document || self == .floating {
+            available.formUnion([.textured, .texturedSquareCorners, .noTexturedContentSeparator, .roundBottomBarCorners])
+        }
+        if self == .document { available.formUnion([.toolbarButton, .unifiedTitleAndToolbar, .inWindowMenu]) }
+        return available
+    }
+
     /// kWindowActivationScopeNone, Independent or All: when the window
     /// can be the active one. Floating windows are active independently of
     /// the documents; help windows, overlays and toolbars never are.
