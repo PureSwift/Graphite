@@ -134,8 +134,9 @@ public final class WindowManager {
     }
 
     /// GetGrayRgn's rectangle on the main screen: the screen below the
-    /// menu bar, where a window zooms to.
-    var mainDesktopBounds: Rect {
+    /// menu bar, where a window zooms to and where
+    /// GetAvailableWindowPositioningBounds says windows may go.
+    public var mainDesktopBounds: Rect {
         guard let main = quickDraw.mainDevice else { return .zero }
         return Rect(top: main.bounds.top + menuBarHeight, left: main.bounds.left,
                     bottom: main.bounds.bottom, right: main.bounds.right)
@@ -143,7 +144,7 @@ public final class WindowManager {
 
     /// The screen most of a window is on, below that screen's menu bar if
     /// it has one.
-    private func desktopBounds(of window: Window) -> Rect {
+    public func desktopBounds(of window: Window) -> Rect {
         guard let device = quickDraw.device(for: window.structureBounds) else { return mainDesktopBounds }
         let bounds = device.bounds
         let top = bounds.top + (device === quickDraw.mainDevice ? menuBarHeight : 0)
