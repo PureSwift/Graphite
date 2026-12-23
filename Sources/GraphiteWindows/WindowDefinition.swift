@@ -40,6 +40,54 @@ public protocol WindowDefinition: Sendable {
     /// which of the window's dimensions grow to fill it; `contentSize` is
     /// the window's own, which the others keep.
     func standardBounds(of kind: WindowKind, contentSize: Point, on screen: Rect) -> Rect
+
+    // The same messages for one window, which a window asks its definition
+    // once it exists: a definition that answers each window its own way (a
+    // program's own definition, called with the window it is asked about)
+    // implements these. Each forwards to the message above unless it is
+    // implemented. A window asks for its first structure before it exists,
+    // with the message above.
+
+    func features(of kind: WindowKind, for window: Window) -> WindowFeatures
+
+    func contentBounds(within structure: Rect, of kind: WindowKind, isCollapsed: Bool, for window: Window) -> Rect
+
+    func structureBounds(around content: Rect, of kind: WindowKind, for window: Window) -> Rect
+
+    func region(_ code: WindowRegion, of structure: Rect, kind: WindowKind, isCollapsed: Bool, for window: Window) -> Region
+
+    func hitTest(_ point: Point, in structure: Rect, kind: WindowKind,
+                 isCollapsed: Bool, isInStandardState: Bool, for window: Window) -> WindowDefPart
+
+    func standardBounds(of kind: WindowKind, contentSize: Point, on screen: Rect, for window: Window) -> Rect
+}
+
+extension WindowDefinition {
+
+    public func features(of kind: WindowKind, for window: Window) -> WindowFeatures {
+        features(of: kind)
+    }
+
+    public func contentBounds(within structure: Rect, of kind: WindowKind, isCollapsed: Bool, for window: Window) -> Rect {
+        contentBounds(within: structure, of: kind, isCollapsed: isCollapsed)
+    }
+
+    public func structureBounds(around content: Rect, of kind: WindowKind, for window: Window) -> Rect {
+        structureBounds(around: content, of: kind)
+    }
+
+    public func region(_ code: WindowRegion, of structure: Rect, kind: WindowKind, isCollapsed: Bool, for window: Window) -> Region {
+        region(code, of: structure, kind: kind, isCollapsed: isCollapsed)
+    }
+
+    public func hitTest(_ point: Point, in structure: Rect, kind: WindowKind,
+                        isCollapsed: Bool, isInStandardState: Bool, for window: Window) -> WindowDefPart {
+        hitTest(point, in: structure, kind: kind, isCollapsed: isCollapsed, isInStandardState: isInStandardState)
+    }
+
+    public func standardBounds(of kind: WindowKind, contentSize: Point, on screen: Rect, for window: Window) -> Rect {
+        standardBounds(of: kind, contentSize: contentSize, on: screen)
+    }
 }
 
 /// The definition the standard window classes use, the look of Mac OS 8
