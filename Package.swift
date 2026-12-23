@@ -127,7 +127,16 @@ let package = Package(
         .library(name: "GraphiteMixedMode", targets: ["GraphiteMixedMode"]),
         // QuickDraw's C API. CMake builds the library to install, with its
         // soname and export list.
-        .library(name: "QuickDraw", type: .dynamic, targets: ["GraphiteQuickDrawABI"])
+        .library(name: "QuickDraw", type: .dynamic, targets: ["GraphiteQuickDrawABI"]),
+        // The Toolbox as one shared library, QuickDraw's C functions with it:
+        // for programs whose libraries (a QuickDraw, a Window Manager) must
+        // share one QuickDraw, one Resource Manager and one event queue.
+        .library(name: "GraphiteToolbox", type: .dynamic, targets: [
+            "GraphiteCore", "GraphiteTasks", "GraphiteFiles", "GraphiteResources", "GraphiteAutomation",
+            "Graphite2D", "GraphiteText", "GraphiteSound", "GraphiteWindows", "GraphiteMenus",
+            "GraphiteControls", "GraphiteViews", "GraphiteAppearance", "GraphiteDialogs", "GraphiteEvents",
+            "GraphiteMemory", "GraphiteMixedMode", "GraphiteQuickDrawABI",
+        ]),
     ],
     // FreeType reads outline fonts; builds without it keep the bitmap font.
     traits: [
