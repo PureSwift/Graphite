@@ -4,7 +4,9 @@ QuickDraw's C API over Graphite2D, as a shared library: a program written for th
 classic Macintosh's `Quickdraw.h` compiles against these headers and links
 `-lQuickDraw`. It is source compatibility, not binary compatibility: pointers are
 the host's width and structures are naturally aligned, so nothing built for
-68k or PowerPC loads it.
+68k or PowerPC loads it. On 32-bit hosts other than Apple's the records are
+two-byte aligned instead, as Carbon's 32-bit records were, so a 32-bit Mac
+program's records have the layout the library reads.
 
 | Where | What |
 | --- | --- |
