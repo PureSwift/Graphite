@@ -51,3 +51,59 @@ public struct WindowDrag {
         window.moveStructure(h: structure.left &+ offset.h, v: structure.top &+ offset.v)
     }
 }
+
+/// GrowWindow and ResizeWindow: a window's content sized by the pointer
+/// dragging its grow box from where it was pressed, within limits.
+public struct WindowGrow {
+
+    public let window: Window
+
+    /// Where the button was pressed.
+    public let start: Point
+
+    /// GrowWindow's sizeRect: its left and top are the smallest width and
+    /// height, its right and bottom the largest.
+    public let limits: Rect
+
+    /// The content's size when the button was pressed.
+    public let startSize: Point
+
+    public init(window: Window, start: Point, limits: Rect) {
+        self.window = window
+        self.start = start
+        self.limits = limits
+        let content = window.uncollapsedContentBounds
+        startSize = Point(v: Int16(content.height), h: Int16(content.width))
+    }
+
+    /// The content's size, height in v and width in h, with the pointer at
+    /// a point: the size it was pressed at grown by as far as the pointer
+    /// moved, held within the limits and never under 1.
+    public func size(at point: Point) -> Point {
+        let offset = point - start
+        func limited(_ value: Int, _ smallest: Int16, _ largest: Int16) -> Int16 {
+            let upper = max(Int(largest), 1)
+            return Int16(min(max(value, Int(smallest), 1), upper))
+        }
+        return Point(v: limited(Int(startSize.v) + Int(offset.v), limits.top, limits.bottom),
+                     h: limited(Int(startSize.h) + Int(offset.h), limits.left, limits.right))
+    }
+
+    /// GrowWindow's result for a release at a point: the new height in the
+    /// high word and width in the low, or 0 when the size is what it was.
+    public func result(at point: Point) -> Int32 {
+        let size = size(at: point)
+        guard size != startSize else { return 0 }
+        return Int32(bitPattern: UInt32(UInt16(bitPattern: size.v)) << 16 | UInt32(UInt16(bitPattern: size.h)))
+    }
+
+    /// ResizeWindow: the window takes the size, its top left staying put.
+    /// Whether the size changed.
+    @discardableResult
+    public func end(at point: Point) -> Bool {
+        let size = size(at: point)
+        guard size != startSize else { return false }
+        window.size(width: size.h, height: size.v)
+        return true
+    }
+}
