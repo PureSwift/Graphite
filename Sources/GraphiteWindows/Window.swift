@@ -10,7 +10,7 @@ import Graphite2D
 
 public final class Window {
 
-    public let windowClass: WindowClass
+    public internal(set) var windowClass: WindowClass
 
     /// The window's attributes, which ChangeWindowAttributes changes.
     public private(set) var attributes: WindowAttributes
@@ -337,6 +337,19 @@ public final class Window {
     }
 
     /// BringToFront.
+    /// SetWindowClass: gives the window another class. It keeps its frame
+    /// and its place on the screen, and moves in the list to the front of
+    /// the new class's layer; an active window that the new class can't
+    /// keep active stops being so.
+    public func changeClass(to newClass: WindowClass) {
+        guard newClass != windowClass else { return }
+        guard let manager else {
+            windowClass = newClass
+            return
+        }
+        manager.changeClass(of: self, to: newClass)
+    }
+
     public func bringToFront() {
         manager?.bringToFront(self)
     }
