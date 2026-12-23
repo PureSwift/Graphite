@@ -146,6 +146,82 @@ public struct MenuAttributes: OptionSet, Hashable, Sendable {
     public static var doNotUseUserCommandKeys: MenuAttributes { MenuAttributes(rawValue: 1 << 7) }
 }
 
+/// An item's attributes, the bits Carbon's ChangeMenuItemAttributes sets
+/// and clears. Disabled and separator mirror the item's own states.
+public struct MenuItemAttributes: OptionSet, Hashable, Sendable {
+
+    public var rawValue: UInt32
+
+    public init(rawValue: UInt32) {
+        self.rawValue = rawValue
+    }
+
+    /// kMenuItemAttrDisabled.
+    public static var disabled: MenuItemAttributes { MenuItemAttributes(rawValue: 1 << 0) }
+    /// kMenuItemAttrIconDisabled.
+    public static var iconDisabled: MenuItemAttributes { MenuItemAttributes(rawValue: 1 << 1) }
+    /// kMenuItemAttrSubmenuParentChoosable: the item can be chosen though it
+    /// has a submenu.
+    public static var submenuParentChoosable: MenuItemAttributes { MenuItemAttributes(rawValue: 1 << 2) }
+    /// kMenuItemAttrDynamic: one of a run of items that change with the
+    /// modifiers held.
+    public static var dynamic: MenuItemAttributes { MenuItemAttributes(rawValue: 1 << 3) }
+    /// kMenuItemAttrNotPreviousAlternate: not an alternate of the item
+    /// before it, though their keys match.
+    public static var notPreviousAlternate: MenuItemAttributes { MenuItemAttributes(rawValue: 1 << 4) }
+    /// kMenuItemAttrHidden: in the menu, but neither drawn nor found by key.
+    public static var hidden: MenuItemAttributes { MenuItemAttributes(rawValue: 1 << 5) }
+    /// kMenuItemAttrSeparator: a divider line.
+    public static var separator: MenuItemAttributes { MenuItemAttributes(rawValue: 1 << 6) }
+    /// kMenuItemAttrSectionHeader: a heading, drawn but never chosen.
+    public static var sectionHeader: MenuItemAttributes { MenuItemAttributes(rawValue: 1 << 7) }
+    /// kMenuItemAttrIgnoreMeta: a '-' or other metacharacter at the start
+    /// of its text is text.
+    public static var ignoreMeta: MenuItemAttributes { MenuItemAttributes(rawValue: 1 << 8) }
+    /// kMenuItemAttrAutoRepeat: chosen again and again while its key is held.
+    public static var autoRepeat: MenuItemAttributes { MenuItemAttributes(rawValue: 1 << 9) }
+    /// kMenuItemAttrUseVirtualKey: the keyboard equivalent is a key code.
+    public static var useVirtualKey: MenuItemAttributes { MenuItemAttributes(rawValue: 1 << 10) }
+    /// kMenuItemAttrCustomDraw: the program draws the item.
+    public static var customDraw: MenuItemAttributes { MenuItemAttributes(rawValue: 1 << 11) }
+    /// kMenuItemAttrIncludeInCmdKeyMatching: found by key though hidden.
+    public static var includeInCmdKeyMatching: MenuItemAttributes { MenuItemAttributes(rawValue: 1 << 12) }
+    /// kMenuItemAttrAutoDisable: disabled when its submenu has nothing enabled.
+    public static var autoDisable: MenuItemAttributes { MenuItemAttributes(rawValue: 1 << 13) }
+    /// kMenuItemAttrUpdateSingleItem.
+    public static var updateSingleItem: MenuItemAttributes { MenuItemAttributes(rawValue: 1 << 14) }
+}
+
+/// What a property of an item is kept by: its creator and tag, as Carbon's
+/// SetMenuItemProperty takes them.
+public struct MenuPropertyKey: Hashable, Sendable {
+
+    public var creator: FourCharCode
+    public var tag: FourCharCode
+
+    public init(creator: FourCharCode, tag: FourCharCode) {
+        self.creator = creator
+        self.tag = tag
+    }
+}
+
+/// A property of an item: its bytes, and the attribute bits
+/// ChangeMenuItemPropertyAttributes sets and clears. kMenuPropertyPersistent
+/// (1) keeps it when the item is copied.
+public struct MenuProperty: Hashable, Sendable {
+
+    public var data: [UInt8]
+    public var attributes: UInt32
+
+    public init(data: [UInt8], attributes: UInt32 = 0) {
+        self.data = data
+        self.attributes = attributes
+    }
+
+    /// kMenuPropertyPersistent.
+    public static var persistent: UInt32 { 1 }
+}
+
 /// One item of a menu, as the classic's menu record kept it: text and
 /// furniture, and the enabled state the enable flags' item bits held. A
 /// divider is an item whose text is a hyphen, or one marked a separator;
@@ -188,6 +264,57 @@ public struct MenuItem: Hashable, Sendable {
 
     /// EnableMenuItem's answer for this item.
     public var isEnabled: Bool
+
+    /// The attributes Carbon added, beyond the disabled and separator
+    /// states, which have their own properties.
+    public var attributes: MenuItemAttributes = []
+
+    /// SetMenuItemIndent: how many indentation levels the text is moved by.
+    public var indent: UInt32 = 0
+
+    /// SetMenuItemTextEncoding: the text's encoding, a script code for
+    /// MacRoman's and the other scripts.
+    public var textEncoding: UInt32 = 0
+
+    /// SetMenuItemRefCon: a value the program keeps with the item.
+    public var refCon: UInt = 0
+
+    /// SetMenuItemFontID: 0 for the menu's font.
+    public var fontID: Int16 = 0
+
+    /// SetMenuItemKeyGlyph: the glyph drawn for the keyboard equivalent, 0
+    /// for the key's own.
+    public var keyGlyph: Int16 = 0
+
+    /// SetMenuItemCommandKey with a virtual key: the key code, used while
+    /// the attributes hold useVirtualKey.
+    public var virtualKey: UInt16 = 0
+
+    /// DisableMenuItemIcon's answer for this item, false once disabled.
+    public var isIconEnabled = true
+
+    /// SetMenuItemProperty's properties.
+    public var properties: [MenuPropertyKey: MenuProperty] = [:]
+
+    /// SetMenuItemTextWithCFString: the text as Unicode, which may hold
+    /// characters MacRoman doesn't. Nil when the text was given as MacRoman;
+    /// `text` is the MacRoman text either way, as far as MacRoman has it.
+    public var unicodeText: String?
+
+    /// The text as Unicode: the Unicode text if it was given so, else the
+    /// MacRoman text decoded.
+    public var displayText: String { unicodeText ?? MacRoman.decode(text.bytes) }
+
+    /// Sets the text from Unicode, keeping the MacRoman text in step.
+    public mutating func setText(_ string: String) {
+        unicodeText = string
+        text = PascalString(bytes: Array((MacRoman.encode(string) ?? Self.encodable(string)).prefix(255)))
+    }
+
+    /// The MacRoman bytes of the characters MacRoman has, the others left out.
+    static func encodable(_ string: String) -> [UInt8] {
+        string.flatMap { MacRoman.encode(String($0)) ?? [] }
+    }
 
     public init(text: PascalString = PascalString(), commandID: FourCharCode = FourCharCode(rawValue: 0),
                 mark: MenuMark = .none, icon: UInt8 = 0, style: MenuItemStyle = .plain, key: UInt8 = 0,
