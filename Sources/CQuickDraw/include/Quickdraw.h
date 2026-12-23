@@ -13,6 +13,13 @@
 extern "C" {
 #endif
 
+/* On 32-bit hosts other than Apple's the records are laid out as Carbon's
+ * 32-bit ones were, two-byte aligned as on the 68000, so that programs built
+ * for those Macs can share them. */
+#if !defined(__APPLE__) && __SIZEOF_POINTER__ == 4
+#pragma pack(push, 2)
+#endif
+
 typedef struct Region Region;
 typedef struct BitMap BitMap;
 typedef struct Pattern Pattern;
@@ -1372,6 +1379,10 @@ extern OSErr GetPictInfo(PicHandle p0, PictInfo* p1, int16_t p2, int16_t p3, int
 extern OSErr GetPixMapInfo(PixMapHandle p0, PictInfo* p1, int16_t p2, int16_t p3, int16_t p4, int16_t p5);
 
 extern PicHandle OpenCPicture(OpenCPicParams* newheaderp);
+
+#if !defined(__APPLE__) && __SIZEOF_POINTER__ == 4
+#pragma pack(pop)
+#endif
 
 #ifdef __cplusplus
 }
