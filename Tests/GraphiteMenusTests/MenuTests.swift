@@ -286,3 +286,81 @@ import GraphiteMenus
         }
     }
 }
+
+@Suite struct MenuItemStateTests {
+
+    @Test func attributeBits() {
+        #expect(MenuItemAttributes.disabled.rawValue == 1)
+        #expect(MenuItemAttributes.iconDisabled.rawValue == 2)
+        #expect(MenuItemAttributes.submenuParentChoosable.rawValue == 4)
+        #expect(MenuItemAttributes.dynamic.rawValue == 8)
+        #expect(MenuItemAttributes.hidden.rawValue == 32)
+        #expect(MenuItemAttributes.separator.rawValue == 64)
+        #expect(MenuItemAttributes.sectionHeader.rawValue == 128)
+        #expect(MenuItemAttributes.useVirtualKey.rawValue == 1 << 10)
+        #expect(MenuItemAttributes.updateSingleItem.rawValue == 1 << 14)
+        #expect(MenuProperty.persistent == 1)
+    }
+
+    @Test func newItemsHaveNoCarbonState() {
+        let item = MenuItem(classic: "Open…/O")
+        #expect(item.attributes == [] && item.indent == 0 && item.textEncoding == 0 && item.refCon == 0)
+        #expect(item.fontID == 0 && item.keyGlyph == 0 && item.virtualKey == 0)
+        #expect(item.isIconEnabled && item.properties.isEmpty)
+    }
+
+    @Test func propertiesAreKeptByCreatorAndTag() {
+        var item = MenuItem(text: "Save")
+        let key = MenuPropertyKey(creator: "SURF", tag: "size")
+        item.properties[key] = MenuProperty(data: [1, 2, 3])
+        item.properties[MenuPropertyKey(creator: "SURF", tag: "name")] = MenuProperty(data: [9], attributes: MenuProperty.persistent)
+        #expect(item.properties[key]?.data == [1, 2, 3])
+        #expect(item.properties[MenuPropertyKey(creator: "OTHR", tag: "size")] == nil)
+        #expect(item.properties.count == 2)
+    }
+
+    @Test func commandOccurrences() {
+        let menu = Menu(menuID: 128, title: "File")
+        menu.append(MenuItem(text: "New", commandID: "new "))
+        menu.append(MenuItem(text: "Open", commandID: "open"))
+        menu.append(MenuItem(text: "New Window", commandID: "new "))
+        menu.append(MenuItem(text: "Plain"))
+        #expect(menu.count(ofCommandID: "new ") == 2)
+        #expect(menu.count(ofCommandID: "quit") == 0)
+        #expect(menu.count(ofCommandID: FourCharCode(rawValue: 0)) == 0, "no command is no command ID to count")
+        #expect(menu.index(ofCommandID: "new ", occurrence: 0) == 0)
+        #expect(menu.index(ofCommandID: "new ", occurrence: 1) == 2)
+        #expect(menu.index(ofCommandID: "new ", occurrence: 2) == nil)
+        #expect(menu.index(ofCommandID: "new ", occurrence: -1) == nil)
+    }
+
+    @Test func menusChangeIDFontAndSize() {
+        let menu = Menu(menuID: 128, title: "Edit")
+        #expect(menu.fontID == 0 && menu.fontSize == 0 && menu.width == nil && menu.height == nil)
+        menu.menuID = 129
+        menu.fontID = 3
+        menu.fontSize = 10
+        menu.width = 120
+        #expect(menu.menuID == 129 && menu.fontID == 3 && menu.fontSize == 10 && menu.width == 120)
+        let bar = MenuBar()
+        bar.insert(menu, beforeID: 0)
+        #expect(bar.menu(id: 129) === menu && bar.menu(id: 128) == nil, "the menu list finds a menu by its present ID")
+    }
+
+    @Test func unicodeText() {
+        var item = MenuItem(classic: "Café")
+        #expect(item.unicodeText == nil && item.displayText == "Café")
+        item.setText("日本語 Café")
+        #expect(item.unicodeText == "日本語 Café" && item.displayText == "日本語 Café")
+        #expect(item.text == " Café", "the MacRoman text keeps what MacRoman has")
+        item.setText("Résumé")
+        #expect(item.text == "Résumé")
+
+        let menu = Menu(menuID: 1, title: "Edit")
+        #expect(menu.unicodeTitle == nil && menu.displayTitle == "Edit")
+        menu.setTitle("编辑")
+        #expect(menu.unicodeTitle == "编辑" && menu.displayTitle == "编辑" && menu.title.bytes.isEmpty)
+        menu.title = "Edit"
+        #expect(menu.unicodeTitle == nil && menu.displayTitle == "Edit", "a MacRoman title replaces the Unicode one")
+    }
+}
