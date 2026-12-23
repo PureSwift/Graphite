@@ -17,6 +17,13 @@
 extern "C" {
 #endif
 
+/* On 32-bit hosts other than Apple's the records are laid out as Carbon's
+ * 32-bit ones were, two-byte aligned as on the 68000, so that programs built
+ * for those Macs can share them. */
+#if !defined(__APPLE__) && __SIZEOF_POINTER__ == 4
+#pragma pack(push, 2)
+#endif
+
 typedef struct RoutineDescriptor RoutineDescriptor;
 #ifndef __APPLE__
 typedef struct Rect Rect;
@@ -199,6 +206,10 @@ struct Point {
     INTEGER v;
     INTEGER h;
 };
+#endif
+
+#if !defined(__APPLE__) && __SIZEOF_POINTER__ == 4
+#pragma pack(pop)
 #endif
 
 #ifdef __cplusplus
