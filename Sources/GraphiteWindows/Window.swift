@@ -107,7 +107,7 @@ public final class Window {
     /// What the frame's parts can do, as the window definition reports
     /// them.
     public var features: WindowFeatures {
-        definition.features(of: kind)
+        definition.features(of: kind, for: self)
     }
 
     // MARK: Bounds
@@ -116,16 +116,16 @@ public final class Window {
     /// window is collapsed.
     public var contentBounds: Rect {
         guard uncollapsedStructure == nil else { return .zero }
-        return definition.contentBounds(within: structureBounds, of: kind, isCollapsed: false)
+        return definition.contentBounds(within: structureBounds, of: kind, isCollapsed: false, for: self)
     }
 
     /// The content's bounds as they are when the window is expanded, even
     /// while it is collapsed.
     public var uncollapsedContentBounds: Rect {
         if let expanded = uncollapsedStructure {
-            return definition.contentBounds(within: expanded, of: kind, isCollapsed: false)
+            return definition.contentBounds(within: expanded, of: kind, isCollapsed: false, for: self)
         }
-        return definition.contentBounds(within: structureBounds, of: kind, isCollapsed: false)
+        return definition.contentBounds(within: structureBounds, of: kind, isCollapsed: false, for: self)
     }
 
     private var isCollapsed: Bool { uncollapsedStructure != nil }
@@ -150,7 +150,7 @@ public final class Window {
         case .structure:
             apply(structure: rect)
         case .content:
-            apply(structure: definition.structureBounds(around: rect, of: kind))
+            apply(structure: definition.structureBounds(around: rect, of: kind, for: self))
         default:
             throw .parameter
         }
@@ -212,7 +212,7 @@ public final class Window {
         case .globalPort: return Region(rect: uncollapsedContentBounds)
         case .opaque: return structureRegion
         case .titleBar, .titleText, .drag, .closeBox, .zoomBox, .collapseBox, .grow, .titleProxyIcon, .toolbarButton:
-            return definition.region(code, of: structureBounds, kind: kind, isCollapsed: isCollapsed)
+            return definition.region(code, of: structureBounds, kind: kind, isCollapsed: isCollapsed, for: self)
         }
     }
 
@@ -220,7 +220,7 @@ public final class Window {
     /// on, nil outside the window's structure.
     public func hitTest(_ point: Point) -> WindowPart? {
         let part = definition.hitTest(point, in: structureBounds, kind: kind,
-                                       isCollapsed: isCollapsed, isInStandardState: isInStandardState)
+                                       isCollapsed: isCollapsed, isInStandardState: isInStandardState, for: self)
         guard part != .noHit else { return nil }
         return WindowPart(definition: part)
     }
@@ -260,8 +260,8 @@ public final class Window {
         let structure = definition.standardBounds(of: kind,
                                                   contentSize: Point(v: Int16(uncollapsedContentBounds.height),
                                                                      h: Int16(uncollapsedContentBounds.width)),
-                                                  on: manager.mainDesktopBounds)
-        return definition.contentBounds(within: structure, of: kind, isCollapsed: false)
+                                                  on: manager.mainDesktopBounds, for: self)
+        return definition.contentBounds(within: structure, of: kind, isCollapsed: false, for: self)
     }
 
     /// SetWindowUserState: where the window returns to when it zooms back
@@ -296,7 +296,7 @@ public final class Window {
     public func collapse(_ collapse: Bool = true) {
         guard isCollapsed != collapse else { return }
         if collapse {
-            let bar = definition.region(.titleBar, of: structureBounds, kind: kind, isCollapsed: false)
+            let bar = definition.region(.titleBar, of: structureBounds, kind: kind, isCollapsed: false, for: self)
             guard !bar.isEmpty else { return }
             uncollapsedStructure = structureBounds
             structureBounds = Rect(top: structureBounds.top, left: structureBounds.left,
@@ -411,7 +411,7 @@ public final class Window {
     /// The structure's title bar alone, of the shape a collapsed window
     /// keeps.
     private func titleStrip(of structure: Rect) -> Rect {
-        let bar = definition.region(.titleBar, of: structure, kind: kind, isCollapsed: false)
+        let bar = definition.region(.titleBar, of: structure, kind: kind, isCollapsed: false, for: self)
         guard !bar.isEmpty else { return structure }
         return Rect(top: structure.top, left: structure.left,
                     bottom: min(structure.top + Int16(bar.bounds.height), structure.bottom), right: structure.right)
