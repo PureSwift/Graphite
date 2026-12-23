@@ -11,11 +11,30 @@ public final class Menu {
 
     /// The menu's ID, as NewMenu takes it and the classic's menu list
     /// knows it by: positive for an application's, negative for a desk
-    /// accessory's, 0 Apple's own. Submenus are 1 through 255.
-    public let menuID: Int16
+    /// accessory's, 0 Apple's own. Submenus are 1 through 255. SetMenuID
+    /// changes it.
+    public var menuID: Int16
 
     /// SetMenuTitle and GetMenuTitle.
-    public var title: PascalString
+    public var title: PascalString {
+        didSet { if !settingUnicodeTitle { unicodeTitle = nil } }
+    }
+
+    /// SetMenuTitleWithCFString: the title as Unicode, nil when it was given
+    /// as MacRoman.
+    public private(set) var unicodeTitle: String?
+    private var settingUnicodeTitle = false
+
+    /// The title as Unicode.
+    public var displayTitle: String { unicodeTitle ?? MacRoman.decode(title.bytes) }
+
+    /// Sets the title from Unicode, keeping the MacRoman title in step.
+    public func setTitle(_ string: String) {
+        settingUnicodeTitle = true
+        title = PascalString(bytes: Array((MacRoman.encode(string) ?? MenuItem.encodable(string)).prefix(255)))
+        settingUnicodeTitle = false
+        unicodeTitle = string
+    }
 
     /// The attributes CreateNewMenu takes; ChangeMenuAttributes changes.
     public private(set) var attributes: MenuAttributes
@@ -31,6 +50,17 @@ public final class Menu {
     /// The menu's own enabled state — the enable flags' bit 0. A disabled
     /// menu's items draw dimmed, whatever their own states.
     public var isEnabled = true
+
+    /// SetMenuFont: the font family and size the items are drawn in, 0 for
+    /// the system font and its size.
+    public var fontID: Int16 = 0
+    public var fontSize: UInt16 = 0
+
+    /// SetMenuWidth and SetMenuHeight: a size the program gave, which
+    /// CalcMenuSize replaces with the definition's; nil until one is given
+    /// or calculated.
+    public var width: Int16?
+    public var height: Int16?
 
     /// NewMenu, and CreateNewMenu with its attributes.
     public init(menuID: Int16, title: PascalString, attributes: MenuAttributes = [],
@@ -97,6 +127,25 @@ public final class Menu {
     /// command ID, nil if there is none.
     public func index(ofCommandID commandID: FourCharCode) -> Int? {
         items.firstIndex { $0.commandID == commandID && commandID.rawValue != 0 }
+    }
+
+    /// GetIndMenuItemWithCommandID's search of this menu: the index of the
+    /// item of a command ID that comes after `occurrence` others of it,
+    /// counting from 0; nil if there are not that many.
+    public func index(ofCommandID commandID: FourCharCode, occurrence: Int) -> Int? {
+        guard commandID.rawValue != 0, occurrence >= 0 else { return nil }
+        var seen = 0
+        for (index, item) in items.enumerated() where item.commandID == commandID {
+            if seen == occurrence { return index }
+            seen += 1
+        }
+        return nil
+    }
+
+    /// CountMenuItemsWithCommandID, this menu alone.
+    public func count(ofCommandID commandID: FourCharCode) -> Int {
+        guard commandID.rawValue != 0 else { return 0 }
+        return items.reduce(0) { $0 + ($1.commandID == commandID ? 1 : 0) }
     }
 
     /// The first item of a command ID, nil if there is none.
