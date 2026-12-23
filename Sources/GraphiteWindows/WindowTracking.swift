@@ -52,6 +52,63 @@ public struct WindowDrag {
     }
 }
 
+/// DragGrayRgn's constraint on which way an outline may move.
+public enum DragAxis: Int16, Sendable {
+    /// Both ways.
+    case none = 0
+    /// Only across.
+    case horizontal = 1
+    /// Only up and down.
+    case vertical = 2
+}
+
+/// DragGrayRgn and DragTheRgn: an outline that follows the mouse from a
+/// start. The point that follows the mouse stops at the edges of the
+/// limit; outside the slop the outline is gone, and letting go there
+/// moves nothing.
+public struct RegionDrag: Sendable {
+
+    public let start: Point
+    /// Where the following point may go; nil for anywhere.
+    public let limit: Rect?
+    /// Where the mouse may be for the drag to count; nil for anywhere.
+    public let slop: Rect?
+    public let axis: DragAxis
+
+    public init(start: Point, limit: Rect? = nil, slop: Rect? = nil, axis: DragAxis = .none) {
+        self.start = start
+        self.limit = limit
+        self.slop = slop
+        self.axis = axis
+    }
+
+    /// How far the outline has moved with the mouse at a point, or nil
+    /// when the mouse is outside the slop and the outline isn't shown.
+    public func offset(at point: Point) -> Point? {
+        if let slop, !slop.contains(point) { return nil }
+        var followed = point
+        if let limit, !limit.isEmpty {
+            followed.h = min(max(followed.h, limit.left), limit.right - 1)
+            followed.v = min(max(followed.v, limit.top), limit.bottom - 1)
+        }
+        var moved = followed - start
+        switch axis {
+        case .none: break
+        case .horizontal: moved.v = 0
+        case .vertical: moved.h = 0
+        }
+        return moved
+    }
+
+    /// What DragGrayRgn answers for a release at a point: the vertical
+    /// distance in the high word and the horizontal in the low, or
+    /// 0x8000 in both when the release was outside the slop.
+    public func result(at point: Point) -> Int32 {
+        guard let moved = offset(at: point) else { return Int32(bitPattern: 0x8000_8000) }
+        return Int32(bitPattern: UInt32(UInt16(bitPattern: moved.v)) << 16 | UInt32(UInt16(bitPattern: moved.h)))
+    }
+}
+
 /// GrowWindow and ResizeWindow: a window's content sized by the pointer
 /// dragging its grow box from where it was pressed, within limits.
 public struct WindowGrow {
