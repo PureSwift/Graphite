@@ -158,14 +158,14 @@ extension Window {
     /// as it takes for the structure to be on that screen.
     public func idealStandardState(contentSize ideal: Point) -> Rect {
         let content = uncollapsedContentBounds
-        let structure = definition.structureBounds(around: content, of: kind)
+        let structure = definition.structureBounds(around: content, of: kind, for: self)
         let screen = manager?.desktopBounds(of: self) ?? structure
         let frameWidth = Int(structure.width) - Int(content.width), frameHeight = Int(structure.height) - Int(content.height)
         let width = max(1, min(Int(ideal.h), Int(screen.width) - frameWidth))
         let height = max(1, min(Int(ideal.v), Int(screen.height) - frameHeight))
         let sized = Rect(top: content.top, left: content.left,
                          bottom: Int16(clamping: Int(content.top) + height), right: Int16(clamping: Int(content.left) + width))
-        let around = definition.structureBounds(around: sized, of: kind)
+        let around = definition.structureBounds(around: sized, of: kind, for: self)
         let fitted = WindowConstraint.fit(around, within: screen)
         return sized.offsetBy(dh: fitted.left &- around.left, dv: fitted.top &- around.top)
     }
