@@ -36,11 +36,22 @@ public struct TextEditLayout: Hashable, Sendable {
     /// Each line's first offset, then the text's length.
     public let starts: [Int]
 
+    /// Each line's own height, for a styled record whose lines differ; a
+    /// line past the list, or every line if it is empty, is the height the
+    /// geometry is asked with.
+    public var lineHeights: [Int] = []
+
     /// Breaks a text into lines `width` wide, or only at returns when
     /// `wraps` is false; `advance` gives a character's width.
     public init(text: [UInt8], width: Int, wraps: Bool = true, advance: (UInt8) -> Int) {
+        self.init(text: text, width: width, wraps: wraps, advances: text.map(advance))
+    }
+
+    /// As the other, with each byte's width given, as a styled record's
+    /// runs measure them.
+    public init(text: [UInt8], width: Int, wraps: Bool = true, advances: [Int]) {
         self.text = text
-        let advances = text.map(advance)
+        let advances = advances.count == text.count ? advances : text.indices.map { $0 < advances.count ? advances[$0] : 0 }
         self.advances = advances
         var starts: [Int] = []
         var position = 0
@@ -119,9 +130,34 @@ public struct TextEditLayout: Hashable, Sendable {
         }
     }
 
+    /// A line's height: its own, or the one given.
+    public func height(ofLine line: Int, lineHeight: Int) -> Int {
+        line >= 0 && line < lineHeights.count ? lineHeights[line] : lineHeight
+    }
+
+    /// How far down from the destination's top a line starts.
+    public func top(ofLine line: Int, lineHeight: Int) -> Int {
+        guard !lineHeights.isEmpty else { return line * lineHeight }
+        return (0 ..< max(line, 0)).reduce(0) { $0 + height(ofLine: $1, lineHeight: lineHeight) }
+    }
+
+    /// The line a distance down from the destination's top falls in, past
+    /// the last if it is below the text.
+    public func line(atDistance distance: Int, lineHeight: Int) -> Int {
+        guard !lineHeights.isEmpty else { return distance / max(lineHeight, 1) }
+        var line = 0, top = 0
+        while line <= lineCount {
+            let next = top + max(height(ofLine: line, lineHeight: lineHeight), 1)
+            if distance < next { return line }
+            top = next
+            line += 1
+        }
+        return line
+    }
+
     /// The height of the text's lines, the empty one after a final return
     /// included.
-    public func height(lineHeight: Int) -> Int { (lineCount + (endsWithReturn ? 1 : 0)) * lineHeight }
+    public func height(lineHeight: Int) -> Int { top(ofLine: lineCount + (endsWithReturn ? 1 : 0), lineHeight: lineHeight) }
 
     /// Where an offset is: the left of its character and the top of its
     /// line (v), with the line it's on.
@@ -130,7 +166,7 @@ public struct TextEditLayout: Hashable, Sendable {
         let offset = min(max(offset, 0), text.count)
         let line = line(of: offset)
         let h = left(ofLine: line, in: destination, alignment: alignment) + width(from: start(ofLine: line), to: offset)
-        return (Point(v: Int16(clamping: Int(destination.top) + line * lineHeight), h: Int16(clamping: h)), line)
+        return (Point(v: Int16(clamping: Int(destination.top) + top(ofLine: line, lineHeight: lineHeight)), h: Int16(clamping: h)), line)
     }
 
     /// The offset nearest a point: the character it's over, or the one
@@ -138,7 +174,7 @@ public struct TextEditLayout: Hashable, Sendable {
     /// start, below it its end.
     public func offset(at point: Point, in destination: Rect, lineHeight: Int, alignment: TextEditAlignment) -> Int {
         guard Int(point.v) >= Int(destination.top) else { return 0 }
-        let line = (Int(point.v) - Int(destination.top)) / max(lineHeight, 1)
+        let line = line(atDistance: Int(point.v) - Int(destination.top), lineHeight: lineHeight)
         guard line < lineCount else { return text.count }
         let end = end(ofLine: line, trimming: false)
         var h = left(ofLine: line, in: destination, alignment: alignment)
@@ -160,10 +196,11 @@ public struct TextEditLayout: Hashable, Sendable {
         let last = place(of: end, in: destination, lineHeight: lineHeight, alignment: alignment)
         var rects: [Rect] = []
         for line in first.line ... last.line {
-            let top = Int16(clamping: Int(destination.top) + line * lineHeight)
+            let top = Int16(clamping: Int(destination.top) + self.top(ofLine: line, lineHeight: lineHeight))
             let left = line == first.line ? first.point.h : destination.left
             let right = line == last.line ? last.point.h : destination.right
-            if right > left { rects.append(Rect(top: top, left: left, bottom: top + Int16(clamping: lineHeight), right: right)) }
+            let bottom = top &+ Int16(clamping: height(ofLine: line, lineHeight: lineHeight))
+            if right > left { rects.append(Rect(top: top, left: left, bottom: bottom, right: right)) }
         }
         return rects
     }
@@ -175,7 +212,7 @@ public struct TextEditLayout: Hashable, Sendable {
         let target = here.line + lines
         if target < 0 { return 0 }
         if target > line(of: text.count) { return text.count }
-        let point = Point(v: Int16(clamping: Int(destination.top) + target * lineHeight), h: here.point.h)
+        let point = Point(v: Int16(clamping: Int(destination.top) + top(ofLine: target, lineHeight: lineHeight)), h: here.point.h)
         return self.offset(at: point, in: destination, lineHeight: lineHeight, alignment: alignment)
     }
 }
