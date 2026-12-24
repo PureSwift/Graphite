@@ -68,6 +68,16 @@ public enum ControlKind: Hashable, Sendable {
     case scrollBar
     /// popupMenuProc: a pop-up menu, holding its menu's resource ID.
     case popUpMenu
+    /// kControlUserPaneProc: a pane that holds other controls and whose
+    /// drawing and hit testing are the host's.
+    case userPane
+    /// kControlGroupBoxTextTitleProc: a primary group box, a titled frame
+    /// that holds other controls.
+    case groupBox
+    /// kControlGroupBoxSecondaryTextTitleProc: a secondary group box.
+    case secondaryGroupBox
+    /// kControlStaticTextProc: text that can't be edited.
+    case staticText
 
     /// The control definition ID: 16 times the definition function's
     /// resource ID, plus the variation code. useWFont (8), the variation
@@ -80,6 +90,10 @@ public enum ControlKind: Hashable, Sendable {
         case .radioButton: return 2
         case .scrollBar: return 16
         case .popUpMenu: return 1008
+        case .userPane: return 256
+        case .groupBox: return 160
+        case .secondaryGroupBox: return 164
+        case .staticText: return 288
         }
     }
 
@@ -94,6 +108,10 @@ public enum ControlKind: Hashable, Sendable {
         case 2, 10: self = .radioButton
         case 16, 24: self = .scrollBar
         case 1008, 1008 + 8: self = .popUpMenu
+        case 256: self = .userPane
+        case 160: self = .groupBox
+        case 164: self = .secondaryGroupBox
+        case 288: self = .staticText
         default: return nil
         }
     }

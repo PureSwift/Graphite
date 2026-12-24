@@ -99,4 +99,43 @@ import GraphiteAppearance
         button.draw(in: drawn)
         #expect(changedPixels(drawn, in: area) == 0)
     }
+
+    @Test func aGroupBoxIsAFrameWithItsTitle() {
+        let drawn = port()
+        let group = Control(kind: .groupBox, bounds: Rect(top: 10, left: 10, bottom: 90, right: 190), title: "Group")
+        group.draw(in: drawn)
+        #expect(group.supportsEmbedding)
+        #expect(changedPixels(drawn, in: Rect(top: 85, left: 10, bottom: 90, right: 190)) > 0)
+        #expect(darkPixels(drawn, in: Rect(top: 10, left: 18, bottom: 24, right: 60)) > 0)
+        #expect(changedPixels(drawn, in: Rect(top: 40, left: 40, bottom: 60, right: 160)) == 0)
+    }
+
+    @Test func staticTextIsDrawnInLinesThatFit() {
+        let lines = Control.lines(of: Array("one two three".utf8), width: 30) { $0.count * 5 }
+        #expect(lines.map { String(decoding: $0, as: UTF8.self) } == ["one", "two", "three"])
+        let returns = Control.lines(of: Array("a\rb".utf8), width: 100) { $0.count * 5 }
+        #expect(returns.count == 2)
+
+        let drawn = port()
+        let label = Control(kind: .staticText, bounds: Rect(top: 10, left: 10, bottom: 50, right: 190))
+        label.text = Array("Hello".utf8)
+        label.draw(in: drawn)
+        #expect(darkPixels(drawn, in: Rect(top: 10, left: 10, bottom: 26, right: 60)) > 0)
+        #expect(!label.supportsEmbedding)
+    }
+
+    @Test func aUserPaneDrawsNothingOfItsOwn() {
+        let drawn = port()
+        let pane = Control(kind: .userPane, bounds: Rect(top: 10, left: 10, bottom: 90, right: 190))
+        pane.draw(in: drawn)
+        #expect(pane.supportsEmbedding)
+        #expect(changedPixels(drawn, in: area) == 0)
+        #expect(pane.hitTest(Point(v: 20, h: 20)) == .none)
+    }
+
+    @Test func theNewKindsReadFromTheirDefinitionIDs() {
+        for kind in [ControlKind.userPane, .groupBox, .secondaryGroupBox, .staticText] {
+            #expect(ControlKind(definitionID: kind.definitionID) == kind)
+        }
+    }
 }

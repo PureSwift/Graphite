@@ -53,6 +53,7 @@ public struct StandardControlDefinition: ControlDefinition {
         case .button: return .none
         case .checkBox, .radioButton: return .onOff
         case .scrollBar, .popUpMenu: return .range
+        case .userPane, .groupBox, .secondaryGroupBox, .staticText: return .none
         }
     }
 
@@ -69,6 +70,10 @@ public struct StandardControlDefinition: ControlDefinition {
         switch kind {
         case .button, .checkBox, .radioButton:
             return kind == .button ? .button : .checkBox
+        case .userPane, .groupBox, .secondaryGroupBox, .staticText:
+            // A pane's hit testing is the host's; a frame or text is hit
+            // nowhere of its own.
+            return .none
         case .popUpMenu:
             return .button
         case .scrollBar:
