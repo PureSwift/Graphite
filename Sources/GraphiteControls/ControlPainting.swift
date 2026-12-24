@@ -120,7 +120,7 @@ public extension Control {
 
     /// The lines static text is broken into to fit a width: at returns
     /// (13) and, past the width, after the last space that fits.
-    static func lines(of text: [UInt8], width: Int, measure: ([UInt8]) -> Int) -> [[UInt8]] {
+    public static func lines(of text: [UInt8], width: Int, measure: ([UInt8]) -> Int) -> [[UInt8]] {
         var lines: [[UInt8]] = []
         for paragraph in text.split(separator: 13, omittingEmptySubsequences: false) {
             var line: [UInt8] = []
