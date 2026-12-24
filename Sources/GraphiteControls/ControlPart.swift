@@ -78,6 +78,28 @@ public enum ControlKind: Hashable, Sendable {
     case secondaryGroupBox
     /// kControlStaticTextProc: text that can't be edited.
     case staticText
+    /// kControlSeparatorLineProc: a line between groups of controls,
+    /// vertical or horizontal as its rectangle is tall or wide.
+    case separator
+    /// kControlProgressBarProc: how far along something is.
+    case progressBar
+    /// kControlRelevanceBarProc: how well something matches.
+    case relevanceBar
+    /// kControlChasingArrowsProc: the sign of work with no known end.
+    case chasingArrows
+    /// kControlPlacardProc: a raised rectangle that holds information.
+    case placard
+    /// kControlWindowHeaderProc: the strip at the top of a window's content.
+    case windowHeader
+    /// kControlWindowListViewHeaderProc: the header of a window shown as a
+    /// list.
+    case windowListViewHeader
+    /// kControlLittleArrowsProc: a pair of arrows that step a value up and
+    /// down.
+    case littleArrows
+    /// kControlTriangleProc: a disclosure triangle, closed (0) or open (1),
+    /// pointing right when closed, or left for the left-facing variant.
+    case disclosureTriangle(isLeftFacing: Bool)
 
     /// The control definition ID: 16 times the definition function's
     /// resource ID, plus the variation code. useWFont (8), the variation
@@ -94,6 +116,15 @@ public enum ControlKind: Hashable, Sendable {
         case .groupBox: return 160
         case .secondaryGroupBox: return 164
         case .staticText: return 288
+        case .separator: return 144
+        case .progressBar: return 80
+        case .relevanceBar: return 81
+        case .chasingArrows: return 112
+        case .placard: return 224
+        case .windowHeader: return 336
+        case .windowListViewHeader: return 337
+        case .littleArrows: return 96
+        case .disclosureTriangle(let isLeftFacing): return isLeftFacing ? 65 : 64
         }
     }
 
@@ -112,9 +143,26 @@ public enum ControlKind: Hashable, Sendable {
         case 160: self = .groupBox
         case 164: self = .secondaryGroupBox
         case 288: self = .staticText
+        case 144: self = .separator
+        case 80: self = .progressBar
+        case 81: self = .relevanceBar
+        case 112: self = .chasingArrows
+        case 224: self = .placard
+        case 336: self = .windowHeader
+        case 337: self = .windowListViewHeader
+        case 96: self = .littleArrows
+        // 66 and 67 are the variants that toggle themselves, which is the
+        // host's to do.
+        case 64, 66: self = .disclosureTriangle(isLeftFacing: false)
+        case 65, 67: self = .disclosureTriangle(isLeftFacing: true)
         default: return nil
         }
     }
+}
+
+public extension ControlPart {
+    /// kControlTrianglePart: a disclosure triangle.
+    static let disclosureTriangle = ControlPart(rawValue: 4)
 }
 
 /// The kinds of value a control keeps, which the routines that read one

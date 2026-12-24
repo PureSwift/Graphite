@@ -1,0 +1,88 @@
+import Testing
+import GraphiteCore
+import Graphite2D
+import GraphiteControls
+
+// The controls that show something more than they are worked: their
+// definition IDs (ControlDefinitions.h), what value each keeps, where each
+// is hit, and that each draws inside its rectangle.
+
+@Suite struct DisplayControlTests {
+
+    private let definition = StandardControlDefinition()
+
+    @Test func definitionIDsNameTheKinds() {
+        let kinds: [(Int16, ControlKind)] = [
+            (144, .separator), (80, .progressBar), (81, .relevanceBar), (112, .chasingArrows), (224, .placard),
+            (336, .windowHeader), (337, .windowListViewHeader), (96, .littleArrows),
+            (64, .disclosureTriangle(isLeftFacing: false)), (65, .disclosureTriangle(isLeftFacing: true)),
+        ]
+        for (identifier, kind) in kinds {
+            #expect(ControlKind(definitionID: identifier) == kind)
+            #expect(kind.definitionID == identifier)
+        }
+        // The variants that toggle themselves are the same kinds.
+        #expect(ControlKind(definitionID: 66) == .disclosureTriangle(isLeftFacing: false))
+        #expect(ControlKind(definitionID: 67) == .disclosureTriangle(isLeftFacing: true))
+    }
+
+    @Test func valueKinds() {
+        #expect(definition.valueKind(of: .separator) == .none)
+        #expect(definition.valueKind(of: .chasingArrows) == .none)
+        #expect(definition.valueKind(of: .placard) == .none)
+        #expect(definition.valueKind(of: .progressBar) == .range)
+        #expect(definition.valueKind(of: .littleArrows) == .range)
+        #expect(definition.valueKind(of: .disclosureTriangle(isLeftFacing: false)) == .onOff)
+    }
+
+    @Test func hitTesting() {
+        let bounds = Rect(top: 10, left: 10, bottom: 32, right: 23)
+        func hit(_ kind: ControlKind, _ v: Int16, enabled: Bool = true) -> ControlPart {
+            definition.hitTest(Point(v: v, h: 15), bounds: bounds, kind: kind, value: 0, minimum: 0, maximum: 10, isEnabled: enabled)
+        }
+        #expect(hit(.littleArrows, 12) == .upButton)
+        #expect(hit(.littleArrows, 20) == .upButton)
+        #expect(hit(.littleArrows, 21) == .downButton)
+        #expect(hit(.littleArrows, 31) == .downButton)
+        #expect(hit(.littleArrows, 40) == .none)
+        #expect(hit(.littleArrows, 12, enabled: false) == .disabled)
+        #expect(hit(.disclosureTriangle(isLeftFacing: false), 15) == .disclosureTriangle)
+        #expect(ControlPart.disclosureTriangle.rawValue == 4)
+        for kind in [ControlKind.separator, .progressBar, .relevanceBar, .chasingArrows, .placard, .windowHeader] {
+            #expect(hit(kind, 15) == .none)
+        }
+    }
+
+    @Test func eachDrawsInsideItsRectangle() {
+        let area = Rect(top: 0, left: 0, bottom: 100, right: 200)
+        let bounds = Rect(top: 20, left: 20, bottom: 40, right: 160)
+        let kinds: [ControlKind] = [.separator, .progressBar, .relevanceBar, .chasingArrows, .placard, .windowHeader,
+                                    .windowListViewHeader, .littleArrows, .disclosureTriangle(isLeftFacing: false),
+                                    .disclosureTriangle(isLeftFacing: true)]
+        for kind in kinds {
+            let pixels = PixelBuffer(bounds: area, format: .argb32)
+            pixels.fill(area, with: pixels.value(for: .white))
+            let port = Port(pixels: pixels)
+            let control = Control(kind: kind, bounds: bounds)
+            control.maximum = 100
+            control.value = 40
+            control.draw(in: port)
+            var inside = 0, outside = 0
+            for v in area.top ..< area.bottom {
+                for h in area.left ..< area.right where pixels.color(at: Point(v: v, h: h)) != .white {
+                    if bounds.insetBy(dh: -4, dv: -4).contains(Point(v: v, h: h)) { inside += 1 } else { outside += 1 }
+                }
+            }
+            #expect(inside > 0, "\(kind) drew nothing")
+            #expect(outside == 0, "\(kind) drew outside its rectangle")
+        }
+    }
+
+    @Test func aProgressBarLiesAlongItsLongerSide() {
+        let wide = Control(kind: .progressBar, bounds: Rect(top: 0, left: 0, bottom: 12, right: 100))
+        let tall = Control(kind: .progressBar, bounds: Rect(top: 0, left: 0, bottom: 100, right: 12))
+        #expect(wide.progressTrack.isHorizontal)
+        #expect(!tall.progressTrack.isHorizontal)
+        #expect(Control(kind: .relevanceBar, bounds: wide.bounds).progressTrack.kind == .relevanceBar)
+    }
+}
