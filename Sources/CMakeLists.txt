@@ -52,6 +52,9 @@ graphite_add_library(GraphiteDialogs)
 target_link_libraries(GraphiteDialogs PUBLIC
   GraphiteCore Graphite2D GraphiteText GraphiteWindows GraphiteControls GraphiteResources GraphiteEvents)
 
+graphite_add_library(GraphiteLists)
+target_link_libraries(GraphiteLists PUBLIC GraphiteCore)
+
 graphite_add_library(GraphiteMemory)
 target_link_libraries(GraphiteMemory PUBLIC GraphiteCore)
 
@@ -73,7 +76,7 @@ target_link_libraries(Graphite PUBLIC
   GraphiteCore GraphiteTasks GraphiteFiles GraphiteResources GraphiteAutomation
   Graphite2D GraphiteText GraphiteSound GraphiteWindows GraphiteMenus
   GraphiteControls GraphiteViews GraphiteAppearance GraphiteDialogs GraphiteEvents
-  GraphiteDrawSprocket GraphiteInputSprocket GraphiteQuickTime)
+  GraphiteLists GraphiteDrawSprocket GraphiteInputSprocket GraphiteQuickTime)
 
 # Graphite's windows on screen, drawn and hosted by the installed Cacao.
 if(GRAPHITE_BUILD_CACAO)
