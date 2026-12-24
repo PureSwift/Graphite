@@ -223,7 +223,7 @@ let package = Package(
         ),
         .target(
             name: "GraphiteControls",
-            dependencies: ["GraphiteCore", "Graphite2D"]
+            dependencies: ["GraphiteCore", "Graphite2D", "GraphiteAppearance", "GraphiteText"]
         ),
         .target(
             name: "GraphiteViews",
