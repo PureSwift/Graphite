@@ -91,6 +91,23 @@ public final class Dialog {
                 throw error
             }
         }
+        ownsWindow = true
+        adopt(window)
+    }
+
+    /// Attach the dialog to a window the host made: the dialog's controls
+    /// are made for it, and it is shown if the dialog is visible. The
+    /// window stays the host's: disposing of the dialog leaves it.
+    public func attach(to window: Window) throws(MacError) {
+        guard self.window == nil else { throw .parameter }
+        ownsWindow = false
+        adopt(window)
+    }
+
+    /// Whether `dispose()` disposes of the window too.
+    private var ownsWindow = true
+
+    private func adopt(_ window: Window) {
         self.window = window
         rebuildControls()
         if keyboardFocus == nil, let index = itemList.items.firstIndex(where: { $0.kind == .editText && $0.isEnabled }) {
@@ -149,7 +166,7 @@ public final class Dialog {
     public func control(of number: Int) -> Control? { controls[number] }
 
     public func dispose() {
-        window?.dispose()
+        if ownsWindow { window?.dispose() }
         window = nil
         for control in controls.values { controlList.remove(control) }
         controls.removeAll()
@@ -182,6 +199,14 @@ public final class Dialog {
     /// The resource ID of the 'DITL' the dialog was made from; 0 for one
     /// made item by item.
     public internal(set) var itemListID: Int16 = 0
+
+    /// Gives the dialog the bytes of the 'CNTL' resource of an ID, for its
+    /// control items that name it, when the host reads resources itself.
+    public func setControlResource(_ bytes: [UInt8], id: Int16) throws(MacError) {
+        _ = try Control.make(bytes: bytes)
+        controlResources[id] = bytes
+        if window != nil { rebuildControls() }
+    }
 
     /// SetDialogDefaultItem: the item Return and Enter choose, as a click
     /// on it. 0 is none. The Dialog Manager draws the default button with a
