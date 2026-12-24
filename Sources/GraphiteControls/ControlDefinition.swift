@@ -54,6 +54,9 @@ public struct StandardControlDefinition: ControlDefinition {
         case .checkBox, .radioButton: return .onOff
         case .scrollBar, .popUpMenu: return .range
         case .userPane, .groupBox, .secondaryGroupBox, .staticText: return .none
+        case .separator, .chasingArrows, .placard, .windowHeader, .windowListViewHeader: return .none
+        case .progressBar, .relevanceBar, .littleArrows: return .range
+        case .disclosureTriangle: return .onOff
         }
     }
 
@@ -74,6 +77,14 @@ public struct StandardControlDefinition: ControlDefinition {
             // A pane's hit testing is the host's; a frame or text is hit
             // nowhere of its own.
             return .none
+        case .separator, .progressBar, .relevanceBar, .chasingArrows, .placard, .windowHeader, .windowListViewHeader:
+            // These only show something.
+            return .none
+        case .littleArrows:
+            // The upper arrow steps up, the lower one down.
+            return point.v < bounds.top + Int16(bounds.height / 2) ? .upButton : .downButton
+        case .disclosureTriangle:
+            return .disclosureTriangle
         case .popUpMenu:
             return .button
         case .scrollBar:
