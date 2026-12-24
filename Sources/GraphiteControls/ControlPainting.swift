@@ -31,7 +31,7 @@ public extension Control {
         case .checkBox: return ThemeButton(kind: .checkBox, bounds: bounds)
         case .radioButton: return ThemeButton(kind: .radio, bounds: bounds)
         case .popUpMenu: return ThemeButton(kind: .popup, bounds: bounds)
-        case .scrollBar, nil: return nil
+        case .scrollBar, .userPane, .groupBox, .secondaryGroupBox, .staticText, nil: return nil
         }
     }
 
@@ -47,6 +47,19 @@ public extension Control {
                 .draw(bounds: bounds, in: port)
             return
         }
+        switch kind {
+        case .userPane:
+            // A pane's drawing is the host's.
+            return
+        case .groupBox, .secondaryGroupBox:
+            drawGroupBox(in: port, isPrimary: kind == .groupBox, fonts: fonts)
+            return
+        case .staticText:
+            drawStaticText(in: port, fonts: fonts)
+            return
+        default:
+            break
+        }
         guard let button = themeButton else { return }
         let state = drawState
         for fill in ThemeDrawing.button(button, state: state, isOn: isOn) {
@@ -56,6 +69,91 @@ public extension Control {
             port.foreColor = saved
         }
         drawTitle(in: port, area: button.contentBounds, centered: kind == .button, state: state, fonts: fonts)
+    }
+
+    private func paint(_ fills: [ThemeFill], in port: Port) {
+        for fill in fills {
+            let saved = port.foreColor
+            port.foreColor = fill.color
+            port.draw(fill.region, pattern: .black, mode: .patCopy)
+            port.foreColor = saved
+        }
+    }
+
+    /// Runs a drawing with the system font, the port's pen, text settings
+    /// and colors kept.
+    private func withSystemFont(_ port: Port, _ state: ThemeDrawState, _ body: () -> Void) {
+        let savedText = port.text, savedPen = port.pen, savedColor = port.foreColor
+        defer {
+            port.text = savedText
+            port.pen = savedPen
+            port.foreColor = savedColor
+        }
+        port.text = TextSettings(font: FontRegistry.systemFont, mode: .srcOr)
+        port.foreColor = state == .active || state == .pressed
+            ? .black : RGBColor(red: 0x7777, green: 0x7777, blue: 0x7777)
+        body()
+    }
+
+    /// A group box: the theme's group frame, starting halfway down the
+    /// title's line, and the title over the frame's top edge near its left,
+    /// on the frame's background.
+    private func drawGroupBox(in port: Port, isPrimary: Bool, fonts: FontRegistry) {
+        let state = drawState
+        let bytes = title.bytes
+        withSystemFont(port, state) {
+            let metrics = port.fontInfo(fonts: fonts)
+            let lineHeight = Int16(metrics.ascent + metrics.descent)
+            var frame = bounds
+            if !bytes.isEmpty { frame.top = min(frame.bottom, frame.top &+ lineHeight / 2) }
+            paint(ThemeDrawing.piece(isPrimary ? .primaryGroup : .secondaryGroup, in: frame, state: state), in: port)
+            guard !bytes.isEmpty else { return }
+            let width = Int16(clamping: port.textWidth(macRoman: bytes, fonts: fonts))
+            let left = bounds.left &+ 8
+            let behind = Rect(top: bounds.top, left: left &- 2, bottom: bounds.top &+ lineHeight,
+                              right: min(bounds.right, left &+ width &+ 2))
+            port.perform(.erase, rect: behind)
+            port.move(to: Point(v: bounds.top &+ Int16(metrics.ascent), h: left))
+            port.drawText(macRoman: bytes, fonts: fonts)
+        }
+    }
+
+    /// The lines static text is broken into to fit a width: at returns
+    /// (13) and, past the width, after the last space that fits.
+    static func lines(of text: [UInt8], width: Int, measure: ([UInt8]) -> Int) -> [[UInt8]] {
+        var lines: [[UInt8]] = []
+        for paragraph in text.split(separator: 13, omittingEmptySubsequences: false) {
+            var line: [UInt8] = []
+            for word in paragraph.split(separator: 32, omittingEmptySubsequences: false) {
+                let candidate = line.isEmpty ? Array(word) : line + [32] + word
+                if !line.isEmpty, measure(candidate) > width {
+                    lines.append(line)
+                    line = Array(word)
+                } else {
+                    line = candidate
+                }
+            }
+            lines.append(line)
+        }
+        return lines
+    }
+
+    /// Static text: its text from the top left, in lines that fit the
+    /// width, as far down as the bounds go.
+    private func drawStaticText(in port: Port, fonts: FontRegistry) {
+        guard !text.isEmpty else { return }
+        withSystemFont(port, drawState) {
+            let metrics = port.fontInfo(fonts: fonts)
+            let lineHeight = Int(metrics.ascent) + Int(metrics.descent) + Int(metrics.leading)
+            let lines = Self.lines(of: text, width: Int(bounds.width)) { port.textWidth(macRoman: $0, fonts: fonts) }
+            var baseline = Int(bounds.top) + Int(metrics.ascent)
+            for line in lines {
+                guard baseline - Int(metrics.ascent) < Int(bounds.bottom) else { break }
+                port.move(to: Point(v: Int16(clamping: baseline), h: bounds.left))
+                port.drawText(macRoman: line, fonts: fonts)
+                baseline += max(lineHeight, 1)
+            }
+        }
     }
 
     /// The title, in the system font, centered in a button or after a
