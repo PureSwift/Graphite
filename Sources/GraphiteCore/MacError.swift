@@ -300,6 +300,10 @@ public extension MacError {
     static var controlIsNotEmbedder: MacError { MacError(-30590) }
     /// errControlHiddenOrDisabled: it can't be focused or hit.
     static var controlHiddenOrDisabled: MacError { MacError(-30592) }
+    /// errCantEmbedIntoSelf: a control into itself or one embedded in it.
+    static var cantEmbedIntoSelf: MacError { MacError(-30594) }
+    /// errCantEmbedRoot: the root control into another.
+    static var cantEmbedRoot: MacError { MacError(-30595) }
     /// errItemNotControl: a dialog item that isn't one.
     static var itemNotControl: MacError { MacError(-30596) }
 }
