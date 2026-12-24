@@ -14,15 +14,39 @@ import GraphiteCore
 
     @Test func controlsMadeAfterTheRootAreEmbeddedInIt() throws {
         let list = ControlList()
-        let early = Control(kind: .button, bounds: Rect(top: 0, left: 0, bottom: 20, right: 60))
-        list.add(early)
         let root = try list.createRoot()
-        let late = Control(kind: .checkBox, bounds: Rect(top: 30, left: 0, bottom: 50, right: 60))
-        list.add(late)
-        #expect(early.superControl === root && late.superControl === root)
-        #expect(root.subControls.count == 2)
+        let first = Control(kind: .button, bounds: Rect(top: 0, left: 0, bottom: 20, right: 60))
+        let second = Control(kind: .checkBox, bounds: Rect(top: 30, left: 0, bottom: 50, right: 60))
+        list.add(first)
+        list.add(second)
+        #expect(first.superControl === root && second.superControl === root)
+        #expect(root.subControls.map(ObjectIdentifier.init) == [first, second].map(ObjectIdentifier.init))
         #expect(list.count == 2)
         #expect(throws: MacError.rootAlreadyExists) { try list.createRoot() }
+    }
+
+    @Test func aRootCantBeMadeOverControlsAlreadyThere() {
+        let list = ControlList()
+        list.add(Control(kind: .button, bounds: Rect(top: 0, left: 0, bottom: 20, right: 60)))
+        #expect(throws: MacError.controlsAlreadyExist) { try list.createRoot() }
+        #expect(list.root == nil)
+    }
+
+    @Test func anInactiveContainerMakesWhatIsInItLatent() throws {
+        let list = ControlList()
+        _ = try list.createRoot()
+        let group = box(Rect(top: 0, left: 0, bottom: 100, right: 100))
+        let button = Control(kind: .button, bounds: Rect(top: 10, left: 10, bottom: 30, right: 60))
+        list.add(group)
+        list.add(button)
+        try list.embed(button, in: group)
+        group.deactivate()
+        #expect(button.isActive && !button.isActiveInHierarchy)
+        button.deactivate()
+        group.activate()
+        #expect(!button.isActiveInHierarchy)
+        button.activate()
+        #expect(button.isActiveInHierarchy)
     }
 
     @Test func embeddingsRules() throws {
