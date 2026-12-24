@@ -23,6 +23,10 @@ public extension Control {
         return hilitedPart == .none ? .active : .pressed
     }
 
+    /// kThemeAdornmentArrowLeftArrow: a disclosure triangle that points
+    /// left when closed.
+    static let leftArrow = ThemeButtonAdornment(rawValue: 1 << 6)
+
     /// The theme's button a control of a standard kind but the scroll bar
     /// is drawn as.
     var themeButton: ThemeButton? {
@@ -31,8 +35,20 @@ public extension Control {
         case .checkBox: return ThemeButton(kind: .checkBox, bounds: bounds)
         case .radioButton: return ThemeButton(kind: .radio, bounds: bounds)
         case .popUpMenu: return ThemeButton(kind: .popup, bounds: bounds)
-        case .scrollBar, .userPane, .groupBox, .secondaryGroupBox, .staticText, nil: return nil
+        case .littleArrows: return ThemeButton(kind: .incDec, bounds: bounds)
+        case .disclosureTriangle(let isLeftFacing):
+            return ThemeButton(kind: .disclosureTriangle, bounds: bounds, adornment: isLeftFacing ? Control.leftArrow : [])
+        case .scrollBar, .userPane, .groupBox, .secondaryGroupBox, .staticText, .separator, .progressBar, .relevanceBar,
+             .chasingArrows, .placard, .windowHeader, .windowListViewHeader, nil:
+            return nil
         }
+    }
+
+    /// The theme's track a progress or relevance bar is drawn as, lying
+    /// along the longer side of its rectangle.
+    var progressTrack: ThemeTrack {
+        ThemeTrack(kind: kind == .relevanceBar ? .relevanceBar : .progressBar, bounds: bounds, minimum: minimum,
+                   maximum: maximum, value: value, attributes: bounds.width >= bounds.height ? .horizontal : [])
     }
 
     /// Draws the control, if it is shown, in a port whose local
@@ -56,6 +72,29 @@ public extension Control {
             return
         case .staticText:
             drawStaticText(in: port, fonts: fonts)
+            return
+        case .separator:
+            paint(ThemeDrawing.piece(.separator, in: bounds, state: drawState), in: port)
+            return
+        case .placard:
+            paint(ThemeDrawing.piece(.placard, in: bounds, state: drawState), in: port)
+            return
+        case .windowHeader:
+            paint(ThemeDrawing.piece(.windowHeader, in: bounds, state: drawState), in: port)
+            return
+        case .windowListViewHeader:
+            paint(ThemeDrawing.piece(.windowListViewHeader, in: bounds, state: drawState), in: port)
+            return
+        case .progressBar, .relevanceBar:
+            paint(ThemeDrawing.track(progressTrack, state: drawState), in: port)
+            return
+        case .chasingArrows:
+            // The theme's arrows are one size; a smaller control shows the
+            // part of them that fits.
+            let inside = Region(rect: bounds)
+            paint(ThemeDrawing.chasingArrows(in: bounds, index: 0, state: drawState).map {
+                ThemeFill($0.region.intersection(inside), $0.color)
+            }, in: port)
             return
         default:
             break
