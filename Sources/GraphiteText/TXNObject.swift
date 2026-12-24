@@ -1,5 +1,6 @@
 // The Multilingual Text Engine's single-frame editor. Offsets count UTF-16
-// code units. A host supplies rich document decoding, layout and drawing.
+// code units. The document keeps its text, style runs, selection, and undo
+// history; a host supplies layout and drawing.
 
 import GraphiteCore
 
@@ -41,13 +42,35 @@ public final class TXNObject {
     public private(set) var lineDirection: UInt = 0
     public private(set) var units: [UInt16] = []
     public var string: String { String(decoding: units, as: UTF16.self) }
+    /// The text's style runs, by UTF-16 offset.
+    public internal(set) var styles: TextEditStyleRuns
+    /// The style text put in an empty document takes.
+    public let defaultStyle: TextEditStyle
+    /// The style the next text typed at the insertion point takes, set by
+    /// a style change with an empty selection.
+    public internal(set) var insertionStyle: TextEditStyle?
+    /// The character drawn in place of each of the text's, if any.
+    public var echoCharacter: UInt16?
 
-    public init(frame: Rect, options: Options = []) {
+    var undoSteps: [TXNUndoStep] = []
+    var redoSteps: [TXNUndoStep] = []
+    var openGroup: TXNUndoStep?
+    var isTyping = false
+    /// Edits since the document was made or the count was cleared.
+    public internal(set) var changeCount = 0
+    var actionCounts: [String: Int] = [:]
+    var textChanges = 0
+    var styleChanges = 0
+
+    public init(frame: Rect, options: Options = [],
+                style: TextEditStyle = TextEditStyle(font: 0, size: 12)) {
         view = frame
         destination = TXNLongRect(frame)
         textBounds = destination
         self.options = options
         readOnly = options.contains(.readOnly)
+        defaultStyle = style
+        styles = TextEditStyleRuns(style: style)
     }
 
     public func setRectBounds(view: Rect?, destination: TXNLongRect?) {
@@ -101,10 +124,34 @@ public final class TXNObject {
     public func replace(from start: UInt32, to end: UInt32, with string: String) -> Range<Int>? {
         guard let range = range(from: start, to: end),
               string.utf16.count <= Int(Self.endOffset) - (units.count - range.count) else { return nil }
-        units.replaceSubrange(range, with: string.utf16)
+        replaceUnits(range, with: Array(string.utf16), styles: nil)
         let caret = range.lowerBound + string.utf16.count
         selection = caret..<caret
         return range
+    }
+
+    /// Puts units in place of a range, moving the runs with them: the new
+    /// text takes the runs given, or the insertion style, or the style
+    /// before it.
+    func replaceUnits(_ range: Range<Int>, with new: [UInt16], styles given: [TextEditStyleRun]?) {
+        let before = styles.style(before: range.lowerBound)
+        units.replaceSubrange(range, with: new)
+        styles.deleted(from: range.lowerBound, to: range.upperBound, length: units.count - new.count)
+        if let given, !given.isEmpty, !new.isEmpty {
+            styles.inserted(at: range.lowerBound, count: new.count, styles: given, length: units.count)
+        } else {
+            styles.inserted(at: range.lowerBound, count: new.count)
+            let style = insertionStyle ?? (range.lowerBound == 0 && range.upperBound == 0 && units.count == new.count ? defaultStyle : before)
+            if !new.isEmpty {
+                styles.set(style, mode: .all, from: range.lowerBound, to: range.lowerBound + new.count, length: units.count)
+            }
+        }
+        if !new.isEmpty { insertionStyle = nil }
+    }
+
+    /// Sets the selection without bounds checks against end offsets.
+    func select(_ range: Range<Int>) {
+        selection = range.clamped(to: 0..<units.count + 1)
     }
 
     public static func decode(_ bytes: UnsafeRawBufferPointer, type: UInt32) -> String? {
