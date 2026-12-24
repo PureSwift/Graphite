@@ -61,6 +61,10 @@ public final class Control {
         if kind == .scrollBar { pinnedValue = min(max(pinnedValue, minimum), maximum) }
     }
 
+    /// A static text control's text, MacRoman bytes, apart from its
+    /// title (kControlStaticTextTextTag).
+    public var text: [UInt8] = []
+
     /// GetControlReference, SetControlReference: whatever the program
     /// keeps with the control. A pop-up menu keeps its menu's resource ID.
     public var reference: Int32 = 0
@@ -150,7 +154,9 @@ public final class Control {
         self.title = title
         // A button's maximum is 1 and a checkbox's or radio button's 1
         // too, as the classic's resources kept them: on.
-        self.maximum = kind == .scrollBar || kind == .popUpMenu ? 0 : 1
+        self.maximum = [.button, .checkBox, .radioButton].contains(kind) ? 1 : 0
+        // Panes and group boxes hold other controls.
+        supportsEmbedding = [.userPane, .groupBox, .secondaryGroupBox].contains(kind)
     }
 
     /// A control of the host's own definition: no standard kind, whatever
