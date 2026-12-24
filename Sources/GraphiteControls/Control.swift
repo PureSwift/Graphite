@@ -99,6 +99,14 @@ public final class Control {
         isVisible && (superControl?.isVisibleInHierarchy ?? true)
     }
 
+    /// Whether the control and every control it is embedded in are
+    /// active. A control whose container is inactive is latent: it is
+    /// active again when the container is, unless it was deactivated
+    /// itself.
+    public var isActiveInHierarchy: Bool {
+        isActive && (superControl?.isActiveInHierarchy ?? true)
+    }
+
     /// Whether `other` is this control or embedded in it, at any depth.
     public func contains(_ other: Control) -> Bool {
         var each: Control? = other
