@@ -117,6 +117,7 @@ let package = Package(
             name: "GraphiteDialogs",
             targets: ["GraphiteDialogs"]
         ),
+        .library(name: "GraphiteLists", targets: ["GraphiteLists"]),
         .library(name: "GraphiteDrawSprocket", targets: ["GraphiteDrawSprocket"]),
         .library(name: "GraphiteInputSprocket", targets: ["GraphiteInputSprocket"]),
         .library(name: "GraphiteQuickTime", targets: ["GraphiteQuickTime"]),
@@ -135,7 +136,7 @@ let package = Package(
             "GraphiteCore", "GraphiteTasks", "GraphiteFiles", "GraphiteResources", "GraphiteAutomation",
             "Graphite2D", "GraphiteText", "GraphiteSound", "GraphiteWindows", "GraphiteMenus",
             "GraphiteControls", "GraphiteViews", "GraphiteAppearance", "GraphiteDialogs", "GraphiteEvents",
-            "GraphiteMemory", "GraphiteMixedMode", "GraphiteQuickDrawABI",
+            "GraphiteLists", "GraphiteMemory", "GraphiteMixedMode", "GraphiteQuickDrawABI",
         ]),
     ],
     // FreeType reads outline fonts; builds without it keep the bitmap font.
@@ -237,6 +238,7 @@ let package = Package(
             name: "GraphiteDialogs",
             dependencies: ["GraphiteCore", "Graphite2D", "GraphiteText", "GraphiteWindows", "GraphiteControls", "GraphiteResources", "GraphiteEvents"]
         ),
+        .target(name: "GraphiteLists", dependencies: ["GraphiteCore"]),
         .target(name: "GraphiteDrawSprocket", dependencies: ["GraphiteCore", "Graphite2D"]),
         .target(name: "GraphiteInputSprocket", dependencies: ["GraphiteCore", "GraphiteEvents"]),
         .target(name: "GraphiteQuickTime", dependencies: ["GraphiteCore", "Graphite2D"]),
@@ -247,7 +249,7 @@ let package = Package(
         .target(name: "GraphiteMixedMode", dependencies: ["GraphiteCore", "GraphiteMemory"]),
         .target(
             name: "Graphite",
-            dependencies: ["GraphiteCore", "GraphiteTasks", "GraphiteFiles", "GraphiteResources", "GraphiteAutomation", "Graphite2D", "GraphiteText", "GraphiteSound", "GraphiteWindows", "GraphiteMenus", "GraphiteControls", "GraphiteViews", "GraphiteAppearance", "GraphiteDialogs", "GraphiteEvents", "GraphiteDrawSprocket", "GraphiteInputSprocket", "GraphiteQuickTime"]
+            dependencies: ["GraphiteCore", "GraphiteTasks", "GraphiteFiles", "GraphiteResources", "GraphiteAutomation", "Graphite2D", "GraphiteText", "GraphiteSound", "GraphiteWindows", "GraphiteMenus", "GraphiteControls", "GraphiteViews", "GraphiteAppearance", "GraphiteDialogs", "GraphiteEvents", "GraphiteLists", "GraphiteDrawSprocket", "GraphiteInputSprocket", "GraphiteQuickTime"]
         ),
         .testTarget(
             name: "GraphiteCoreTests",
@@ -305,6 +307,7 @@ let package = Package(
             name: "GraphiteDialogsTests",
             dependencies: ["GraphiteDialogs"]
         ),
+        .testTarget(name: "GraphiteListsTests", dependencies: ["GraphiteLists"]),
         .testTarget(name: "GraphiteCacaoHostTests", dependencies: ["GraphiteCacaoHost", "GraphiteCore", "GraphiteDialogs", "GraphiteWindows", "Graphite2D", .product(name: "CacaoHost", package: "Cacao")]),
         .testTarget(name: "GraphiteDrawSprocketTests", dependencies: ["GraphiteDrawSprocket", "GraphiteCore", "Graphite2D"]),
         .testTarget(name: "GraphiteInputSprocketTests", dependencies: ["GraphiteInputSprocket", "GraphiteCore", "GraphiteEvents"]),
