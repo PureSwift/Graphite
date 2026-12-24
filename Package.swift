@@ -235,7 +235,7 @@ let package = Package(
         ),
         .target(
             name: "GraphiteDialogs",
-            dependencies: ["GraphiteCore", "GraphiteWindows", "GraphiteControls", "GraphiteResources", "GraphiteEvents"]
+            dependencies: ["GraphiteCore", "Graphite2D", "GraphiteText", "GraphiteWindows", "GraphiteControls", "GraphiteResources", "GraphiteEvents"]
         ),
         .target(name: "GraphiteDrawSprocket", dependencies: ["GraphiteCore", "Graphite2D"]),
         .target(name: "GraphiteInputSprocket", dependencies: ["GraphiteCore", "GraphiteEvents"]),
