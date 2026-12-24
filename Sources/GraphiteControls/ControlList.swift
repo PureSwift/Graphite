@@ -44,16 +44,16 @@ public final class ControlList {
     }
 
     /// CreateRootControl: a root control that holds the rest as its
-    /// embedded children. errRootAlreadyExists where there is one. The
-    /// controls the window has already are embedded in it.
+    /// embedded children. errRootAlreadyExists where there is one, and
+    /// errControlsAlreadyExist where the window has controls already, as
+    /// the Control Manager's reference describes.
     @discardableResult
     public func createRoot() throws(MacError) -> Control {
         guard root == nil else { throw .rootAlreadyExists }
+        guard controls.isEmpty else { throw .controlsAlreadyExist }
         let root = Control(bounds: .zero, definition: StandardControlDefinition())
         root.supportsEmbedding = true
-        let existing = controls.reversed().filter { $0.superControl == nil }
         self.root = root
-        for control in existing { attach(control, to: root) }
         return root
     }
 
