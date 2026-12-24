@@ -50,7 +50,7 @@ target_link_libraries(GraphiteAppearance PUBLIC GraphiteCore Graphite2D)
 
 graphite_add_library(GraphiteDialogs)
 target_link_libraries(GraphiteDialogs PUBLIC
-  GraphiteCore GraphiteWindows GraphiteControls GraphiteResources GraphiteEvents)
+  GraphiteCore Graphite2D GraphiteText GraphiteWindows GraphiteControls GraphiteResources GraphiteEvents)
 
 graphite_add_library(GraphiteMemory)
 target_link_libraries(GraphiteMemory PUBLIC GraphiteCore)
