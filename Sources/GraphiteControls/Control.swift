@@ -80,6 +80,43 @@ public final class Control {
     /// classic's inactive controls did, but is hit as ever.
     public internal(set) var isActive = true
 
+    /// GetSuperControl: the control this one is embedded in, nil for a
+    /// root control or one in the classic's plain list.
+    public internal(set) weak var superControl: Control?
+
+    /// The controls embedded in this one, the first embedded first
+    /// (CountSubControls, GetIndexedSubControl from 1). The last is drawn
+    /// in front and hit first.
+    public internal(set) var subControls: [Control] = []
+
+    /// Whether other controls can be embedded in this one: a root control,
+    /// and those whose definition says so (kControlSupportsEmbedding).
+    public var supportsEmbedding = false
+
+    /// Whether the control and every control it is embedded in are shown:
+    /// a hidden embedder hides what is in it.
+    public var isVisibleInHierarchy: Bool {
+        isVisible && (superControl?.isVisibleInHierarchy ?? true)
+    }
+
+    /// Whether the control and every control it is embedded in are
+    /// active. A control whose container is inactive is latent: it is
+    /// active again when the container is, unless it was deactivated
+    /// itself.
+    public var isActiveInHierarchy: Bool {
+        isActive && (superControl?.isActiveInHierarchy ?? true)
+    }
+
+    /// Whether `other` is this control or embedded in it, at any depth.
+    public func contains(_ other: Control) -> Bool {
+        var each: Control? = other
+        while let current = each {
+            if current === self { return true }
+            each = current.superControl
+        }
+        return false
+    }
+
     /// HiliteControl: the part drawn pressed, as TrackControl pressed a
     /// button while the mouse was down in it; none while it isn't.
     public internal(set) var hilitedPart: ControlPart = .none
