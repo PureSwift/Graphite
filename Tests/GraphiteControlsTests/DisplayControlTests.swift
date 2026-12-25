@@ -362,3 +362,84 @@ import GraphiteControls
         }
     }
 }
+
+// A tabs control's definition ID carries the side its tabs are on and
+// their size. Its value is the tab in front, from 1; a click on a tab
+// answers the tab's number as its part; a disabled tab answers nothing.
+
+@Suite struct TabsControlTests {
+
+    private func tabs(_ direction: UInt8 = 0, isSmall: Bool = false) -> Control {
+        let control = Control(kind: .tabs(direction: direction, isSmall: isSmall),
+                              bounds: Rect(top: 10, left: 10, bottom: 210, right: 310))
+        control.tabs = ["One", "Two", "Three"].map { Control.Tab(title: Array($0.utf8)) }
+        return control
+    }
+
+    @Test func definitionIDs() {
+        #expect(ControlKind(definitionID: 128) == .tabs(direction: 0, isSmall: false))
+        #expect(ControlKind(definitionID: 131) == .tabs(direction: 1, isSmall: true))
+        #expect(ControlKind(definitionID: 134) == .tabs(direction: 3, isSmall: false))
+        #expect(ControlKind.tabs(direction: 2, isSmall: true).definitionID == 133)
+        #expect(StandardControlDefinition().valueKind(of: .tabs(direction: 0, isSmall: false)) == .range)
+    }
+
+    @Test func theValueIsTheTabInFront() {
+        let control = tabs()
+        #expect(control.supportsEmbedding && control.maximum == 3 && control.value == 1)
+        control.value = 3
+        control.tabs.removeLast()
+        #expect(control.maximum == 2 && control.value == 2)
+        control.tabs = []
+        #expect(control.maximum == 0 && control.value == 0)
+        #expect(Control(kind: .tabs(direction: 0, isSmall: false), bounds: .zero).value == 0)
+    }
+
+    @Test func aClickOnATabAnswersItsNumber() {
+        let control = tabs()
+        let rects = control.tabRects
+        #expect(rects.count == 3 && rects[0].left == 18 && rects[0].width == 90 && rects[0].height == 22)
+        let second = Point(v: rects[1].top + 5, h: rects[1].left + 5)
+        #expect(control.hitTest(second) == ControlPart(rawValue: 2))
+        #expect(control.selectTab(part: ControlPart(rawValue: 2)) && control.value == 2)
+        #expect(!control.selectTab(part: ControlPart(rawValue: 4)) && !control.selectTab(part: .none))
+        #expect(control.hitTest(Point(v: 100, h: 100)) == .none)
+        control.tabs[1].isEnabled = false
+        #expect(control.hitTest(second) == .none)
+        control.disable()
+        #expect(control.hitTest(Point(v: rects[0].top + 5, h: rects[0].left + 5)) == .disabled)
+    }
+
+    @Test func thePaneLiesBesideTheTabs() {
+        let bounds = Rect(top: 10, left: 10, bottom: 210, right: 310)
+        #expect(tabs(0).tabPane == Rect(top: 32, left: 10, bottom: 210, right: 310))
+        #expect(tabs(0, isSmall: true).tabPane.top == 28)
+        #expect(tabs(1).tabPane == Rect(top: 10, left: 10, bottom: 188, right: 310))
+        #expect(tabs(2).tabPane == Rect(top: 10, left: 10, bottom: 210, right: 283))
+        #expect(tabs(3).tabPane == Rect(top: 10, left: 37, bottom: 210, right: 310))
+        #expect(tabs(0).tabContent == Rect(top: 34, left: 12, bottom: 208, right: 308))
+        for direction in UInt8(0) ... 3 {
+            let control = tabs(direction)
+            for rect in control.tabRects {
+                #expect(bounds.union(rect) == bounds && rect.intersection(control.tabPane).isEmpty)
+            }
+        }
+    }
+
+    @Test func itDraws() {
+        let area = Rect(top: 0, left: 0, bottom: 230, right: 330)
+        for direction in UInt8(0) ... 3 {
+            let pixels = PixelBuffer(bounds: area, format: .argb32)
+            pixels.fill(area, with: pixels.value(for: .white))
+            let control = tabs(direction)
+            control.draw(in: Port(pixels: pixels))
+            var drawn = 0, far = 0
+            for v in area.top ..< area.bottom {
+                for h in area.left ..< area.right where pixels.color(at: Point(v: v, h: h)) != .white {
+                    if control.bounds.insetBy(dh: -10, dv: -10).contains(Point(v: v, h: h)) { drawn += 1 } else { far += 1 }
+                }
+            }
+            #expect(drawn > 0 && far == 0, "direction \(direction)")
+        }
+    }
+}
