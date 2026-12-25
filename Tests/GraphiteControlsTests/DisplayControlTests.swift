@@ -252,6 +252,97 @@ import GraphiteControls
     }
 }
 
+// Mac OS X's disclosure and round buttons: no classic definition, a click
+// anywhere in them is the button part, and a disclosure button's arrow
+// turns over with its value. The arrow's directions are the documented
+// look of the control; its exact pixels are the theme's.
+
+@Suite struct DisclosureAndRoundButtonTests {
+
+    private let area = Rect(top: 0, left: 0, bottom: 60, right: 60)
+    private let bounds = Rect(top: 10, left: 10, bottom: 50, right: 50)
+
+    private func drawn(_ control: Control) -> PixelBuffer {
+        let pixels = PixelBuffer(bounds: area, format: .argb32)
+        pixels.fill(area, with: pixels.value(for: .white))
+        control.draw(in: Port(pixels: pixels))
+        return pixels
+    }
+
+    private func values(_ pixels: PixelBuffer, rows: Range<Int16>) -> [UInt32] {
+        var found: [UInt32] = []
+        for v in rows {
+            for h in area.left ..< area.right { found.append(pixels.value(at: Point(v: v, h: h)) ?? 0) }
+        }
+        return found
+    }
+
+    @Test func theyHaveNoClassicDefinition() {
+        #expect(ControlKind.disclosureButton.definitionID == nil)
+        #expect(ControlKind.roundButton(isLarge: false).definitionID == nil)
+        #expect(ControlKind.button.definitionID == 0)
+        let definition = StandardControlDefinition()
+        #expect(definition.valueKind(of: .disclosureButton) == .onOff)
+        #expect(definition.valueKind(of: .roundButton(isLarge: true)) == .none)
+    }
+
+    @Test func aClickIsTheButtonPart() {
+        for kind in [ControlKind.disclosureButton, .roundButton(isLarge: false), .roundButton(isLarge: true)] {
+            let control = Control(kind: kind, bounds: bounds)
+            #expect(control.hitTest(Point(v: 30, h: 30)) == .button)
+            #expect(control.hitTest(Point(v: 5, h: 5)) == .none)
+            control.disable()
+            #expect(control.hitTest(Point(v: 30, h: 30)) == .disabled)
+        }
+    }
+
+    @Test func theDisclosureArrowTurnsOver() {
+        let control = Control(kind: .disclosureButton, bounds: bounds)
+        control.maximum = 1
+        let closed = drawn(control)
+        control.value = 1
+        let disclosed = drawn(control)
+        #expect(values(closed, rows: 0 ..< 60) != values(disclosed, rows: 0 ..< 60))
+        // The same pixels are touched either way but for the arrow, whose
+        // rows, upside down, are the other's.
+        var rows: [Int16] = []
+        for v in area.top ..< area.bottom where values(closed, rows: v ..< v + 1) != values(disclosed, rows: v ..< v + 1) {
+            rows.append(v)
+        }
+        #expect(rows.count == 4 && rows.last == rows[0] + 4)
+        guard let first = rows.first else { return }
+        func arrow(_ pixels: PixelBuffer) -> [Int] {
+            (first ..< first + 5).map { v in
+                (area.left ..< area.right).filter { pixels.color(at: Point(v: v, h: $0)) == .black }.count
+            }
+        }
+        // Seven pixels across, narrowing to its point: down, then up.
+        #expect(arrow(closed) == [7, 5, 3, 1, 1] && arrow(disclosed) == [1, 1, 3, 5, 7])
+        // The button sits halfway down a taller rectangle.
+        var drawnRows: [Int16] = []
+        for v in area.top ..< area.bottom where values(closed, rows: v ..< v + 1).contains(where: { $0 != closed.value(for: .white) }) {
+            drawnRows.append(v)
+        }
+        #expect(abs(Int(drawnRows[0] - bounds.top) - Int(bounds.bottom - 1 - drawnRows[drawnRows.count - 1])) <= 1)
+    }
+
+    @Test func roundButtonsAreDrawnInTheirBounds() {
+        var sizes: [[UInt32]] = []
+        for isLarge in [false, true] {
+            let pixels = drawn(Control(kind: .roundButton(isLarge: isLarge), bounds: bounds))
+            var inside = 0, outside = 0
+            for v in area.top ..< area.bottom {
+                for h in area.left ..< area.right where pixels.color(at: Point(v: v, h: h)) != .white {
+                    if bounds.insetBy(dh: -4, dv: -4).contains(Point(v: v, h: h)) { inside += 1 } else { outside += 1 }
+                }
+            }
+            #expect(inside > 0 && outside == 0)
+            sizes.append(values(pixels, rows: 0 ..< 60))
+        }
+        #expect(sizes[0] != sizes[1])
+    }
+}
+
 // A pop-up menu's button shows its chosen item's text in place of its
 // title, once it has one.
 
