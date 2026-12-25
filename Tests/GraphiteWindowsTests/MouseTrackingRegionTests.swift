@@ -26,10 +26,14 @@ import Graphite2D
         var list = MouseTrackingRegionList()
         let first = MouseTrackingRegion(id: name(1), region: Region(rect: Rect(top: 10, left: 10, bottom: 50, right: 50)))
         let second = MouseTrackingRegion(id: name(2), region: Region(rect: Rect(top: 40, left: 40, bottom: 90, right: 90)))
-        let addedFirst = list.add(first), addedSecond = list.add(second)
-        // A second region of the same name is refused.
-        let addedAgain = list.add(MouseTrackingRegion(id: name(1), region: Region()))
-        #expect(addedFirst && addedSecond && !addedAgain && list.regions.count == 2)
+        list.add(first)
+        list.add(second)
+        // A region is in the window once; another of its name is another region.
+        list.add(first)
+        #expect(list.regions.count == 2 && list.regions(named: name(1)).count == 1)
+        var twins = list
+        twins.add(MouseTrackingRegion(id: name(1), region: Region()))
+        #expect(twins.regions(named: name(1)).count == 2 && list.regions(named: name(3)).isEmpty)
         #expect(moved(list, 0, 0).isEmpty)
         // Local (20, 20) is the screen's (120, 220).
         #expect(moved(list, 120, 220) == ["in 1"] && first.containsMouse)
