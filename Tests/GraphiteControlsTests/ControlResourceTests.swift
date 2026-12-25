@@ -92,7 +92,7 @@ import GraphiteControls
         #expect(throws: MacError.parameter) {
             _ = try Control.make(bytes: controlBytes(bounds: Rect(top: 0, left: 0, bottom: 20, right: 90),
                                                      value: 0, visible: true, maximum: 1, minimum: 0,
-                                                     definitionID: 63, reference: 0, title: "?"))
+                                                     definitionID: 1600, reference: 0, title: "?"))
         }
     }
 }
