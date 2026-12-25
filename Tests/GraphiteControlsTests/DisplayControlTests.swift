@@ -252,6 +252,39 @@ import GraphiteControls
     }
 }
 
+// A pop-up menu's button shows its chosen item's text in place of its
+// title, once it has one.
+
+@Suite struct PopUpMenuTextTests {
+
+    private func drawn(_ configure: (Control) -> Void) -> [UInt32] {
+        let area = Rect(top: 0, left: 0, bottom: 40, right: 200)
+        let pixels = PixelBuffer(bounds: area, format: .argb32)
+        pixels.fill(area, with: pixels.value(for: .white))
+        let control = Control(kind: .popUpMenu, bounds: Rect(top: 10, left: 10, bottom: 30, right: 190))
+        configure(control)
+        control.draw(in: Port(pixels: pixels))
+        var values: [UInt32] = []
+        for v in area.top ..< area.bottom {
+            for h in area.left ..< area.right { values.append(pixels.value(at: Point(v: v, h: h)) ?? 0) }
+        }
+        return values
+    }
+
+    @Test func theChosenItemsTextIsShown() {
+        let bare = drawn { _ in }
+        let titled = drawn { $0.title = "Size" }
+        let chosen = drawn { $0.text = Array("Large".utf8) }
+        #expect(titled != bare && chosen != bare && chosen != titled)
+        // The item's text takes the title's place.
+        let both = drawn {
+            $0.title = "Size"
+            $0.text = Array("Large".utf8)
+        }
+        #expect(both == chosen)
+    }
+}
+
 // An image well frames a picture and answers a click; a picture control
 // stretches its picture over itself; a picture or icon control made not to
 // track is hit nowhere.
