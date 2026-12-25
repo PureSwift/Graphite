@@ -180,7 +180,9 @@ public extension Control {
             // A bevel button's picture lies in its middle, under its title.
             if let picture, let destination = pictureDestination { picture.draw(in: port, destination: destination) }
         }
-        drawTitle(in: port, area: button.contentBounds, centered: isCentered, state: state, fonts: fonts)
+        // A pop-up menu shows its chosen item's text where it has one.
+        let shown = kind == .popUpMenu && !text.isEmpty ? text : title.bytes
+        drawTitle(shown, in: port, area: button.contentBounds, centered: isCentered, state: state, fonts: fonts)
     }
 
     private func paint(_ fills: [ThemeFill], in port: Port) {
@@ -272,7 +274,11 @@ public extension Control {
     /// mark, its baseline centered on the area's height; grey when the
     /// control can't be worked.
     private func drawTitle(in port: Port, area: Rect, centered: Bool, state: ThemeDrawState, fonts: FontRegistry) {
-        let bytes = title.bytes
+        drawTitle(title.bytes, in: port, area: area, centered: centered, state: state, fonts: fonts)
+    }
+
+    private func drawTitle(_ bytes: [UInt8], in port: Port, area: Rect, centered: Bool, state: ThemeDrawState,
+                           fonts: FontRegistry) {
         guard !bytes.isEmpty, !area.isEmpty else { return }
         let savedText = port.text, savedPen = port.pen, savedColor = port.foreColor
         defer {
