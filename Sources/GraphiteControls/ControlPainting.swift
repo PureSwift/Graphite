@@ -40,7 +40,7 @@ public extension Control {
             return ThemeButton(kind: .disclosureTriangle, bounds: bounds, adornment: isLeftFacing ? Control.leftArrow : [])
         case .scrollBar, .userPane, .groupBox, .secondaryGroupBox, .staticText, .separator, .progressBar, .relevanceBar,
              .chasingArrows, .placard, .windowHeader, .windowListViewHeader, .slider, .popupArrow, .radioGroup,
-             .checkGroupBox, nil:
+             .checkGroupBox, .imageWell, .picture, .icon, nil:
             return nil
         }
     }
@@ -91,6 +91,16 @@ public extension Control {
             return
         case .radioGroup:
             // A group shows only its buttons.
+            return
+        case .imageWell:
+            paint(ThemeDrawing.piece(.genericWell(filled: false), in: bounds, state: drawState), in: port)
+            if let picture, let destination = pictureDestination { picture.draw(in: port, destination: destination) }
+            return
+        case .picture:
+            if let picture, let destination = pictureDestination { picture.draw(in: port, destination: destination) }
+            return
+        case .icon:
+            // An icon's image is the host's to draw.
             return
         case .checkGroupBox(let isSecondary):
             let state = drawState
