@@ -205,6 +205,14 @@ public final class Control {
     /// The control's part a point of its owner is on — FindControl's
     /// answer for this control alone — or none.
     public func hitTest(_ point: Point) -> ControlPart {
+        if case .tabs = kind {
+            guard bounds.contains(point) else { return .none }
+            guard isEnabled else { return .disabled }
+            for (index, rect) in tabRects.enumerated() where rect.contains(point) && tabs[index].isEnabled {
+                return ControlPart(rawValue: Int16(index + 1))
+            }
+            return .none
+        }
         if kind == .slider {
             guard bounds.contains(point) else { return .none }
             guard isEnabled else { return .disabled }
@@ -233,8 +241,10 @@ public final class Control {
         self.maximum = isBevel || [.button, .checkBox, .radioButton, .checkGroupBox(isSecondary: false),
                                    .checkGroupBox(isSecondary: true)].contains(kind) ? 1 : 0
         // Panes, group boxes and radio groups hold other controls.
-        supportsEmbedding = [.userPane, .groupBox, .secondaryGroupBox, .radioGroup, .checkGroupBox(isSecondary: false),
-                             .checkGroupBox(isSecondary: true)].contains(kind)
+        var isTabs = false
+        if case .tabs = kind { isTabs = true }
+        supportsEmbedding = isTabs || [.userPane, .groupBox, .secondaryGroupBox, .radioGroup,
+                                       .checkGroupBox(isSecondary: false), .checkGroupBox(isSecondary: true)].contains(kind)
     }
 
     /// A control of the host's own definition: no standard kind, whatever
@@ -245,6 +255,90 @@ public final class Control {
         self.bounds = bounds
         title = PascalString()
         maximum = 0
+    }
+
+    // MARK: Tabs
+
+    /// One tab of a tabs control.
+    public struct Tab: Sendable, Equatable {
+        /// The tab's title, MacRoman bytes.
+        public var title: [UInt8]
+        /// Whether the tab answers a click.
+        public var isEnabled: Bool
+
+        public init(title: [UInt8], isEnabled: Bool = true) {
+            self.title = title
+            self.isEnabled = isEnabled
+        }
+    }
+
+    /// A tabs control's tabs. Its maximum is their number, and its value,
+    /// the tab in front, stays among them: 1 once there is a tab.
+    public var tabs: [Tab] = [] {
+        didSet {
+            guard case .tabs = kind else { return }
+            maximum = Int32(tabs.count)
+            pinnedValue = tabs.isEmpty ? 0 : min(max(pinnedValue, 1), maximum)
+        }
+    }
+
+    /// A click on a tab's part brings that tab to the front. Whether the
+    /// part was a tab's.
+    @discardableResult
+    public func selectTab(part: ControlPart) -> Bool {
+        guard case .tabs = kind, part.rawValue >= 1, Int(part.rawValue) <= tabs.count else { return false }
+        value = Int32(part.rawValue)
+        return true
+    }
+
+    /// The layout of a tabs control. The sizes are ours, no capture giving
+    /// the Mac's: the strip of tabs is 22 points deep (18 for small tabs,
+    /// 27 on a side, where the theme's tabs are that wide); the tabs are
+    /// equal, at most 90 points long, and start 8 points in.
+    private var tabStrip: (depth: Int16, length: Int16, isSideways: Bool, direction: UInt8) {
+        guard case .tabs(let direction, let isSmall) = kind else { return (0, 0, false, 0) }
+        let isSideways = direction >= 2
+        let room = max(0, (isSideways ? Int(bounds.height) : Int(bounds.width)) - 16)
+        let length = tabs.isEmpty ? 0 : min(90, room / tabs.count)
+        return (isSideways ? 27 : (isSmall ? 18 : 22), Int16(length), isSideways, direction)
+    }
+
+    /// Each tab's rectangle, in the order of the tabs.
+    public var tabRects: [Rect] {
+        let strip = tabStrip
+        return tabs.indices.map { index in
+            let start = 8 + Int16(index) * strip.length
+            switch strip.direction {
+            case 0: return Rect(top: bounds.top, left: bounds.left + start, bottom: bounds.top + strip.depth,
+                                right: bounds.left + start + strip.length)
+            case 1: return Rect(top: bounds.bottom - strip.depth, left: bounds.left + start, bottom: bounds.bottom,
+                                right: bounds.left + start + strip.length)
+            case 2: return Rect(top: bounds.top + start, left: bounds.right - strip.depth,
+                                bottom: bounds.top + start + strip.length, right: bounds.right)
+            default: return Rect(top: bounds.top + start, left: bounds.left, bottom: bounds.top + start + strip.length,
+                                 right: bounds.left + strip.depth)
+            }
+        }
+    }
+
+    /// The pane the tabs belong to: the control less its strip of tabs.
+    public var tabPane: Rect {
+        let strip = tabStrip
+        var pane = bounds
+        switch strip.direction {
+        case 0: pane.top = min(pane.bottom, pane.top + strip.depth)
+        case 1: pane.bottom = max(pane.top, pane.bottom - strip.depth)
+        case 2: pane.right = max(pane.left, pane.right - strip.depth)
+        default: pane.left = min(pane.right, pane.left + strip.depth)
+        }
+        return pane
+    }
+
+    /// Where a tab's contents go: the pane inside its frame, two points in.
+    public var tabContent: Rect {
+        let pane = tabPane
+        guard pane.width > 4, pane.height > 4 else { return pane }
+        return pane.insetBy(dh: 2, dv: 2)
     }
 
     // MARK: Radio groups
