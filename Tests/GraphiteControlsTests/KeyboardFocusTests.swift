@@ -59,6 +59,12 @@ import Graphite2D
         plain.add(lone)
         #expect(throws: MacError.noRootControl) { try plain.setFocus(lone, part: .editText) }
         #expect(throws: MacError.noRootControl) { try plain.advanceFocus() }
+        // What the control can't do is told before what the window lacks,
+        // and taking the focus away needs neither.
+        let bar = Control(kind: .scrollBar, bounds: Rect(top: 0, left: 0, bottom: 100, right: 16))
+        plain.add(bar)
+        #expect(throws: MacError.controlDoesntSupportFocus) { try plain.setFocus(bar, part: ControlPart(-1)) }
+        try plain.setFocus(bar, part: .none)
     }
 
     @Test func advancingGoesInTheOrderAdded() throws {
