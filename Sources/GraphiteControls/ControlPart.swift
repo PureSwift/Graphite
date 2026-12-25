@@ -84,6 +84,9 @@ public enum ControlKind: Hashable, Sendable {
     case secondaryGroupBox
     /// kControlStaticTextProc: text that can't be edited.
     case staticText
+    /// kControlEditTextProc, and kControlEditTextPasswordProc for a
+    /// password: text the user types.
+    case editText(isPassword: Bool)
     /// kControlSeparatorLineProc: a line between groups of controls,
     /// vertical or horizontal as its rectangle is tall or wide.
     case separator
@@ -156,6 +159,7 @@ public enum ControlKind: Hashable, Sendable {
         case .groupBox: return 160
         case .secondaryGroupBox: return 164
         case .staticText: return 288
+        case .editText(let isPassword): return isPassword ? 274 : 272
         case .separator: return 144
         case .progressBar: return 80
         case .relevanceBar: return 81
@@ -193,6 +197,8 @@ public enum ControlKind: Hashable, Sendable {
         case 160: self = .groupBox
         case 164: self = .secondaryGroupBox
         case 288: self = .staticText
+        case 272: self = .editText(isPassword: false)
+        case 274: self = .editText(isPassword: true)
         case 144: self = .separator
         case 80: self = .progressBar
         case 81: self = .relevanceBar

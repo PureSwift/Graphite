@@ -8,6 +8,7 @@
 import GraphiteCore
 import GraphiteAppearance
 import Graphite2D
+import GraphiteText
 
 #if canImport(Glibc)
 import Glibc
@@ -68,8 +69,23 @@ public final class Control {
 
     /// A static text control's text, MacRoman bytes, apart from its
     /// title (kControlStaticTextTextTag); for a pop-up menu, its chosen
-    /// item's text, shown in the button in place of the title.
-    public var text: [UInt8] = []
+    /// item's text, shown in the button in place of the title. Setting an
+    /// edit text control's text puts the insertion point at its end.
+    public var text: [UInt8] {
+        get { editing.text }
+        set { editing.setText(newValue) }
+    }
+
+    /// The text, with an edit text control's selection.
+    var editing = TextEditBuffer()
+
+    /// The part with the keyboard focus, none without it; the control's
+    /// list sets it, one control at a time.
+    public internal(set) var focusedPart: ControlPart = .none
+
+    /// Whether a control that isn't edit text takes the keyboard focus, as
+    /// a program's own control can say it does.
+    public var takesFocus = false
 
     /// What a click does to a bevel button.
     public enum BevelBehavior: Sendable {

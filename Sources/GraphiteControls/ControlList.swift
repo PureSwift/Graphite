@@ -39,6 +39,7 @@ public final class ControlList {
     public func remove(_ control: Control) {
         for child in control.subControls { remove(child) }
         detach(control)
+        control.focusedPart = .none
         controls.removeAll { $0 === control }
         if control === root { root = nil }
     }
