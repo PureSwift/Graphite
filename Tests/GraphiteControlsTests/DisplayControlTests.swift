@@ -168,3 +168,86 @@ import GraphiteControls
         }
     }
 }
+
+// A radio group counts the controls embedded in it and keeps one on: its
+// value is that one's place, from 1. A checkbox group box is a group box
+// whose title row is a checkbox.
+
+@Suite struct RadioGroupAndCheckGroupBoxTests {
+
+    @Test func definitionIDs() {
+        #expect(ControlKind(definitionID: 416) == .radioGroup)
+        #expect(ControlKind.radioGroup.definitionID == 416)
+        #expect(ControlKind(definitionID: 161) == .checkGroupBox(isSecondary: false))
+        #expect(ControlKind(definitionID: 165) == .checkGroupBox(isSecondary: true))
+        #expect(ControlKind.checkGroupBox(isSecondary: true).definitionID == 165)
+        #expect(StandardControlDefinition().valueKind(of: .radioGroup) == .range)
+        #expect(StandardControlDefinition().valueKind(of: .checkGroupBox(isSecondary: false)) == .onOff)
+    }
+
+    private func group() throws -> (ControlList, Control, [Control]) {
+        let list = ControlList()
+        _ = try list.createRoot()
+        let group = Control(kind: .radioGroup, bounds: Rect(top: 10, left: 10, bottom: 100, right: 200))
+        list.add(group)
+        let buttons = (0 ..< 3).map { index in
+            Control(kind: .radioButton, bounds: Rect(top: 10 + Int16(index) * 20, left: 10, bottom: 28 + Int16(index) * 20, right: 200))
+        }
+        for button in buttons {
+            list.add(button)
+            try list.embed(button, in: group)
+        }
+        return (list, group, buttons)
+    }
+
+    @Test func aGroupCountsItsButtonsAndKeepsOneOn() throws {
+        let (_, group, buttons) = try group()
+        #expect(group.supportsEmbedding && group.maximum == 3 && group.value == 0)
+        group.value = 2
+        #expect(buttons.map(\.value) == [0, 1, 0])
+        #expect(buttons[2].chooseInRadioGroup())
+        #expect(group.value == 3 && buttons.map(\.value) == [0, 0, 1])
+        group.value = 9
+        #expect(group.value == 3)
+        group.value = 0
+        #expect(buttons.map(\.value) == [0, 0, 0])
+        #expect(!group.chooseInRadioGroup())
+    }
+
+    @Test func removingAButtonKeepsTheChosenOne() throws {
+        let (list, group, buttons) = try group()
+        group.value = 3
+        list.remove(buttons[0])
+        #expect(group.maximum == 2 && group.value == 2 && buttons[2].value == 1)
+        list.remove(buttons[2])
+        #expect(group.maximum == 1 && group.value == 0 && buttons[1].value == 0)
+    }
+
+    @Test func aClickInAGroupFindsItsButton() throws {
+        let (list, group, buttons) = try group()
+        #expect(group.hitTest(Point(v: 20, h: 50)) == .none)
+        let found = list.findControl(at: Point(v: 35, h: 50))
+        #expect(found?.control === buttons[1])
+    }
+
+    @Test func aCheckGroupBoxIsHitOnItsTitleRow() {
+        let box = Control(kind: .checkGroupBox(isSecondary: false), bounds: Rect(top: 20, left: 20, bottom: 120, right: 220),
+                          title: "Options")
+        #expect(box.supportsEmbedding && box.maximum == 1)
+        #expect(box.hitTest(Point(v: 26, h: 40)) == .checkBox)
+        #expect(box.hitTest(Point(v: 60, h: 40)) == .none)
+        box.value = 1
+        #expect(box.isOn)
+        let area = Rect(top: 0, left: 0, bottom: 140, right: 260)
+        let pixels = PixelBuffer(bounds: area, format: .argb32)
+        pixels.fill(area, with: pixels.value(for: .white))
+        box.draw(in: Port(pixels: pixels))
+        var inside = 0, outside = 0
+        for v in area.top ..< area.bottom {
+            for h in area.left ..< area.right where pixels.color(at: Point(v: v, h: h)) != .white {
+                if box.bounds.contains(Point(v: v, h: h)) { inside += 1 } else { outside += 1 }
+            }
+        }
+        #expect(inside > 0 && outside == 0)
+    }
+}
