@@ -116,6 +116,10 @@ public enum ControlKind: Hashable, Sendable {
     /// small (0), normal (1) or large (2) bevel, which pushes, toggles or
     /// stays down as its behavior says.
     case bevelButton(bevel: UInt8)
+    /// kControlTabLargeProc and its relatives: a pane with a row of tabs
+    /// on its north (0), south (1), east (2) or west (3) side. Its value
+    /// is the tab in front, from 1.
+    case tabs(direction: UInt8, isSmall: Bool)
     /// kControlImageWellProc: an image in a framed well.
     case imageWell
     /// kControlPictureProc and kControlPictureNoTrackProc: a picture, which
@@ -158,6 +162,7 @@ public enum ControlKind: Hashable, Sendable {
         case .slider: return 48
         case .radioGroup: return 416
         case .imageWell: return 176
+        case .tabs(let direction, let isSmall): return 128 + Int16(direction & 3) * 2 + (isSmall ? 1 : 0)
         case .bevelButton(let bevel): return 32 + Int16(min(bevel, 2))
         case .picture(let tracks): return tracks ? 304 : 305
         case .icon(let tracks): return tracks ? 320 : 321
@@ -198,6 +203,7 @@ public enum ControlKind: Hashable, Sendable {
         case 48 ... 63: self = .slider
         case 416: self = .radioGroup
         case 176: self = .imageWell
+        case 128 ... 135: self = .tabs(direction: UInt8((definitionID - 128) / 2), isSmall: definitionID % 2 == 1)
         // 4 more puts the button's menu on its right, a setting.
         case 32 ... 34, 36 ... 38: self = .bevelButton(bevel: UInt8(definitionID & 3))
         case 304, 305: self = .picture(tracks: definitionID == 304)
