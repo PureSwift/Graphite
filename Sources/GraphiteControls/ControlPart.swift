@@ -134,12 +134,18 @@ public enum ControlKind: Hashable, Sendable {
     /// kControlPopupArrowEastProc and its relatives: an arrow that marks a
     /// pop-up menu, pointing east (0), west (1), north (2) or south (3).
     case popupArrow(orientation: UInt8, isSmall: Bool)
+    /// A disclosure button, Mac OS X's: an arrow button that is closed (0)
+    /// or disclosed (1). It has no classic definition.
+    case disclosureButton
+    /// A round button, Mac OS X's, of the normal or the large size. It has
+    /// no classic definition.
+    case roundButton(isLarge: Bool)
 
     /// The control definition ID: 16 times the definition function's
     /// resource ID, plus the variation code. useWFont (8), the variation
     /// that draws the title in the window's font, isn't Graphite's: the
     /// definition draws with the system font, as the standard ones did.
-    public var definitionID: Int16 {
+    public var definitionID: Int16? {
         switch self {
         case .button: return 0
         case .checkBox: return 1
@@ -168,6 +174,7 @@ public enum ControlKind: Hashable, Sendable {
         case .icon(let tracks): return tracks ? 320 : 321
         case .checkGroupBox(let isSecondary): return isSecondary ? 165 : 161
         case .popupArrow(let orientation, let isSmall): return 192 + Int16(orientation & 3) + (isSmall ? 4 : 0)
+        case .disclosureButton, .roundButton: return nil
         }
     }
 
