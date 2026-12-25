@@ -27,6 +27,12 @@ public struct ControlPart: Hashable, Sendable {
     /// kControlNoPart: no part, the whole control's own code too
     /// (kControlEntireControl).
     public static var none: ControlPart { ControlPart(0) }
+    /// kControlPicturePart: the whole of a picture control.
+    public static var picture: ControlPart { ControlPart(6) }
+    /// kControlIconPart: the whole of an icon control.
+    public static var icon: ControlPart { ControlPart(7) }
+    /// kControlImageWellPart: the whole of an image well.
+    public static var imageWell: ControlPart { ControlPart(26) }
     /// inButton, kControlButtonPart: the whole of a button.
     public static var button: ControlPart { ControlPart(10) }
     /// inCheckBox, kControlCheckBoxPart: the whole of a checkbox or radio
@@ -106,6 +112,14 @@ public enum ControlKind: Hashable, Sendable {
     /// kControlGroupBoxCheckBoxProc and its secondary relative: a group
     /// box whose title is a checkbox.
     case checkGroupBox(isSecondary: Bool)
+    /// kControlImageWellProc: an image in a framed well.
+    case imageWell
+    /// kControlPictureProc and kControlPictureNoTrackProc: a picture, which
+    /// answers a click or doesn't.
+    case picture(tracks: Bool)
+    /// kControlIconProc and its relatives: an icon, which answers a click
+    /// or doesn't.
+    case icon(tracks: Bool)
     /// kControlSliderProc: a thumb dragged along a track to set a value,
     /// lying along the longer side of its rectangle.
     case slider
@@ -139,6 +153,9 @@ public enum ControlKind: Hashable, Sendable {
         case .disclosureTriangle(let isLeftFacing): return isLeftFacing ? 65 : 64
         case .slider: return 48
         case .radioGroup: return 416
+        case .imageWell: return 176
+        case .picture(let tracks): return tracks ? 304 : 305
+        case .icon(let tracks): return tracks ? 320 : 321
         case .checkGroupBox(let isSecondary): return isSecondary ? 165 : 161
         case .popupArrow(let orientation, let isSmall): return 192 + Int16(orientation & 3) + (isSmall ? 4 : 0)
         }
@@ -175,6 +192,11 @@ public enum ControlKind: Hashable, Sendable {
         // no direction) are settings of the control, not kinds.
         case 48 ... 63: self = .slider
         case 416: self = .radioGroup
+        case 176: self = .imageWell
+        case 304, 305: self = .picture(tracks: definitionID == 304)
+        // An icon from a color icon, a suite or an icon reference: which
+        // is the content's matter, not the kind's.
+        case 320 ... 325: self = .icon(tracks: definitionID % 2 == 0)
         case 161: self = .checkGroupBox(isSecondary: false)
         case 165: self = .checkGroupBox(isSecondary: true)
         case 192 ... 199: self = .popupArrow(orientation: UInt8((definitionID - 192) & 3), isSmall: definitionID >= 196)

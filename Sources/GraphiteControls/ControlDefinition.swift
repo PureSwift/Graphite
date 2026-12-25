@@ -59,6 +59,7 @@ public struct StandardControlDefinition: ControlDefinition {
         case .popupArrow: return .none
         case .disclosureTriangle, .checkGroupBox: return .onOff
         case .radioGroup: return .range
+        case .imageWell, .picture, .icon: return .none
         }
     }
 
@@ -88,6 +89,12 @@ public struct StandardControlDefinition: ControlDefinition {
         case .radioGroup:
             // The buttons in a group answer for themselves.
             return .none
+        case .imageWell:
+            return .imageWell
+        case .picture(let tracks):
+            return tracks ? .picture : .none
+        case .icon(let tracks):
+            return tracks ? .icon : .none
         case .checkGroupBox:
             return Control.checkGroupTitle(in: bounds).contains(point) ? .checkBox : .none
         case .slider:
