@@ -61,13 +61,17 @@ public final class ControlList {
 
     private func attach(_ control: Control, to container: Control) {
         detach(control)
+        let chosen = container.chosenButton()
         container.subControls.append(control)
         control.superControl = container
+        container.buttonsChanged(chosen: chosen)
     }
 
     private func detach(_ control: Control) {
-        control.superControl?.subControls.removeAll { $0 === control }
+        let container = control.superControl, chosen = container?.chosenButton()
+        container?.subControls.removeAll { $0 === control }
         control.superControl = nil
+        container?.buttonsChanged(chosen: chosen)
     }
 
     /// EmbedControl: the control into a container, out of the one it was
