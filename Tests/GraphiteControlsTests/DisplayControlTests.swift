@@ -86,3 +86,85 @@ import GraphiteControls
         #expect(Control(kind: .relevanceBar, bounds: wide.bounds).progressTrack.kind == .relevanceBar)
     }
 }
+
+// A slider: any variation of its definition ID is a slider; its thumb is
+// the theme's, hit as the theme's track says; a point dragged to names the
+// value under it, pinned to the range. A pop-up arrow's ID carries its
+// direction and size.
+
+@Suite struct SliderAndPopupArrowTests {
+
+    @Test func definitionIDs() {
+        for identifier in Int16(48) ... 63 { #expect(ControlKind(definitionID: identifier) == .slider) }
+        #expect(ControlKind.slider.definitionID == 48)
+        #expect(ControlKind(definitionID: 192) == .popupArrow(orientation: 0, isSmall: false))
+        #expect(ControlKind(definitionID: 195) == .popupArrow(orientation: 3, isSmall: false))
+        #expect(ControlKind(definitionID: 198) == .popupArrow(orientation: 2, isSmall: true))
+        #expect(ControlKind.popupArrow(orientation: 1, isSmall: true).definitionID == 197)
+        #expect(StandardControlDefinition().valueKind(of: .slider) == .range)
+        #expect(StandardControlDefinition().valueKind(of: .popupArrow(orientation: 0, isSmall: false)) == .none)
+    }
+
+    private func slider(_ bounds: Rect, value: Int32) -> Control {
+        let control = Control(kind: .slider, bounds: bounds)
+        control.maximum = 100
+        control.value = value
+        return control
+    }
+
+    @Test func aSliderIsHitOnItsThumbAndItsTrack() {
+        let control = slider(Rect(top: 20, left: 20, bottom: 46, right: 220), value: 50)
+        #expect(control.sliderTrack.isHorizontal)
+        let thumb = control.sliderTrack.thumbRegion.bounds
+        let middle = Point(v: (thumb.top + thumb.bottom) / 2, h: (thumb.left + thumb.right) / 2)
+        #expect(control.hitTest(middle) == .thumb)
+        // The track is a lane narrower than the control.
+        let lane = control.sliderTrack.dragRect
+        let along = (lane.top + lane.bottom) / 2
+        #expect(control.hitTest(Point(v: along, h: 30)) == .pageUp)
+        #expect(control.hitTest(Point(v: along, h: 210)) == .pageDown)
+        #expect(control.hitTest(Point(v: 10, h: 30)) == .none)
+        control.disable()
+        #expect(control.hitTest(middle) == .disabled)
+        #expect(!slider(Rect(top: 0, left: 0, bottom: 200, right: 26), value: 0).sliderTrack.isHorizontal)
+    }
+
+    @Test func draggingNamesTheValueUnderThePoint() {
+        let control = slider(Rect(top: 20, left: 20, bottom: 46, right: 220), value: 0)
+        let low = control.value(at: Point(v: 30, h: 0)), high = control.value(at: Point(v: 30, h: 400))
+        let middle = control.value(at: Point(v: 30, h: 120))
+        #expect(low == 0 && high == 100)
+        #expect(middle.map { (45 ... 55).contains($0) } == true)
+        // The thumb put where a value says is found again under its middle.
+        control.value = 30
+        let thumb = control.sliderTrack.thumbRegion.bounds
+        let found = control.value(at: Point(v: 30, h: (thumb.left + thumb.right) / 2))
+        #expect(found.map { abs($0 - 30) <= 1 } == true)
+        control.isReversed = true
+        #expect(control.value(at: Point(v: 30, h: 0)) == 100)
+        control.maximum = 0
+        #expect(control.value(at: Point(v: 30, h: 100)) == nil)
+    }
+
+    @Test func theyDrawInsideTheirRectangles() {
+        let area = Rect(top: 0, left: 0, bottom: 100, right: 260)
+        let bounds = Rect(top: 20, left: 20, bottom: 46, right: 220)
+        for kind in [ControlKind.slider, .popupArrow(orientation: 0, isSmall: false), .popupArrow(orientation: 3, isSmall: true)] {
+            let pixels = PixelBuffer(bounds: area, format: .argb32)
+            pixels.fill(area, with: pixels.value(for: .white))
+            let control = Control(kind: kind, bounds: bounds)
+            control.maximum = 100
+            control.value = 40
+            control.tickMarkCount = 5
+            control.draw(in: Port(pixels: pixels))
+            var inside = 0, outside = 0
+            for v in area.top ..< area.bottom {
+                for h in area.left ..< area.right where pixels.color(at: Point(v: v, h: h)) != .white {
+                    if bounds.insetBy(dh: -4, dv: -12).contains(Point(v: v, h: h)) { inside += 1 } else { outside += 1 }
+                }
+            }
+            #expect(inside > 0, "\(kind) drew nothing")
+            #expect(outside == 0, "\(kind) drew outside its rectangle")
+        }
+    }
+}
