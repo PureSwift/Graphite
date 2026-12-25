@@ -100,6 +100,12 @@ public enum ControlKind: Hashable, Sendable {
     /// kControlTriangleProc: a disclosure triangle, closed (0) or open (1),
     /// pointing right when closed, or left for the left-facing variant.
     case disclosureTriangle(isLeftFacing: Bool)
+    /// kControlSliderProc: a thumb dragged along a track to set a value,
+    /// lying along the longer side of its rectangle.
+    case slider
+    /// kControlPopupArrowEastProc and its relatives: an arrow that marks a
+    /// pop-up menu, pointing east (0), west (1), north (2) or south (3).
+    case popupArrow(orientation: UInt8, isSmall: Bool)
 
     /// The control definition ID: 16 times the definition function's
     /// resource ID, plus the variation code. useWFont (8), the variation
@@ -125,6 +131,8 @@ public enum ControlKind: Hashable, Sendable {
         case .windowListViewHeader: return 337
         case .littleArrows: return 96
         case .disclosureTriangle(let isLeftFacing): return isLeftFacing ? 65 : 64
+        case .slider: return 48
+        case .popupArrow(let orientation, let isSmall): return 192 + Int16(orientation & 3) + (isSmall ? 4 : 0)
         }
     }
 
@@ -155,6 +163,10 @@ public enum ControlKind: Hashable, Sendable {
         // host's to do.
         case 64, 66: self = .disclosureTriangle(isLeftFacing: false)
         case 65, 67: self = .disclosureTriangle(isLeftFacing: true)
+        // A slider's variation bits (live feedback, tick marks, reversed,
+        // no direction) are settings of the control, not kinds.
+        case 48 ... 63: self = .slider
+        case 192 ... 199: self = .popupArrow(orientation: UInt8((definitionID - 192) & 3), isSmall: definitionID >= 196)
         default: return nil
         }
     }

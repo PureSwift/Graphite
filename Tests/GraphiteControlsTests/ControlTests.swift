@@ -29,7 +29,7 @@ import GraphiteControls
         #expect(ControlKind(definitionID: 16) == .scrollBar)
         #expect(ControlKind(definitionID: 1008) == .popUpMenu)
         // A definition the standard kinds don't answer: the host's.
-        #expect(ControlKind(definitionID: 63) == nil)
+        #expect(ControlKind(definitionID: 1600) == nil)
         #expect(ControlKind(definitionID: 3) == nil)
         #expect(ControlKind(definitionID: 1024) == nil)
     }

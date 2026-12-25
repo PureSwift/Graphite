@@ -39,7 +39,7 @@ public extension Control {
         case .disclosureTriangle(let isLeftFacing):
             return ThemeButton(kind: .disclosureTriangle, bounds: bounds, adornment: isLeftFacing ? Control.leftArrow : [])
         case .scrollBar, .userPane, .groupBox, .secondaryGroupBox, .staticText, .separator, .progressBar, .relevanceBar,
-             .chasingArrows, .placard, .windowHeader, .windowListViewHeader, nil:
+             .chasingArrows, .placard, .windowHeader, .windowListViewHeader, .slider, .popupArrow, nil:
             return nil
         }
     }
@@ -87,6 +87,18 @@ public extension Control {
             return
         case .progressBar, .relevanceBar:
             paint(ThemeDrawing.track(progressTrack, state: drawState), in: port)
+            return
+        case .slider:
+            let track = sliderTrack
+            paint(ThemeDrawing.track(track, state: drawState), in: port)
+            paint(ThemeDrawing.tickMarks(track, count: tickMarkCount, state: drawState), in: port)
+            return
+        case .popupArrow(let orientation, let isSmall):
+            // The theme's arrows point left (0), down (1), right (2) and up
+            // (3). The sizes, 7 points and 5 for the small arrow, are a
+            // guess: no capture says which the control uses.
+            let direction: UInt16 = [2, 0, 3, 1][Int(orientation & 3)]
+            paint(ThemeDrawing.popupArrow(in: bounds, orientation: direction, size: isSmall ? 1 : 2, state: drawState), in: port)
             return
         case .chasingArrows:
             // The theme's arrows are one size; a smaller control shows the

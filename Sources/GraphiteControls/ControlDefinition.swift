@@ -55,7 +55,8 @@ public struct StandardControlDefinition: ControlDefinition {
         case .scrollBar, .popUpMenu: return .range
         case .userPane, .groupBox, .secondaryGroupBox, .staticText: return .none
         case .separator, .chasingArrows, .placard, .windowHeader, .windowListViewHeader: return .none
-        case .progressBar, .relevanceBar, .littleArrows: return .range
+        case .progressBar, .relevanceBar, .littleArrows, .slider: return .range
+        case .popupArrow: return .none
         case .disclosureTriangle: return .onOff
         }
     }
@@ -79,6 +80,12 @@ public struct StandardControlDefinition: ControlDefinition {
             return .none
         case .separator, .progressBar, .relevanceBar, .chasingArrows, .placard, .windowHeader, .windowListViewHeader:
             // These only show something.
+            return .none
+        case .popupArrow:
+            // An arrow marks a menu another control shows.
+            return .none
+        case .slider:
+            // A control answers for its slider itself, knowing its thumb.
             return .none
         case .littleArrows:
             // The upper arrow steps up, the lower one down.
