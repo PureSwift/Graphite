@@ -70,6 +70,33 @@ public final class Control {
     /// title (kControlStaticTextTextTag).
     public var text: [UInt8] = []
 
+    /// What a click does to a bevel button.
+    public enum BevelBehavior: Sendable {
+        /// kControlBehaviorPushbutton: nothing to its value.
+        case pushes
+        /// kControlBehaviorToggles: turns it on, or off again.
+        case toggles
+        /// kControlBehaviorSticky: turns it on, to stay on until its value
+        /// is set to 0.
+        case sticks
+    }
+
+    public var bevelBehavior = BevelBehavior.pushes
+
+    /// A click on a bevel button came up inside it: its value changes as
+    /// its behavior says. Whether it changed.
+    @discardableResult
+    public func clickBevelButton() -> Bool {
+        guard case .bevelButton = kind else { return false }
+        let old = value
+        switch bevelBehavior {
+        case .pushes: break
+        case .toggles: value = value == 0 ? 1 : 0
+        case .sticks: value = 1
+        }
+        return value != old
+    }
+
     /// The picture an image well or a picture control shows, if any.
     public var picture: Picture?
 
@@ -79,8 +106,12 @@ public final class Control {
     /// is larger; that choice is ours, no capture showing the Mac's.
     public var pictureDestination: Rect? {
         guard let picture else { return nil }
-        guard kind == .imageWell else { return bounds }
-        let inside = bounds.insetBy(dh: 3, dv: 3)
+        let inside: Rect
+        switch kind {
+        case .imageWell: inside = bounds.insetBy(dh: 3, dv: 3)
+        case .bevelButton: inside = themeButton?.contentBounds ?? bounds
+        default: return bounds
+        }
         guard !inside.isEmpty else { return nil }
         let width = min(Int(picture.frame.width), Int(inside.width)), height = min(Int(picture.frame.height), Int(inside.height))
         let left = Int(inside.left) + (Int(inside.width) - width) / 2, top = Int(inside.top) + (Int(inside.height) - height) / 2
@@ -197,8 +228,10 @@ public final class Control {
         self.title = title
         // A button's maximum is 1 and a checkbox's or radio button's 1
         // too, as the classic's resources kept them: on.
-        self.maximum = [.button, .checkBox, .radioButton, .checkGroupBox(isSecondary: false),
-                        .checkGroupBox(isSecondary: true)].contains(kind) ? 1 : 0
+        var isBevel = false
+        if case .bevelButton = kind { isBevel = true }
+        self.maximum = isBevel || [.button, .checkBox, .radioButton, .checkGroupBox(isSecondary: false),
+                                   .checkGroupBox(isSecondary: true)].contains(kind) ? 1 : 0
         // Panes, group boxes and radio groups hold other controls.
         supportsEmbedding = [.userPane, .groupBox, .secondaryGroupBox, .radioGroup, .checkGroupBox(isSecondary: false),
                              .checkGroupBox(isSecondary: true)].contains(kind)
