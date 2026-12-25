@@ -112,6 +112,10 @@ public enum ControlKind: Hashable, Sendable {
     /// kControlGroupBoxCheckBoxProc and its secondary relative: a group
     /// box whose title is a checkbox.
     case checkGroupBox(isSecondary: Bool)
+    /// kControlBevelButtonSmallBevelProc and its relatives: a button with a
+    /// small (0), normal (1) or large (2) bevel, which pushes, toggles or
+    /// stays down as its behavior says.
+    case bevelButton(bevel: UInt8)
     /// kControlImageWellProc: an image in a framed well.
     case imageWell
     /// kControlPictureProc and kControlPictureNoTrackProc: a picture, which
@@ -154,6 +158,7 @@ public enum ControlKind: Hashable, Sendable {
         case .slider: return 48
         case .radioGroup: return 416
         case .imageWell: return 176
+        case .bevelButton(let bevel): return 32 + Int16(min(bevel, 2))
         case .picture(let tracks): return tracks ? 304 : 305
         case .icon(let tracks): return tracks ? 320 : 321
         case .checkGroupBox(let isSecondary): return isSecondary ? 165 : 161
@@ -193,6 +198,8 @@ public enum ControlKind: Hashable, Sendable {
         case 48 ... 63: self = .slider
         case 416: self = .radioGroup
         case 176: self = .imageWell
+        // 4 more puts the button's menu on its right, a setting.
+        case 32 ... 34, 36 ... 38: self = .bevelButton(bevel: UInt8(definitionID & 3))
         case 304, 305: self = .picture(tracks: definitionID == 304)
         // An icon from a color icon, a suite or an icon reference: which
         // is the content's matter, not the kind's.
