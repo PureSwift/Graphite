@@ -100,6 +100,12 @@ public enum ControlKind: Hashable, Sendable {
     /// kControlTriangleProc: a disclosure triangle, closed (0) or open (1),
     /// pointing right when closed, or left for the left-facing variant.
     case disclosureTriangle(isLeftFacing: Bool)
+    /// kControlRadioGroupProc: holds radio buttons and keeps one of them
+    /// on; its value is that one's place among them, from 1, or 0.
+    case radioGroup
+    /// kControlGroupBoxCheckBoxProc and its secondary relative: a group
+    /// box whose title is a checkbox.
+    case checkGroupBox(isSecondary: Bool)
     /// kControlSliderProc: a thumb dragged along a track to set a value,
     /// lying along the longer side of its rectangle.
     case slider
@@ -132,6 +138,8 @@ public enum ControlKind: Hashable, Sendable {
         case .littleArrows: return 96
         case .disclosureTriangle(let isLeftFacing): return isLeftFacing ? 65 : 64
         case .slider: return 48
+        case .radioGroup: return 416
+        case .checkGroupBox(let isSecondary): return isSecondary ? 165 : 161
         case .popupArrow(let orientation, let isSmall): return 192 + Int16(orientation & 3) + (isSmall ? 4 : 0)
         }
     }
@@ -166,6 +174,9 @@ public enum ControlKind: Hashable, Sendable {
         // A slider's variation bits (live feedback, tick marks, reversed,
         // no direction) are settings of the control, not kinds.
         case 48 ... 63: self = .slider
+        case 416: self = .radioGroup
+        case 161: self = .checkGroupBox(isSecondary: false)
+        case 165: self = .checkGroupBox(isSecondary: true)
         case 192 ... 199: self = .popupArrow(orientation: UInt8((definitionID - 192) & 3), isSmall: definitionID >= 196)
         default: return nil
         }
