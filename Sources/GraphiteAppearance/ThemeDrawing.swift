@@ -72,6 +72,8 @@ public enum ThemeDrawing {
     /// DrawThemeButton: the button's shape, and for a check box or radio
     /// button only its mark. On, it is filled with the highlight.
     public static func button(_ button: ThemeButton, state: ThemeDrawState, isOn: Bool = false) -> [ThemeFill] {
+        // A round button is its circle; its region also takes in its bounds.
+        if let circle = button.circleRegion { return framed(circle, state) }
         guard let region = try? button.region() else {
             return framed(Region(rect: button.bounds), state)
         }

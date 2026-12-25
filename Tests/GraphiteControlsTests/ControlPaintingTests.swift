@@ -135,7 +135,7 @@ import GraphiteAppearance
 
     @Test func theNewKindsReadFromTheirDefinitionIDs() {
         for kind in [ControlKind.userPane, .groupBox, .secondaryGroupBox, .staticText] {
-            #expect(ControlKind(definitionID: kind.definitionID) == kind)
+            #expect(kind.definitionID.flatMap { ControlKind(definitionID: $0) } == kind)
         }
     }
 }

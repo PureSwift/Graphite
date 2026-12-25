@@ -50,8 +50,8 @@ public struct StandardControlDefinition: ControlDefinition {
 
     public func valueKind(of kind: ControlKind) -> ControlValueKind {
         switch kind {
-        case .button: return .none
-        case .checkBox, .radioButton: return .onOff
+        case .button, .roundButton: return .none
+        case .checkBox, .radioButton, .disclosureButton: return .onOff
         case .scrollBar, .popUpMenu: return .range
         case .userPane, .groupBox, .secondaryGroupBox, .staticText: return .none
         case .separator, .chasingArrows, .placard, .windowHeader, .windowListViewHeader: return .none
@@ -93,7 +93,7 @@ public struct StandardControlDefinition: ControlDefinition {
             return .none
         case .imageWell:
             return .imageWell
-        case .bevelButton:
+        case .bevelButton, .disclosureButton, .roundButton:
             return .button
         case .tabs:
             // A control answers for its tabs itself, knowing them.
