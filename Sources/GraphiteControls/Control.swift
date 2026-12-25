@@ -7,6 +7,7 @@
 
 import GraphiteCore
 import GraphiteAppearance
+import Graphite2D
 
 #if canImport(Glibc)
 import Glibc
@@ -68,6 +69,24 @@ public final class Control {
     /// A static text control's text, MacRoman bytes, apart from its
     /// title (kControlStaticTextTextTag).
     public var text: [UInt8] = []
+
+    /// The picture an image well or a picture control shows, if any.
+    public var picture: Picture?
+
+    /// Where an image well's or a picture control's picture is drawn. A
+    /// picture control stretches it over the control. A well shows it at
+    /// its own size in the middle, or shrunk to the well's inside when it
+    /// is larger; that choice is ours, no capture showing the Mac's.
+    public var pictureDestination: Rect? {
+        guard let picture else { return nil }
+        guard kind == .imageWell else { return bounds }
+        let inside = bounds.insetBy(dh: 3, dv: 3)
+        guard !inside.isEmpty else { return nil }
+        let width = min(Int(picture.frame.width), Int(inside.width)), height = min(Int(picture.frame.height), Int(inside.height))
+        let left = Int(inside.left) + (Int(inside.width) - width) / 2, top = Int(inside.top) + (Int(inside.height) - height) / 2
+        return Rect(top: Int16(clamping: top), left: Int16(clamping: left), bottom: Int16(clamping: top + height),
+                    right: Int16(clamping: left + width))
+    }
 
     /// Which way a slider's thumb points: down or right, up or left, or
     /// neither.
