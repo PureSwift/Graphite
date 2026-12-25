@@ -6,6 +6,7 @@
 // rest.
 
 import GraphiteCore
+import GraphiteAppearance
 
 #if canImport(Glibc)
 import Glibc
@@ -64,6 +65,16 @@ public final class Control {
     /// A static text control's text, MacRoman bytes, apart from its
     /// title (kControlStaticTextTextTag).
     public var text: [UInt8] = []
+
+    /// Which way a slider's thumb points: down or right, up or left, or
+    /// neither.
+    public var thumbDirection: ThemeThumbDirection = .downward
+
+    /// The number of tick marks along a slider, none below two.
+    public var tickMarkCount = 0
+
+    /// Whether a slider's values run the other way along it.
+    public var isReversed = false
 
     /// GetControlReference, SetControlReference: whatever the program
     /// keeps with the control. A pop-up menu keeps its menu's resource ID.
@@ -141,6 +152,16 @@ public final class Control {
     /// The control's part a point of its owner is on — FindControl's
     /// answer for this control alone — or none.
     public func hitTest(_ point: Point) -> ControlPart {
+        if kind == .slider {
+            guard bounds.contains(point) else { return .none }
+            guard isEnabled else { return .disabled }
+            switch sliderTrack.part(at: point) {
+            case .thumb: return .thumb
+            case .pageUp: return .pageUp
+            case .pageDown: return .pageDown
+            default: return .none
+            }
+        }
         guard let kind else { return .none }
         return definition.hitTest(point, bounds: bounds, kind: kind, value: value,
                                   minimum: minimum, maximum: maximum, isEnabled: isEnabled)
@@ -169,6 +190,18 @@ public final class Control {
         maximum = 0
     }
 
+    // MARK: Sliders
+
+    /// The theme's track a slider is: along the longer side of its
+    /// rectangle, with its thumb, pointing as `thumbDirection` says.
+    public var sliderTrack: ThemeTrack {
+        var attributes: ThemeTrackAttributes = [.showThumb]
+        if bounds.width >= bounds.height { attributes.insert(.horizontal) }
+        if isReversed { attributes.insert(.rightToLeft) }
+        return ThemeTrack(kind: .slider, bounds: bounds, minimum: minimum, maximum: maximum, value: value,
+                          attributes: attributes, thumbDirection: thumbDirection)
+    }
+
     // MARK: Value
 
     /// GetControlValue's kind: what the control keeps.
@@ -188,6 +221,15 @@ public final class Control {
     /// under the point as it is dragged. Not for a control without a
     /// thumb.
     public func value(at point: Point) -> Int32? {
+        if kind == .slider {
+            guard maximum > minimum else { return nil }
+            let track = sliderTrack
+            let lane = track.dragRect, thumb = track.thumbRegion.bounds
+            let position = track.isHorizontal
+                ? Int32(point.h) - Int32(lane.left) - Int32(thumb.width) / 2
+                : Int32(point.v) - Int32(lane.top) - Int32(thumb.height) / 2
+            return min(max(track.liveValue(at: position), minimum), maximum)
+        }
         guard kind == .scrollBar, maximum > minimum else { return nil }
         let vertical = bounds.height >= bounds.width
         let travel = (vertical ? bounds.height : bounds.width) - 2 * 16
