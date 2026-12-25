@@ -36,6 +36,8 @@ public extension Control {
         case .radioButton: return ThemeButton(kind: .radio, bounds: bounds)
         case .popUpMenu: return ThemeButton(kind: .popup, bounds: bounds)
         case .littleArrows: return ThemeButton(kind: .incDec, bounds: bounds)
+        case .bevelButton(let bevel):
+            return ThemeButton(kind: [.bevelSmall, .bevel, .bevelLarge][Int(min(bevel, 2))], bounds: bounds)
         case .disclosureTriangle(let isLeftFacing):
             return ThemeButton(kind: .disclosureTriangle, bounds: bounds, adornment: isLeftFacing ? Control.leftArrow : [])
         case .scrollBar, .userPane, .groupBox, .secondaryGroupBox, .staticText, .separator, .progressBar, .relevanceBar,
@@ -151,7 +153,13 @@ public extension Control {
             port.draw(fill.region, pattern: .black, mode: .patCopy)
             port.foreColor = saved
         }
-        drawTitle(in: port, area: button.contentBounds, centered: kind == .button, state: state, fonts: fonts)
+        var isCentered = kind == .button
+        if case .bevelButton = kind {
+            isCentered = true
+            // A bevel button's picture lies in its middle, under its title.
+            if let picture, let destination = pictureDestination { picture.draw(in: port, destination: destination) }
+        }
+        drawTitle(in: port, area: button.contentBounds, centered: isCentered, state: state, fonts: fonts)
     }
 
     private func paint(_ fills: [ThemeFill], in port: Port) {
