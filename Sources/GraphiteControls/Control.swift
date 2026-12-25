@@ -67,7 +67,8 @@ public final class Control {
     }
 
     /// A static text control's text, MacRoman bytes, apart from its
-    /// title (kControlStaticTextTextTag).
+    /// title (kControlStaticTextTextTag); for a pop-up menu, its chosen
+    /// item's text, shown in the button in place of the title.
     public var text: [UInt8] = []
 
     /// What a click does to a bevel button.
