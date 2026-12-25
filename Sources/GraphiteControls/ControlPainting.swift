@@ -40,11 +40,21 @@ public extension Control {
             return ThemeButton(kind: [.bevelSmall, .bevel, .bevelLarge][Int(min(bevel, 2))], bounds: bounds)
         case .disclosureTriangle(let isLeftFacing):
             return ThemeButton(kind: .disclosureTriangle, bounds: bounds, adornment: isLeftFacing ? Control.leftArrow : [])
+        case .disclosureButton: return ThemeButton(kind: .arrow, bounds: disclosureButtonBox)
+        case .roundButton(let isLarge): return ThemeButton(kind: isLarge ? .roundLarge : .round, bounds: bounds)
         case .scrollBar, .userPane, .groupBox, .secondaryGroupBox, .staticText, .separator, .progressBar, .relevanceBar,
              .chasingArrows, .placard, .windowHeader, .windowListViewHeader, .slider, .popupArrow, .radioGroup,
              .checkGroupBox, .imageWell, .picture, .icon, .tabs, nil:
             return nil
         }
+    }
+
+    /// Where a disclosure button's arrow button lies: at the left of the
+    /// control's rectangle and, being of one height, halfway down it.
+    var disclosureButtonBox: Rect {
+        let drawn = ThemeButton(kind: .arrow, bounds: bounds).backgroundBounds
+        let down = (Int(bounds.height) - Int(drawn.height)) / 2 - (Int(drawn.top) - Int(bounds.top))
+        return bounds.offsetBy(dh: 0, dv: Int16(clamping: down))
     }
 
     /// The theme's track a progress or relevance bar is drawn as, lying
@@ -168,7 +178,8 @@ public extension Control {
         }
         guard let button = themeButton else { return }
         let state = drawState
-        for fill in ThemeDrawing.button(button, state: state, isOn: isOn) {
+        // A disclosure button's value turns its arrow, and doesn't light it.
+        for fill in ThemeDrawing.button(button, state: state, isOn: isOn && kind != .disclosureButton) {
             let saved = port.foreColor
             port.foreColor = fill.color
             port.draw(fill.region, pattern: .black, mode: .patCopy)
@@ -179,6 +190,16 @@ public extension Control {
             isCentered = true
             // A bevel button's picture lies in its middle, under its title.
             if let picture, let destination = pictureDestination { picture.draw(in: port, destination: destination) }
+        }
+        if kind == .disclosureButton {
+            // The arrow points down while closed and up once disclosed.
+            let face = button.backgroundBounds
+            let middle = Point(v: face.top &+ Int16(face.height / 2), h: face.left &+ Int16(face.width / 2))
+            // The theme's arrow of size 2 is 7 pixels across and 5 deep;
+            // its orientation 1 points down and 3 up.
+            let glyph = Rect(top: middle.v &- 2, left: middle.h &- 3, bottom: middle.v &+ 3, right: middle.h &+ 4)
+            paint(ThemeDrawing.popupArrow(in: glyph, orientation: isOn ? 3 : 1, size: 2, state: state), in: port)
+            return
         }
         // A pop-up menu shows its chosen item's text where it has one.
         let shown = kind == .popUpMenu && !text.isEmpty ? text : title.bytes
