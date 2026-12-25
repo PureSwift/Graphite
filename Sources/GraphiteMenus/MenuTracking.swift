@@ -37,6 +37,16 @@ public struct MenuTracker {
         self.bounds = bounds
     }
 
+    /// PopUpMenuSelect's tracking: a menu open away from the bar, which
+    /// has no title to hold it open, so the first release ends it.
+    public init(menuBar: MenuBar, poppingUp menu: Menu, bounds: Rect) {
+        self.menuBar = menuBar
+        self.titles = [:]
+        self.bounds = { _ in bounds }
+        self.openMenu = menu
+        self.hasLeftTitle = true
+    }
+
     /// The button went down, to open a menu or, with one left open, to choose
     /// from it. Returns the answer if that ends the tracking.
     public mutating func mouseDown(at point: Point) -> MenuSelection? {

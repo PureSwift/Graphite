@@ -221,7 +221,7 @@ let package = Package(
         ),
         .target(
             name: "GraphiteMenus",
-            dependencies: ["GraphiteCore"]
+            dependencies: ["GraphiteCore", "Graphite2D", "GraphiteAppearance", "GraphiteText"]
         ),
         .target(
             name: "GraphiteControls",
@@ -295,7 +295,7 @@ let package = Package(
         ),
         .testTarget(
             name: "GraphiteMenusTests",
-            dependencies: ["GraphiteMenus"]
+            dependencies: ["GraphiteMenus", "Graphite2D"]
         ),
         .testTarget(
             name: "GraphiteControlsTests",
