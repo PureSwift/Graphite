@@ -27,13 +27,13 @@ public extension ControlList {
     /// errUnknownControl for a control of another window and
     /// errControlDoesntSupportFocus for one that takes none.
     func setFocus(_ control: Control, part: ControlPart) throws(MacError) {
-        guard root != nil else { throw .noRootControl }
         guard controls.contains(where: { $0 === control }) else { throw .unknownControl }
         guard part != .none else {
             control.focusedPart = .none
             return
         }
         guard control.supportsFocus else { throw .controlDoesntSupportFocus }
+        guard root != nil else { throw .noRootControl }
         clearFocus()
         // An edit text control has one part to focus, whichever is asked.
         control.focusedPart = control.isEditText ? .editText : part
