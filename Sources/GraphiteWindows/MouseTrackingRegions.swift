@@ -74,13 +74,15 @@ public struct MouseTrackingRegionList {
 
     public func contains(_ region: MouseTrackingRegion) -> Bool { regions.contains { $0 === region } }
 
-    /// Adds a region. False when the window has one of the same name.
-    @discardableResult
-    public mutating func add(_ region: MouseTrackingRegion) -> Bool {
-        guard !regions.contains(where: { $0.id == region.id }) else { return false }
+    /// Adds a region. Names are the creator's to keep apart: two regions
+    /// of one name are two regions. A region the window has stays once.
+    public mutating func add(_ region: MouseTrackingRegion) {
+        guard !contains(region) else { return }
         regions.append(region)
-        return true
     }
+
+    /// The window's regions of a name, in the order they were added.
+    public func regions(named id: MouseTrackingRegionID) -> [MouseTrackingRegion] { regions.filter { $0.id == id } }
 
     /// One more owner of a region.
     public func retain(_ region: MouseTrackingRegion) { region.retainCount += 1 }
