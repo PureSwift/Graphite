@@ -57,7 +57,8 @@ public struct StandardControlDefinition: ControlDefinition {
         case .separator, .chasingArrows, .placard, .windowHeader, .windowListViewHeader: return .none
         case .progressBar, .relevanceBar, .littleArrows, .slider: return .range
         case .popupArrow: return .none
-        case .disclosureTriangle: return .onOff
+        case .disclosureTriangle, .checkGroupBox: return .onOff
+        case .radioGroup: return .range
         }
     }
 
@@ -84,6 +85,11 @@ public struct StandardControlDefinition: ControlDefinition {
         case .popupArrow:
             // An arrow marks a menu another control shows.
             return .none
+        case .radioGroup:
+            // The buttons in a group answer for themselves.
+            return .none
+        case .checkGroupBox:
+            return Control.checkGroupTitle(in: bounds).contains(point) ? .checkBox : .none
         case .slider:
             // A control answers for its slider itself, knowing its thumb.
             return .none
