@@ -42,7 +42,7 @@ public extension Control {
             return ThemeButton(kind: .disclosureTriangle, bounds: bounds, adornment: isLeftFacing ? Control.leftArrow : [])
         case .scrollBar, .userPane, .groupBox, .secondaryGroupBox, .staticText, .separator, .progressBar, .relevanceBar,
              .chasingArrows, .placard, .windowHeader, .windowListViewHeader, .slider, .popupArrow, .radioGroup,
-             .checkGroupBox, .imageWell, .picture, .icon, nil:
+             .checkGroupBox, .imageWell, .picture, .icon, .tabs, nil:
             return nil
         }
     }
@@ -93,6 +93,27 @@ public extension Control {
             return
         case .radioGroup:
             // A group shows only its buttons.
+            return
+        case .tabs(let direction, _):
+            let state = drawState
+            let side = ThemeTabDirection(rawValue: UInt16(direction & 3)) ?? .north
+            paint(ThemeDrawing.piece(.tabPane, in: tabPane, state: state), in: port)
+            for (index, rect) in tabRects.enumerated() {
+                let tab = tabs[index]
+                let tabState: ThemeDrawState = tab.isEnabled ? state : (isActiveInHierarchy ? .unavailable : .unavailableInactive)
+                paint(ThemeDrawing.tab(bounds: rect, direction: side, isFront: Int32(index + 1) == value, state: tabState),
+                      in: port)
+                // A title is drawn level, where it fits its tab.
+                withSystemFont(port, tabState) {
+                    let width = port.textWidth(macRoman: tab.title, fonts: fonts)
+                    guard !tab.title.isEmpty, width <= Int(rect.width) - 4 else { return }
+                    let metrics = port.fontInfo(fonts: fonts)
+                    let baseline = Int(rect.top) + (Int(rect.height) + Int(metrics.ascent) - Int(metrics.descent)) / 2
+                    port.move(to: Point(v: Int16(clamping: baseline),
+                                        h: Int16(clamping: Int(rect.left) + (Int(rect.width) - width) / 2)))
+                    port.drawText(macRoman: tab.title, fonts: fonts)
+                }
+            }
             return
         case .imageWell:
             paint(ThemeDrawing.piece(.genericWell(filled: false), in: bounds, state: drawState), in: port)
