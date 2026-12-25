@@ -87,6 +87,13 @@ public final class Control {
     /// a program's own control can say it does.
     public var takesFocus = false
 
+    /// The host's answer, for a control that isn't edit text, when the
+    /// focus comes or goes. It is given the part asked for, `.nextPart`,
+    /// `.previousPart`, or none when the focus is taken away, and answers
+    /// the part that now has it, or none. Without it the control takes
+    /// the part asked for, or its part 1 for the next or previous one.
+    public var focusHandler: ((ControlPart) -> ControlPart)?
+
     /// What a click does to a bevel button.
     public enum BevelBehavior: Sendable {
         /// kControlBehaviorPushbutton: nothing to its value.
