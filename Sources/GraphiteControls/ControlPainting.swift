@@ -42,7 +42,7 @@ public extension Control {
             return ThemeButton(kind: .disclosureTriangle, bounds: bounds, adornment: isLeftFacing ? Control.leftArrow : [])
         case .disclosureButton: return ThemeButton(kind: .arrow, bounds: disclosureButtonBox)
         case .roundButton(let isLarge): return ThemeButton(kind: isLarge ? .roundLarge : .round, bounds: bounds)
-        case .scrollBar, .userPane, .groupBox, .secondaryGroupBox, .staticText, .separator, .progressBar, .relevanceBar,
+        case .scrollBar, .userPane, .groupBox, .secondaryGroupBox, .staticText, .editText, .separator, .progressBar, .relevanceBar,
              .chasingArrows, .placard, .windowHeader, .windowListViewHeader, .slider, .popupArrow, .radioGroup,
              .checkGroupBox, .imageWell, .picture, .icon, .tabs, nil:
             return nil
@@ -85,6 +85,11 @@ public extension Control {
             return
         case .staticText:
             drawStaticText(in: port, fonts: fonts)
+            return
+        case .editText:
+            let state = drawState
+            drawEditText(in: port, fonts: fonts, frame: ThemeDrawing.piece(.editTextFrame, in: bounds, state: state),
+                         textColor: state == .active ? .black : RGBColor(red: 0x7777, green: 0x7777, blue: 0x7777))
             return
         case .separator:
             paint(ThemeDrawing.piece(.separator, in: bounds, state: drawState), in: port)
