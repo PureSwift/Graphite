@@ -102,6 +102,11 @@ public struct ThemeButton: Hashable, Sendable {
 
     // MARK: Round buttons
 
+    /// A round button's circle alone; nil for the other kinds.
+    var circleRegion: Region? {
+        circle.map { Region(box: $0.shape, steps: $0.steps) }
+    }
+
     /// A circle in the middle, its box and its shadow's.
     private var circle: (shape: ThemeBox, steps: [ThemeStep], shadow: ThemeBox)? {
         func middle(_ length: Int, _ size: Int, _ nudge: Int) -> Int { (length - size) >> 1 + nudge }
