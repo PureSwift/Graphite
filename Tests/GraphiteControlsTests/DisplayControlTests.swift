@@ -310,3 +310,55 @@ import GraphiteControls
         }
     }
 }
+
+// A bevel button's definition ID carries its bevel. A click does nothing
+// to a push button's value, flips a toggling one's, and turns a sticky
+// one on to stay.
+
+@Suite struct BevelButtonTests {
+
+    private let bounds = Rect(top: 10, left: 10, bottom: 50, right: 90)
+
+    @Test func definitionIDs() {
+        #expect(ControlKind(definitionID: 32) == .bevelButton(bevel: 0))
+        #expect(ControlKind(definitionID: 33) == .bevelButton(bevel: 1))
+        #expect(ControlKind(definitionID: 38) == .bevelButton(bevel: 2))
+        #expect(ControlKind(definitionID: 35) == nil && ControlKind(definitionID: 39) == nil)
+        #expect(ControlKind.bevelButton(bevel: 2).definitionID == 34)
+        #expect(StandardControlDefinition().valueKind(of: .bevelButton(bevel: 1)) == .onOff)
+        let button = Control(kind: .bevelButton(bevel: 1), bounds: bounds)
+        #expect(button.maximum == 1 && button.hitTest(Point(v: 30, h: 40)) == .button)
+        #expect(button.hitTest(Point(v: 60, h: 40)) == .none)
+    }
+
+    @Test func aClickFollowsTheBehavior() {
+        let button = Control(kind: .bevelButton(bevel: 1), bounds: bounds)
+        #expect(!button.clickBevelButton() && button.value == 0)
+        button.bevelBehavior = .toggles
+        #expect(button.clickBevelButton() && button.value == 1)
+        #expect(button.clickBevelButton() && button.value == 0)
+        button.bevelBehavior = .sticks
+        #expect(button.clickBevelButton() && button.value == 1)
+        #expect(!button.clickBevelButton() && button.value == 1)
+        button.value = 0
+        #expect(button.clickBevelButton() && button.value == 1)
+        #expect(!Control(kind: .button, bounds: bounds).clickBevelButton())
+    }
+
+    @Test func itDrawsInsideItsRectangle() {
+        let area = Rect(top: 0, left: 0, bottom: 70, right: 110)
+        for bevel in UInt8(0) ... 2 {
+            let pixels = PixelBuffer(bounds: area, format: .argb32)
+            pixels.fill(area, with: pixels.value(for: .white))
+            let button = Control(kind: .bevelButton(bevel: bevel), bounds: bounds, title: "Tool")
+            button.draw(in: Port(pixels: pixels))
+            var inside = 0, outside = 0
+            for v in area.top ..< area.bottom {
+                for h in area.left ..< area.right where pixels.color(at: Point(v: v, h: h)) != .white {
+                    if bounds.contains(Point(v: v, h: h)) { inside += 1 } else { outside += 1 }
+                }
+            }
+            #expect(inside > 0 && outside == 0, "bevel \(bevel)")
+        }
+    }
+}
