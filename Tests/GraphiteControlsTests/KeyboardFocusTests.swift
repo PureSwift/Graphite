@@ -106,4 +106,77 @@ import Graphite2D
         list.remove(control)
         #expect(list.focus == nil)
     }
+
+    // MARK: A host's own control
+
+    /// A control with parts 1 to `parts`, which notes what it is asked.
+    private final class Host {
+        let control = Control(kind: .userPane, bounds: Rect(top: 0, left: 0, bottom: 20, right: 60))
+        var asked: [Int16] = []
+        var part: Int16 = 0
+
+        init(parts: Int16) {
+            control.takesFocus = true
+            control.focusHandler = { [unowned self] request in
+                asked.append(request.rawValue)
+                switch request {
+                case .nextPart: part = part >= parts ? 0 : part + 1
+                case .previousPart: part = part == 0 ? parts : part - 1
+                default: part = request.rawValue <= parts ? request.rawValue : 0
+                }
+                return ControlPart(part)
+            }
+        }
+    }
+
+    @Test func aHostAnswersForItsParts() throws {
+        let host = Host(parts: 2), text = field()
+        let list = try window([host.control, text])
+        try list.setFocus(host.control, part: ControlPart(2))
+        #expect(host.control.focusedPart == ControlPart(2))
+        // Taken away when another control gets it.
+        try list.setFocus(text, part: .editText)
+        #expect(host.asked == [2, 0] && list.focus === text)
+        // A part it hasn't leaves nothing focused.
+        #expect(throws: MacError.couldntSetFocus) { try list.setFocus(host.control, part: ControlPart(9)) }
+        #expect(list.focus == nil)
+        #expect(host.asked == [2, 0, 9])
+    }
+
+    @Test func advancingGoesThroughAHostsParts() throws {
+        let host = Host(parts: 2), text = field()
+        let list = try window([text, host.control])
+        try list.advanceFocus()
+        #expect(list.focus === text)
+        try list.advanceFocus()
+        #expect(host.control.focusedPart == ControlPart(1))
+        try list.advanceFocus()
+        #expect(host.control.focusedPart == ControlPart(2))
+        try list.advanceFocus()
+        #expect(list.focus === text)
+        #expect(host.asked == [-1, -1, -1])
+        try list.advanceFocus(backwards: true)
+        #expect(host.control.focusedPart == ControlPart(2))
+    }
+
+    @Test func textKeepsTheFocusAHostRefuses() throws {
+        let host = Host(parts: 0), text = field("a")
+        let list = try window([text, host.control])
+        try list.setFocus(text, part: .editText)
+        try list.advanceFocus()
+        #expect(list.focus === text)
+        #expect(host.asked == [-1])
+    }
+
+    @Test func aHostWithNoHandlerTakesWhatIsAsked() throws {
+        let control = Control(kind: .userPane, bounds: Rect(top: 0, left: 0, bottom: 20, right: 60)), text = field()
+        control.takesFocus = true
+        let list = try window([control, text])
+        try list.setFocus(control, part: ControlPart(3))
+        #expect(control.focusedPart == ControlPart(3))
+        try list.advanceFocus()
+        #expect(list.focus === text)
+        try list.advanceFocus()
+        #expect(control.focusedPart == ControlPart(1))
+    }
 }
