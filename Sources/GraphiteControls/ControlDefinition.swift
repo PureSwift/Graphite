@@ -60,6 +60,7 @@ public struct StandardControlDefinition: ControlDefinition {
         case .disclosureTriangle, .checkGroupBox: return .onOff
         case .radioGroup: return .range
         case .imageWell, .picture, .icon: return .none
+        case .bevelButton: return .onOff
         }
     }
 
@@ -91,6 +92,8 @@ public struct StandardControlDefinition: ControlDefinition {
             return .none
         case .imageWell:
             return .imageWell
+        case .bevelButton:
+            return .button
         case .picture(let tracks):
             return tracks ? .picture : .none
         case .icon(let tracks):
