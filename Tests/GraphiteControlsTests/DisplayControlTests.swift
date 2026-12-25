@@ -251,3 +251,62 @@ import GraphiteControls
         #expect(inside > 0 && outside == 0)
     }
 }
+
+// An image well frames a picture and answers a click; a picture control
+// stretches its picture over itself; a picture or icon control made not to
+// track is hit nowhere.
+
+@Suite struct ImageControlTests {
+
+    /// A version 2 picture that paints its whole frame black.
+    private func picture(_ frame: Rect) throws -> Picture {
+        func word(_ value: Int16) -> [UInt8] { [UInt8(truncatingIfNeeded: value >> 8), UInt8(truncatingIfNeeded: value)] }
+        let rect = word(frame.top) + word(frame.left) + word(frame.bottom) + word(frame.right)
+        let bytes = [0, 0] + rect + [0x00, 0x11, 0x02, 0xFF, 0x0C, 0x00] + [UInt8](repeating: 0, count: 24)
+            + [0x00, 0x31] + rect + [0x00, 0xFF]
+        return try Picture(bytes: bytes)
+    }
+
+    @Test func definitionIDsAndParts() {
+        #expect(ControlKind(definitionID: 176) == .imageWell)
+        #expect(ControlKind(definitionID: 304) == .picture(tracks: true))
+        #expect(ControlKind(definitionID: 305) == .picture(tracks: false))
+        #expect(ControlKind(definitionID: 322) == .icon(tracks: true))
+        #expect(ControlKind(definitionID: 325) == .icon(tracks: false))
+        #expect(ControlKind.icon(tracks: false).definitionID == 321)
+        let bounds = Rect(top: 10, left: 10, bottom: 60, right: 60), inside = Point(v: 30, h: 30)
+        #expect(Control(kind: .imageWell, bounds: bounds).hitTest(inside) == .imageWell)
+        #expect(Control(kind: .picture(tracks: true), bounds: bounds).hitTest(inside) == .picture)
+        #expect(Control(kind: .picture(tracks: false), bounds: bounds).hitTest(inside) == .none)
+        #expect(Control(kind: .icon(tracks: true), bounds: bounds).hitTest(inside) == .icon)
+        #expect(Control(kind: .icon(tracks: false), bounds: bounds).hitTest(inside) == .none)
+        #expect(ControlPart.picture.rawValue == 6 && ControlPart.icon.rawValue == 7 && ControlPart.imageWell.rawValue == 26)
+    }
+
+    @Test func whereThePictureGoes() throws {
+        let small = try picture(Rect(top: 0, left: 0, bottom: 10, right: 20))
+        let well = Control(kind: .imageWell, bounds: Rect(top: 10, left: 10, bottom: 60, right: 60))
+        #expect(well.pictureDestination == nil)
+        well.picture = small
+        #expect(well.pictureDestination == Rect(top: 30, left: 25, bottom: 40, right: 45))
+        well.picture = try picture(Rect(top: 0, left: 0, bottom: 100, right: 200))
+        #expect(well.pictureDestination == Rect(top: 13, left: 13, bottom: 57, right: 57))
+        let stretched = Control(kind: .picture(tracks: false), bounds: Rect(top: 10, left: 10, bottom: 60, right: 60))
+        stretched.picture = small
+        #expect(stretched.pictureDestination == stretched.bounds)
+    }
+
+    @Test func theyDrawTheirPictures() throws {
+        let area = Rect(top: 0, left: 0, bottom: 80, right: 80)
+        let bounds = Rect(top: 10, left: 10, bottom: 60, right: 60)
+        for kind in [ControlKind.imageWell, .picture(tracks: true)] {
+            let pixels = PixelBuffer(bounds: area, format: .argb32)
+            pixels.fill(area, with: pixels.value(for: .white))
+            let control = Control(kind: kind, bounds: bounds)
+            control.picture = try picture(Rect(top: 0, left: 0, bottom: 10, right: 20))
+            control.draw(in: Port(pixels: pixels))
+            #expect(pixels.color(at: Point(v: 35, h: 35)) == .black, "\(kind) drew no picture")
+            #expect(pixels.color(at: Point(v: 5, h: 5)) == .white && pixels.color(at: Point(v: 70, h: 70)) == .white)
+        }
+    }
+}
