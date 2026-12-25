@@ -39,7 +39,8 @@ public extension Control {
         case .disclosureTriangle(let isLeftFacing):
             return ThemeButton(kind: .disclosureTriangle, bounds: bounds, adornment: isLeftFacing ? Control.leftArrow : [])
         case .scrollBar, .userPane, .groupBox, .secondaryGroupBox, .staticText, .separator, .progressBar, .relevanceBar,
-             .chasingArrows, .placard, .windowHeader, .windowListViewHeader, .slider, .popupArrow, nil:
+             .chasingArrows, .placard, .windowHeader, .windowListViewHeader, .slider, .popupArrow, .radioGroup,
+             .checkGroupBox, nil:
             return nil
         }
     }
@@ -87,6 +88,27 @@ public extension Control {
             return
         case .progressBar, .relevanceBar:
             paint(ThemeDrawing.track(progressTrack, state: drawState), in: port)
+            return
+        case .radioGroup:
+            // A group shows only its buttons.
+            return
+        case .checkGroupBox(let isSecondary):
+            let state = drawState
+            var frame = bounds
+            frame.top = min(frame.bottom, frame.top &+ 8)
+            paint(ThemeDrawing.piece(isSecondary ? .secondaryGroup : .primaryGroup, in: frame, state: state), in: port)
+            let row = Control.checkGroupTitle(in: bounds)
+            guard !row.isEmpty else { return }
+            // The checkbox and its title lie over the frame's top edge.
+            let box = ThemeButton(kind: .checkBox, bounds: row)
+            let saved = port.text
+            port.text = TextSettings(font: FontRegistry.systemFont, mode: .srcOr)
+            let width = Int16(clamping: port.textWidth(macRoman: title.bytes, fonts: fonts))
+            port.text = saved
+            let labelled = box.contentBounds.left &+ width &+ 2
+            port.perform(.erase, rect: Rect(top: row.top, left: row.left &- 2, bottom: row.bottom, right: min(row.right, labelled)))
+            paint(ThemeDrawing.button(box, state: state, isOn: isOn), in: port)
+            drawTitle(in: port, area: box.contentBounds, centered: false, state: state, fonts: fonts)
             return
         case .slider:
             let track = sliderTrack

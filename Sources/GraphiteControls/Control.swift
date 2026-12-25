@@ -34,7 +34,10 @@ public final class Control {
     /// its range, a pop-up menu's chosen item from 1.
     public var value: Int32 {
         get { pinnedValue }
-        set { pinnedValue = min(max(newValue, minimum), max(minimum, maximum)) }
+        set {
+            pinnedValue = min(max(newValue, minimum), max(minimum, maximum))
+            if kind == .radioGroup { turnOnChosenButton() }
+        }
     }
 
     private var pinnedValue: Int32 = 0
@@ -175,9 +178,11 @@ public final class Control {
         self.title = title
         // A button's maximum is 1 and a checkbox's or radio button's 1
         // too, as the classic's resources kept them: on.
-        self.maximum = [.button, .checkBox, .radioButton].contains(kind) ? 1 : 0
-        // Panes and group boxes hold other controls.
-        supportsEmbedding = [.userPane, .groupBox, .secondaryGroupBox].contains(kind)
+        self.maximum = [.button, .checkBox, .radioButton, .checkGroupBox(isSecondary: false),
+                        .checkGroupBox(isSecondary: true)].contains(kind) ? 1 : 0
+        // Panes, group boxes and radio groups hold other controls.
+        supportsEmbedding = [.userPane, .groupBox, .secondaryGroupBox, .radioGroup, .checkGroupBox(isSecondary: false),
+                             .checkGroupBox(isSecondary: true)].contains(kind)
     }
 
     /// A control of the host's own definition: no standard kind, whatever
@@ -188,6 +193,49 @@ public final class Control {
         self.bounds = bounds
         title = PascalString()
         maximum = 0
+    }
+
+    // MARK: Radio groups
+
+    /// Turns on the button a radio group's value names and the others off.
+    private func turnOnChosenButton() {
+        for (index, button) in subControls.enumerated() {
+            button.value = Int32(index + 1) == pinnedValue ? 1 : 0
+        }
+    }
+
+    /// A radio group's buttons are about to change: the one that is on.
+    func chosenButton() -> Control? {
+        guard kind == .radioGroup, pinnedValue >= 1, Int(pinnedValue) <= subControls.count else { return nil }
+        return subControls[Int(pinnedValue) - 1]
+    }
+
+    /// A radio group's buttons changed: its maximum is their number, and
+    /// its value the place of the one that was on, or 0 if it left.
+    func buttonsChanged(chosen: Control?) {
+        guard kind == .radioGroup else { return }
+        maximum = Int32(subControls.count)
+        pinnedValue = chosen.flatMap { button in subControls.firstIndex { $0 === button } }.map { Int32($0 + 1) } ?? 0
+        turnOnChosenButton()
+    }
+
+    /// A click on a control in a radio group chooses it: the group's
+    /// value becomes its place. False for a control in no radio group.
+    @discardableResult
+    public func chooseInRadioGroup() -> Bool {
+        guard let group = superControl, group.kind == .radioGroup,
+              let index = group.subControls.firstIndex(where: { $0 === self }) else { return false }
+        group.value = Int32(index + 1)
+        return true
+    }
+
+    // MARK: Checkbox group boxes
+
+    /// The row at the top of a checkbox group box its checkbox and title
+    /// are in. The whole row answers a click, to its ends.
+    public static func checkGroupTitle(in bounds: Rect) -> Rect {
+        Rect(top: bounds.top, left: min(bounds.right, bounds.left &+ 8), bottom: min(bounds.bottom, bounds.top &+ 16),
+             right: max(bounds.left, bounds.right &- 8))
     }
 
     // MARK: Sliders
