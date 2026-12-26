@@ -53,7 +53,7 @@ public struct StandardControlDefinition: ControlDefinition {
         case .button, .roundButton: return .none
         case .checkBox, .radioButton, .disclosureButton: return .onOff
         case .scrollBar, .popUpMenu, .popUpGroupBox: return .range
-        case .userPane, .groupBox, .secondaryGroupBox, .staticText, .editText, .comboBox, .searchField: return .none
+        case .userPane, .groupBox, .secondaryGroupBox, .staticText, .editText, .comboBox, .searchField, .imageView, .scrollView: return .none
         case .separator, .chasingArrows, .placard, .windowHeader, .windowListViewHeader: return .none
         case .progressBar, .relevanceBar, .littleArrows, .slider: return .range
         case .popupArrow, .clock, .scrollingText, .listBox: return .none
@@ -85,7 +85,8 @@ public struct StandardControlDefinition: ControlDefinition {
         case .editText, .comboBox, .searchField:
             // A combo box and a search field answer for their buttons.
             return .editText
-        case .separator, .progressBar, .relevanceBar, .chasingArrows, .placard, .windowHeader, .windowListViewHeader:
+        case .separator, .progressBar, .relevanceBar, .chasingArrows, .placard, .windowHeader, .windowListViewHeader,
+             .imageView, .scrollView:
             // These only show something.
             return .none
         case .popupArrow:

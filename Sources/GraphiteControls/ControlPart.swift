@@ -167,6 +167,12 @@ public enum ControlKind: Hashable, Sendable {
     /// A search field, Mac OS X's: text to type between a search and a cancel
     /// icon. It has no classic definition.
     case searchField
+    /// A view that shows an image, Mac OS X's. The image is the host's to
+    /// draw.
+    case imageView
+    /// A view that scrolls the one in it, Mac OS X's, with scroll bars that
+    /// are controls in it too. It draws nothing itself.
+    case scrollView
 
     /// The control definition ID: 16 times the definition function's
     /// resource ID, plus the variation code. useWFont (8), the variation
@@ -206,7 +212,7 @@ public enum ControlKind: Hashable, Sendable {
         case .scrollingText(let autoScrolls): return autoScrolls ? 433 : 432
         case .clock(let type): return 240 + Int16(type.rawValue)
         case .popupArrow(let orientation, let isSmall): return 192 + Int16(orientation & 3) + (isSmall ? 4 : 0)
-        case .disclosureButton, .roundButton, .segmented, .comboBox, .searchField: return nil
+        case .disclosureButton, .roundButton, .segmented, .comboBox, .searchField, .imageView, .scrollView: return nil
         }
     }
 
