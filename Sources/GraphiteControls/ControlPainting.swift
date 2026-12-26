@@ -44,7 +44,8 @@ public extension Control {
         case .roundButton(let isLarge): return ThemeButton(kind: isLarge ? .roundLarge : .round, bounds: bounds)
         case .scrollBar, .userPane, .groupBox, .secondaryGroupBox, .staticText, .editText, .separator, .progressBar, .relevanceBar,
              .chasingArrows, .placard, .windowHeader, .windowListViewHeader, .slider, .popupArrow, .radioGroup,
-             .checkGroupBox, .popUpGroupBox, .clock, .scrollingText, .listBox, .imageWell, .picture, .icon, .tabs, .segmented, .comboBox, nil:
+             .checkGroupBox, .popUpGroupBox, .clock, .scrollingText, .listBox, .imageWell, .picture, .icon, .tabs, .segmented, .comboBox,
+             .searchField, nil:
             return nil
         }
     }
@@ -108,6 +109,9 @@ public extension Control {
             return
         case .comboBox:
             drawComboBox(in: port, fonts: fonts)
+            return
+        case .searchField:
+            drawSearchField(in: port, fonts: fonts)
             return
         case .segmented:
             drawSegments(in: port, fonts: fonts)
