@@ -149,7 +149,7 @@ public extension Control {
     private func scrollingLayout(in port: Port, fonts: FontRegistry) -> (layout: TextEditLayout, ascent: Int) {
         let saved = port.text
         defer { port.text = saved }
-        port.text = TextSettings(font: FontRegistry.systemFont, mode: .srcOr)
+        port.text = textSettings(in: port)
         let metrics = port.fontInfo(fonts: fonts)
         scrolling.lineHeight = max(Int(metrics.ascent) + Int(metrics.descent) + Int(metrics.leading), 1)
         let layout = TextEditLayout(text: text, width: Int(textBox.width)) { port.textWidth(macRoman: [$0], fonts: fonts) }
@@ -181,13 +181,14 @@ public extension Control {
         }
         // Lines partly scrolled past an edge are cut there.
         port.clipRegion = port.clipRegion.intersection(Region(rect: inside))
-        port.text = TextSettings(font: FontRegistry.systemFont, mode: .srcOr)
+        port.text = textSettings(in: port)
         port.foreColor = textColor
         for line in 0 ..< layout.lineCount {
             let top = Int(inside.top) + line * scrolling.lineHeight - scrolling.offset
             guard top < Int(inside.bottom) else { break }
             guard top + scrolling.lineHeight > Int(inside.top) else { continue }
-            port.move(to: Point(v: Int16(clamping: top + ascent), h: inside.left))
+            port.move(to: Point(v: Int16(clamping: top + ascent),
+                                h: Int16(clamping: layout.left(ofLine: line, in: inside, alignment: fontStyle.alignment))))
             port.drawText(macRoman: Array(text[layout.start(ofLine: line) ..< layout.end(ofLine: line, trimming: true)]), fonts: fonts)
         }
     }
