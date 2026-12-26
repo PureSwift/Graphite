@@ -79,6 +79,9 @@ public final class Control {
     /// The text, with an edit text control's selection.
     var editing = TextEditBuffer()
 
+    /// A clock's moment and flags.
+    var clock = ClockState()
+
     /// The part with the keyboard focus, none without it; the control's
     /// list sets it, one control at a time.
     public internal(set) var focusedPart: ControlPart = .none
@@ -247,6 +250,7 @@ public final class Control {
             default: return .none
             }
         }
+        if clockType != nil { return clockPart(at: point) }
         guard let kind else { return .none }
         return definition.hitTest(point, bounds: bounds, kind: kind, value: value,
                                   minimum: minimum, maximum: maximum, isEnabled: isEnabled)
@@ -268,7 +272,8 @@ public final class Control {
         var isTabs = false
         if case .tabs = kind { isTabs = true }
         supportsEmbedding = isTabs || [.userPane, .groupBox, .secondaryGroupBox, .radioGroup,
-                                       .checkGroupBox(isSecondary: false), .checkGroupBox(isSecondary: true)].contains(kind)
+                                       .checkGroupBox(isSecondary: false), .checkGroupBox(isSecondary: true),
+                                       .popUpGroupBox(isSecondary: false), .popUpGroupBox(isSecondary: true)].contains(kind)
     }
 
     /// A control of the host's own definition: no standard kind, whatever
@@ -406,6 +411,15 @@ public final class Control {
     public static func checkGroupTitle(in bounds: Rect) -> Rect {
         Rect(top: bounds.top, left: min(bounds.right, bounds.left &+ 8), bottom: min(bounds.bottom, bounds.top &+ 16),
              right: max(bounds.left, bounds.right &- 8))
+    }
+
+    /// The button at the top of a pop-up group box. Its height is the
+    /// theme's pop-up button's, which draws two points above itself; its
+    /// width, at most 160 points, is ours.
+    public static func popUpGroupButton(in bounds: Rect) -> Rect {
+        let row = checkGroupTitle(in: bounds)
+        return Rect(top: min(bounds.bottom, bounds.top &+ 2), left: row.left, bottom: min(bounds.bottom, bounds.top &+ 22),
+                    right: min(row.right, row.left &+ 160))
     }
 
     // MARK: Sliders

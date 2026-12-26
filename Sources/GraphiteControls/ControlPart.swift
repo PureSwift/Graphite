@@ -115,6 +115,11 @@ public enum ControlKind: Hashable, Sendable {
     /// kControlGroupBoxCheckBoxProc and its secondary relative: a group
     /// box whose title is a checkbox.
     case checkGroupBox(isSecondary: Bool)
+    /// kControlGroupBoxPopupButtonProc and its secondary relative: a group
+    /// box whose title is a pop-up menu, the chosen item its value.
+    case popUpGroupBox(isSecondary: Bool)
+    /// kControlClockTimeProc and its relatives: a time or a date.
+    case clock(ClockType)
     /// kControlBevelButtonSmallBevelProc and its relatives: a button with a
     /// small (0), normal (1) or large (2) bevel, which pushes, toggles or
     /// stays down as its behavior says.
@@ -177,6 +182,8 @@ public enum ControlKind: Hashable, Sendable {
         case .picture(let tracks): return tracks ? 304 : 305
         case .icon(let tracks): return tracks ? 320 : 321
         case .checkGroupBox(let isSecondary): return isSecondary ? 165 : 161
+        case .popUpGroupBox(let isSecondary): return isSecondary ? 166 : 162
+        case .clock(let type): return 240 + Int16(type.rawValue)
         case .popupArrow(let orientation, let isSmall): return 192 + Int16(orientation & 3) + (isSmall ? 4 : 0)
         case .disclosureButton, .roundButton: return nil
         }
@@ -225,6 +232,9 @@ public enum ControlKind: Hashable, Sendable {
         case 320 ... 325: self = .icon(tracks: definitionID % 2 == 0)
         case 161: self = .checkGroupBox(isSecondary: false)
         case 165: self = .checkGroupBox(isSecondary: true)
+        case 162: self = .popUpGroupBox(isSecondary: false)
+        case 166: self = .popUpGroupBox(isSecondary: true)
+        case 240 ... 243: self = .clock(ClockType(rawValue: UInt8(definitionID - 240)) ?? .hourMinute)
         case 192 ... 199: self = .popupArrow(orientation: UInt8((definitionID - 192) & 3), isSmall: definitionID >= 196)
         default: return nil
         }

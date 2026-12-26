@@ -52,11 +52,11 @@ public struct StandardControlDefinition: ControlDefinition {
         switch kind {
         case .button, .roundButton: return .none
         case .checkBox, .radioButton, .disclosureButton: return .onOff
-        case .scrollBar, .popUpMenu: return .range
+        case .scrollBar, .popUpMenu, .popUpGroupBox: return .range
         case .userPane, .groupBox, .secondaryGroupBox, .staticText, .editText: return .none
         case .separator, .chasingArrows, .placard, .windowHeader, .windowListViewHeader: return .none
         case .progressBar, .relevanceBar, .littleArrows, .slider: return .range
-        case .popupArrow: return .none
+        case .popupArrow, .clock: return .none
         case .disclosureTriangle, .checkGroupBox: return .onOff
         case .radioGroup: return .range
         case .imageWell, .picture, .icon: return .none
@@ -106,6 +106,12 @@ public struct StandardControlDefinition: ControlDefinition {
             return tracks ? .icon : .none
         case .checkGroupBox:
             return Control.checkGroupTitle(in: bounds).contains(point) ? .checkBox : .none
+        case .popUpGroupBox:
+            return Control.popUpGroupButton(in: bounds).contains(point) ? .button : .none
+        case .clock:
+            // A control answers for its clock itself, knowing whether it
+            // can be edited.
+            return .none
         case .slider:
             // A control answers for its slider itself, knowing its thumb.
             return .none
