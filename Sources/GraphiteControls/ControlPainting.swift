@@ -45,7 +45,7 @@ public extension Control {
         case .scrollBar, .userPane, .groupBox, .secondaryGroupBox, .staticText, .editText, .separator, .progressBar, .relevanceBar,
              .chasingArrows, .placard, .windowHeader, .windowListViewHeader, .slider, .popupArrow, .radioGroup,
              .checkGroupBox, .popUpGroupBox, .clock, .scrollingText, .listBox, .imageWell, .picture, .icon, .tabs, .segmented, .comboBox,
-             .searchField, nil:
+             .searchField, .imageView, .scrollView, nil:
             return nil
         }
     }
@@ -147,8 +147,9 @@ public extension Control {
         case .picture:
             if let picture, let destination = pictureDestination { picture.draw(in: port, destination: destination) }
             return
-        case .icon:
-            // An icon's image is the host's to draw.
+        case .icon, .imageView, .scrollView:
+            // An icon's or a view's image is the host's to draw, and a scroll
+            // view shows only what is in it.
             return
         case .checkGroupBox(let isSecondary):
             let state = drawState
