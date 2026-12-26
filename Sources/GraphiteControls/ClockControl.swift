@@ -279,7 +279,7 @@ public extension Control {
             port.foreColor = fill.color
             port.draw(fill.region, pattern: .black, mode: .patCopy)
         }
-        port.text = TextSettings(font: FontRegistry.systemFont, mode: .srcOr)
+        port.text = textSettings(in: port)
         port.foreColor = textColor
         let metrics = port.fontInfo(fonts: fonts)
         let baseline = Int(bounds.top) + (Int(bounds.height) + Int(metrics.ascent) - Int(metrics.descent)) / 2
