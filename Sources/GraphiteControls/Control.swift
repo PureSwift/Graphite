@@ -79,6 +79,9 @@ public final class Control {
     /// The text, with an edit text control's selection.
     var editing = TextEditBuffer()
 
+    /// How far a scrolling text box has scrolled.
+    var scrolling = ScrollingTextState()
+
     /// A clock's moment and flags.
     var clock = ClockState()
 
@@ -249,6 +252,11 @@ public final class Control {
             case .pageDown: return .pageDown
             default: return .none
             }
+        }
+        if isScrollingText {
+            guard bounds.contains(point) else { return .none }
+            guard isEnabled else { return .disabled }
+            return textScrollBar?.hitTest(point) ?? .none
         }
         if clockType != nil { return clockPart(at: point) }
         guard let kind else { return .none }
