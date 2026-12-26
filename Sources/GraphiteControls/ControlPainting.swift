@@ -44,7 +44,7 @@ public extension Control {
         case .roundButton(let isLarge): return ThemeButton(kind: isLarge ? .roundLarge : .round, bounds: bounds)
         case .scrollBar, .userPane, .groupBox, .secondaryGroupBox, .staticText, .editText, .separator, .progressBar, .relevanceBar,
              .chasingArrows, .placard, .windowHeader, .windowListViewHeader, .slider, .popupArrow, .radioGroup,
-             .checkGroupBox, .popUpGroupBox, .clock, .scrollingText, .imageWell, .picture, .icon, .tabs, nil:
+             .checkGroupBox, .popUpGroupBox, .clock, .scrollingText, .listBox, .imageWell, .picture, .icon, .tabs, nil:
             return nil
         }
     }
@@ -170,6 +170,20 @@ public extension Control {
             let button = ThemeButton(kind: .popup, bounds: place)
             paint(ThemeDrawing.button(button, state: state, isOn: false), in: port)
             drawTitle(text.isEmpty ? title.bytes : text, in: port, area: button.contentBounds, centered: false, state: state, fonts: fonts)
+            return
+        case .listBox:
+            let savedColor = port.foreColor, savedBack = port.backColor
+            defer {
+                port.foreColor = savedColor
+                port.backColor = savedBack
+            }
+            let inside = bounds.insetBy(dh: 1, dv: 1)
+            port.backColor = .white
+            port.perform(.erase, rect: inside)
+            for fill in ThemeDrawing.piece(.listBoxFrame, in: inside, state: drawState) {
+                port.foreColor = fill.color
+                port.draw(fill.region, pattern: .black, mode: .patCopy)
+            }
             return
         case .scrollingText:
             let state = drawState
