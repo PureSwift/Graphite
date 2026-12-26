@@ -11,7 +11,7 @@ public final class ControlList {
 
     /// The controls, last added first, as the classic's list held them;
     /// the root control is not among them.
-    public private(set) var controls: [Control] = []
+    public internal(set) var controls: [Control] = []
 
     /// The window's root control (CreateRootControl), which holds the rest
     /// as its embedded children; nil where the classic's plain list is
@@ -60,7 +60,7 @@ public final class ControlList {
 
     // MARK: Embedding
 
-    private func attach(_ control: Control, to container: Control) {
+    func attach(_ control: Control, to container: Control) {
         detach(control)
         let chosen = container.chosenButton()
         container.subControls.append(control)
@@ -68,7 +68,7 @@ public final class ControlList {
         container.buttonsChanged(chosen: chosen)
     }
 
-    private func detach(_ control: Control) {
+    func detach(_ control: Control) {
         let container = control.superControl, chosen = container?.chosenButton()
         container?.subControls.removeAll { $0 === control }
         control.superControl = nil
