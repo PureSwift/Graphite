@@ -157,6 +157,9 @@ public final class Control {
     /// The list a combo box shows.
     public var comboBoxList = ComboBoxList()
 
+    /// A search field's icons and descriptive text.
+    public var searchField = SearchField()
+
     /// The pictures segments show before their labels, by their numbers.
     public var segmentPictures: [Int: Picture] = [:]
 
@@ -296,6 +299,7 @@ public final class Control {
         if clockType != nil { return clockPart(at: point) }
         if kind == .segmented { return segmentPart(at: point) }
         if kind == .comboBox { return comboBoxPart(at: point) }
+        if kind == .searchField { return searchFieldPart(at: point) }
         guard let kind else { return .none }
         return definition.hitTest(point, bounds: bounds, kind: kind, value: value,
                                   minimum: minimum, maximum: maximum, isEnabled: isEnabled)
