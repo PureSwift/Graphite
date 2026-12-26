@@ -1,7 +1,7 @@
 // Drawing the standard controls in a port, as the Control Manager draws
 // them over the Appearance Manager: a button, checkbox, radio button or
 // pop-up menu is the theme's button of its kind with its title in the
-// system font; a scroll bar is the Platinum bar. A control of the host's
+// system font, unless it has a font style; a scroll bar is the Platinum bar. A control of the host's
 // own definition draws itself, and is left alone here.
 
 import GraphiteCore
@@ -119,7 +119,7 @@ public extension Control {
                 paint(ThemeDrawing.tab(bounds: rect, direction: side, isFront: Int32(index + 1) == value, state: tabState),
                       in: port)
                 // A title is drawn level, where it fits its tab.
-                withSystemFont(port, tabState) {
+                withFont(port, tabState) {
                     let width = port.textWidth(macRoman: tab.title, fonts: fonts)
                     guard !tab.title.isEmpty, width <= Int(rect.width) - 4 else { return }
                     let metrics = port.fontInfo(fonts: fonts)
@@ -150,7 +150,7 @@ public extension Control {
             // The checkbox and its title lie over the frame's top edge.
             let box = ThemeButton(kind: .checkBox, bounds: row)
             let saved = port.text
-            port.text = TextSettings(font: FontRegistry.systemFont, mode: .srcOr)
+            port.text = textSettings(in: port)
             let width = Int16(clamping: port.textWidth(macRoman: title.bytes, fonts: fonts))
             port.text = saved
             let labelled = box.contentBounds.left &+ width &+ 2
@@ -264,16 +264,16 @@ public extension Control {
         }
     }
 
-    /// Runs a drawing with the system font, the port's pen, text settings
+    /// Runs a drawing with the control's font, the port's pen, text settings
     /// and colors kept.
-    private func withSystemFont(_ port: Port, _ state: ThemeDrawState, _ body: () -> Void) {
+    private func withFont(_ port: Port, _ state: ThemeDrawState, _ body: () -> Void) {
         let savedText = port.text, savedPen = port.pen, savedColor = port.foreColor
         defer {
             port.text = savedText
             port.pen = savedPen
             port.foreColor = savedColor
         }
-        port.text = TextSettings(font: FontRegistry.systemFont, mode: .srcOr)
+        port.text = textSettings(in: port)
         port.foreColor = state == .active || state == .pressed
             ? .black : RGBColor(red: 0x7777, green: 0x7777, blue: 0x7777)
         body()
@@ -285,7 +285,7 @@ public extension Control {
     private func drawGroupBox(in port: Port, isPrimary: Bool, fonts: FontRegistry) {
         let state = drawState
         let bytes = title.bytes
-        withSystemFont(port, state) {
+        withFont(port, state) {
             let metrics = port.fontInfo(fonts: fonts)
             let lineHeight = Int16(metrics.ascent + metrics.descent)
             var frame = bounds
@@ -323,24 +323,36 @@ public extension Control {
     }
 
     /// Static text: its text from the top left, in lines that fit the
-    /// width, as far down as the bounds go.
+    /// width, as far down as the bounds go. Its font style's colors are
+    /// used while the control is active; the text is grey otherwise.
     private func drawStaticText(in port: Port, fonts: FontRegistry) {
+        if fontStyle.flags.contains(.backColor) {
+            let saved = port.backColor
+            port.backColor = fontStyle.backColor
+            port.perform(.erase, rect: bounds)
+            port.backColor = saved
+        }
         guard !text.isEmpty else { return }
-        withSystemFont(port, drawState) {
+        let state = drawState
+        withFont(port, state) {
+            if state == .active, fontStyle.flags.contains(.foreColor) { port.foreColor = fontStyle.foreColor }
             let metrics = port.fontInfo(fonts: fonts)
             let lineHeight = Int(metrics.ascent) + Int(metrics.descent) + Int(metrics.leading)
             let lines = Self.lines(of: text, width: Int(bounds.width)) { port.textWidth(macRoman: $0, fonts: fonts) }
             var baseline = Int(bounds.top) + Int(metrics.ascent)
             for line in lines {
                 guard baseline - Int(metrics.ascent) < Int(bounds.bottom) else { break }
-                port.move(to: Point(v: Int16(clamping: baseline), h: bounds.left))
+                let room = fontStyle.alignment == .center || fontStyle.alignment == .flushRight
+                    ? Int(bounds.width) - port.textWidth(macRoman: line, fonts: fonts) : 0
+                let left = Int(bounds.left) + (fontStyle.alignment == .center ? room / 2 : room)
+                port.move(to: Point(v: Int16(clamping: baseline), h: Int16(clamping: left)))
                 port.drawText(macRoman: line, fonts: fonts)
                 baseline += max(lineHeight, 1)
             }
         }
     }
 
-    /// The title, in the system font, centered in a button or after a
+    /// The title, in the control's font, centered in a button or after a
     /// mark, its baseline centered on the area's height; grey when the
     /// control can't be worked.
     private func drawTitle(in port: Port, area: Rect, centered: Bool, state: ThemeDrawState, fonts: FontRegistry) {
@@ -356,7 +368,7 @@ public extension Control {
             port.pen = savedPen
             port.foreColor = savedColor
         }
-        port.text = TextSettings(font: FontRegistry.systemFont, mode: .srcOr)
+        port.text = textSettings(in: port)
         port.foreColor = state == .active || state == .pressed
             ? .black : RGBColor(red: 0x7777, green: 0x7777, blue: 0x7777)
         let metrics = port.fontInfo(fonts: fonts)
