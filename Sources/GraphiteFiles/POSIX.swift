@@ -102,9 +102,10 @@ enum POSIX {
         guard let directory = opendir(path) else { return false }
         defer { closedir(directory) }
         while let entry = readdir(directory) {
-            let name = withUnsafeBytes(of: entry.pointee.d_name) { bytes in
-                String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
-            }
+            // Read in place: an entry is only as long as its name, and copying
+            // the whole field can read past the end of the folder's buffer.
+            let name = String(cString: UnsafeRawPointer(entry).advanced(by: MemoryLayout<dirent>.offset(of: \.d_name)!)
+                .assumingMemoryBound(to: UInt8.self))
             if name == "." || name == ".." { continue }
             // Some file systems don't tell an item's type here.
             let type = Int(entry.pointee.d_type)

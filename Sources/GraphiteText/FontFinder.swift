@@ -81,7 +81,10 @@ public final class FontFinder: Sendable {
         defer { closedir(directory) }
         var names: [(String, Bool)] = []
         while let entry = readdir(directory) {
-            let name = withUnsafeBytes(of: entry.pointee.d_name) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+            // Read in place: an entry is only as long as its name, and copying
+            // the whole field can read past the end of the folder's buffer.
+            let name = String(cString: UnsafeRawPointer(entry).advanced(by: MemoryLayout<dirent>.offset(of: \.d_name)!)
+                .assumingMemoryBound(to: UInt8.self))
             guard !name.hasPrefix(".") else { continue }
             names.append((name, entry.pointee.d_type == UInt8(DT_DIR)))
         }
