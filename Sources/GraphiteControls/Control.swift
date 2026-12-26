@@ -79,6 +79,19 @@ public final class Control {
     /// The text, with an edit text control's selection.
     var editing = TextEditBuffer()
 
+    /// SetControlFontStyle's style; the system font at first.
+    public var fontStyle = ControlFontStyle()
+
+    /// kControlUsesOwningWindowsFontVariant: whether the text is in the
+    /// owner's port's font while the font style has no flags.
+    public var usesOwnersFont = false
+
+    /// The text settings the control's text is drawn with in a port.
+    func textSettings(in port: Port) -> TextSettings {
+        guard usesOwnersFont, fontStyle.flags.isEmpty else { return fontStyle.textSettings }
+        return port.text
+    }
+
     /// How far a scrolling text box has scrolled.
     var scrolling = ScrollingTextState()
 
