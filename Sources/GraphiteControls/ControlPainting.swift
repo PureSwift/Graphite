@@ -44,7 +44,7 @@ public extension Control {
         case .roundButton(let isLarge): return ThemeButton(kind: isLarge ? .roundLarge : .round, bounds: bounds)
         case .scrollBar, .userPane, .groupBox, .secondaryGroupBox, .staticText, .editText, .separator, .progressBar, .relevanceBar,
              .chasingArrows, .placard, .windowHeader, .windowListViewHeader, .slider, .popupArrow, .radioGroup,
-             .checkGroupBox, .popUpGroupBox, .clock, .imageWell, .picture, .icon, .tabs, nil:
+             .checkGroupBox, .popUpGroupBox, .clock, .scrollingText, .imageWell, .picture, .icon, .tabs, nil:
             return nil
         }
     }
@@ -170,6 +170,15 @@ public extension Control {
             let button = ThemeButton(kind: .popup, bounds: place)
             paint(ThemeDrawing.button(button, state: state, isOn: false), in: port)
             drawTitle(text.isEmpty ? title.bytes : text, in: port, area: button.contentBounds, centered: false, state: state, fonts: fonts)
+            return
+        case .scrollingText:
+            let state = drawState
+            drawScrollingText(in: port, fonts: fonts, frame: { ThemeDrawing.piece(.editTextFrame, in: $0, state: state) },
+                              textColor: state == .active || state == .pressed ? .black : RGBColor(red: 0x7777, green: 0x7777, blue: 0x7777))
+            if let bar = textScrollBar {
+                PlatinumScrollBar(appearance: !isActiveInHierarchy ? .inactive : (isEnabled && bar.maximum > 0 ? .active : .disabled),
+                                  value: bar.value, minimum: 0, maximum: bar.maximum).draw(bounds: bar.bounds, in: port)
+            }
             return
         case .clock:
             let state = drawState
