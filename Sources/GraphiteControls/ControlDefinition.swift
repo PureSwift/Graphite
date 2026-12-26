@@ -53,7 +53,7 @@ public struct StandardControlDefinition: ControlDefinition {
         case .button, .roundButton: return .none
         case .checkBox, .radioButton, .disclosureButton: return .onOff
         case .scrollBar, .popUpMenu, .popUpGroupBox: return .range
-        case .userPane, .groupBox, .secondaryGroupBox, .staticText, .editText: return .none
+        case .userPane, .groupBox, .secondaryGroupBox, .staticText, .editText, .comboBox: return .none
         case .separator, .chasingArrows, .placard, .windowHeader, .windowListViewHeader: return .none
         case .progressBar, .relevanceBar, .littleArrows, .slider: return .range
         case .popupArrow, .clock, .scrollingText, .listBox: return .none
@@ -82,7 +82,8 @@ public struct StandardControlDefinition: ControlDefinition {
             // A pane's hit testing is the host's; a frame or text is hit
             // nowhere of its own.
             return .none
-        case .editText:
+        case .editText, .comboBox:
+            // A combo box answers for its button itself.
             return .editText
         case .separator, .progressBar, .relevanceBar, .chasingArrows, .placard, .windowHeader, .windowListViewHeader:
             // These only show something.

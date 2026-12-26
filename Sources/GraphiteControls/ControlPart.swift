@@ -161,6 +161,9 @@ public enum ControlKind: Hashable, Sendable {
     /// A segmented view, Mac OS X's: a row of buttons that push, toggle,
     /// stick or are on one at a time. It has no classic definition.
     case segmented
+    /// A combo box, Mac OS X's: text to type, with a button that shows a list
+    /// to choose it from. It has no classic definition.
+    case comboBox
 
     /// The control definition ID: 16 times the definition function's
     /// resource ID, plus the variation code. useWFont (8), the variation
@@ -200,7 +203,7 @@ public enum ControlKind: Hashable, Sendable {
         case .scrollingText(let autoScrolls): return autoScrolls ? 433 : 432
         case .clock(let type): return 240 + Int16(type.rawValue)
         case .popupArrow(let orientation, let isSmall): return 192 + Int16(orientation & 3) + (isSmall ? 4 : 0)
-        case .disclosureButton, .roundButton, .segmented: return nil
+        case .disclosureButton, .roundButton, .segmented, .comboBox: return nil
         }
     }
 
