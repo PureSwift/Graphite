@@ -157,6 +157,9 @@ public final class Control {
     /// The list a combo box shows.
     public var comboBoxList = ComboBoxList()
 
+    /// How an image view shows its image.
+    public var imageView = ImageView()
+
     /// A search field's icons and descriptive text.
     public var searchField = SearchField()
 
@@ -317,10 +320,11 @@ public final class Control {
         if case .bevelButton = kind { isBevel = true }
         self.maximum = isBevel || [.button, .checkBox, .radioButton, .checkGroupBox(isSecondary: false),
                                    .checkGroupBox(isSecondary: true)].contains(kind) ? 1 : 0
-        // Panes, group boxes and radio groups hold other controls.
+        // Panes, group boxes, radio groups and scroll views hold other
+        // controls.
         var isTabs = false
         if case .tabs = kind { isTabs = true }
-        supportsEmbedding = isTabs || [.userPane, .groupBox, .secondaryGroupBox, .radioGroup,
+        supportsEmbedding = isTabs || [.userPane, .groupBox, .secondaryGroupBox, .radioGroup, .scrollView,
                                        .checkGroupBox(isSecondary: false), .checkGroupBox(isSecondary: true),
                                        .popUpGroupBox(isSecondary: false), .popUpGroupBox(isSecondary: true)].contains(kind)
     }
