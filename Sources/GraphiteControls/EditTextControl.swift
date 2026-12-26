@@ -18,10 +18,11 @@ public extension Control {
     /// The bullet a password field shows for each character, in MacRoman.
     static let passwordBullet: UInt8 = 0xA5
 
-    /// Whether the control's text can be edited, as a combo box's can too.
+    /// Whether the control's text can be edited, as a combo box's and a search
+    /// field's can too.
     var isEditText: Bool {
         if case .editText = kind { return true }
-        return kind == .comboBox
+        return kind == .comboBox || kind == .searchField
     }
 
     /// Whether the control is a password field.
@@ -56,8 +57,8 @@ public extension Control {
     @discardableResult
     func type(_ character: UInt8, in port: Port, fonts: FontRegistry = Control.titleFonts) -> Bool {
         guard isEditText else { return false }
-        // A combo box has one line.
-        if kind == .comboBox, character == 0x0D { return false }
+        // A combo box and a search field have one line.
+        if kind == .comboBox || kind == .searchField, character == 0x0D { return false }
         switch character {
         case 0x08, 0x0D, 0x1C ... 0x1F, 0x20 ... 0x7E, 0x80 ... 0xFF: break
         default: return false
@@ -82,15 +83,16 @@ public extension Control {
         isPassword ? 0 ..< text.count : editing.word(around: offset)
     }
 
-    /// The shown text's lines in the control's font, wrapped to the control's
+    /// A text's lines, the shown text's unless one is given, in the
+    /// control's font, wrapped to the control's
     /// width, with the height of a line and its ascent.
-    private func editLayout(in port: Port, fonts: FontRegistry) -> (TextEditLayout, lineHeight: Int, ascent: Int) {
+    private func editLayout(of other: [UInt8]? = nil, in port: Port, fonts: FontRegistry) -> (TextEditLayout, lineHeight: Int, ascent: Int) {
         let saved = port.text
         defer { port.text = saved }
         port.text = textSettings(in: port)
         let metrics = port.fontInfo(fonts: fonts)
         let height = max(Int(metrics.ascent) + Int(metrics.descent) + Int(metrics.leading), 1)
-        let layout = TextEditLayout(text: shownText, width: Int(editBox.width)) { port.textWidth(macRoman: [$0], fonts: fonts) }
+        let layout = TextEditLayout(text: other ?? shownText, width: Int(editBox.width)) { port.textWidth(macRoman: [$0], fonts: fonts) }
         return (layout, height, Int(metrics.ascent))
     }
 
@@ -111,10 +113,10 @@ public extension Control {
             port.foreColor = fill.color
             port.draw(fill.region, pattern: .black, mode: .patCopy)
         }
-        let (layout, lineHeight, ascent) = editLayout(in: port, fonts: fonts)
+        let shown = showsDescriptiveText ? Self.macRoman(searchField.descriptiveText ?? "") : shownText
+        let (layout, lineHeight, ascent) = editLayout(of: shown, in: port, fonts: fonts)
         port.text = textSettings(in: port)
         port.foreColor = textColor
-        let shown = shownText
         for line in 0 ..< layout.lineCount {
             let top = Int(bounds.top) + layout.top(ofLine: line, lineHeight: lineHeight)
             guard top + lineHeight <= Int(bounds.bottom) || line == 0 else { break }
