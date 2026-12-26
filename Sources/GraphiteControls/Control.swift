@@ -194,6 +194,8 @@ public final class Control {
     /// GetSuperControl: the control this one is embedded in, nil for a
     /// root control or one in the classic's plain list.
     public internal(set) weak var superControl: Control?
+    /// The one HIViewSetNextFocus has the focus go to after it.
+    weak var nextFocus: Control?
 
     /// The controls embedded in this one, the first embedded first
     /// (CountSubControls, GetIndexedSubControl from 1). The last is drawn

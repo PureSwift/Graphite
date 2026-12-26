@@ -72,6 +72,9 @@ public final class ControlList {
         let container = control.superControl, chosen = container?.chosenButton()
         container?.subControls.removeAll { $0 === control }
         control.superControl = nil
+        // The focus follows no control out of its container.
+        control.nextFocus = nil
+        for other in container?.subControls ?? [] where other.nextFocus === control { other.nextFocus = nil }
         container?.buttonsChanged(chosen: chosen)
     }
 

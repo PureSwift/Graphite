@@ -23,10 +23,11 @@ public extension Control {
     }
 
     /// Asks the control to focus a part. The part it focused, or none.
-    fileprivate func requestFocus(_ part: ControlPart) -> ControlPart {
+    func requestFocus(_ part: ControlPart) -> ControlPart {
         // An edit text control has one part to focus, whichever is asked.
         if isEditText { return .editText }
-        if isListBox { return .listBox }
+        // So does a list box, which the focus moves on from.
+        if isListBox { return focusedPart != .none && (part == .nextPart || part == .previousPart) ? .none : .listBox }
         if isEditableClock { return clockFocus(for: part) }
         if let focusHandler { return focusHandler(part) }
         guard part == .nextPart || part == .previousPart else { return part }
