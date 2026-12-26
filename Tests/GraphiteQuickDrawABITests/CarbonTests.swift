@@ -1,5 +1,7 @@
 import Testing
 import CQuickDraw
+import Graphite2D
+import GraphiteCore
 @testable import GraphiteQuickDrawABI
 
 private typealias CPoint = CQuickDraw.Point
@@ -118,6 +120,35 @@ extension QuickDrawTests {
             #expect(SlopeFromAngle(45) == -0x10000 && AngleFromSlope(-0x10000) == 45)
             // Past a half turn, as Mac OS X 10.5.8 has them.
             #expect(SlopeFromAngle(-45) == 0x10000 && SlopeFromAngle(270) == .max && SlopeFromAngle(359) == 1144)
+        }
+
+        /// A port placed on the screen, as a window's is, keeps its origin too.
+        @Test func placedPort() throws {
+            try withWorld { port in
+                let address = UInt(bitPattern: UnsafeRawPointer(port))
+                var place = GraphiteCore.Point(v: 100, h: 200)
+                PortOrigins.provider = { $0 == address ? place : nil }
+                defer { PortOrigins.provider = nil }
+                var point = CPoint(v: 4, h: 3)
+                LocalToGlobal(&point)
+                #expect(point.v == 104 && point.h == 203)
+                GlobalToLocal(&point)
+                #expect(point.v == 4 && point.h == 3)
+                // It moved, and its coordinates start elsewhere.
+                place = GraphiteCore.Point(v: 50, h: 60)
+                SetOrigin(10, 20)
+                _ = QDLocalToGlobalPoint(port, &point)
+                #expect(point.v == 34 && point.h == 53)
+                var box = CRect(top: 20, left: 10, bottom: 30, right: 30)
+                _ = QDLocalToGlobalRect(port, &box)
+                #expect(text(box) == "(50,60,60,80)")
+                // Another port isn't.
+                try withWorld { _ in
+                    var other = CPoint(v: 4, h: 3)
+                    LocalToGlobal(&other)
+                    #expect(other.v == 4 && other.h == 3)
+                }
+            }
         }
 
         /// The program's pixels are drawn in and outlive the world.
