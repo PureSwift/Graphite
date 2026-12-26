@@ -44,7 +44,7 @@ public extension Control {
         case .roundButton(let isLarge): return ThemeButton(kind: isLarge ? .roundLarge : .round, bounds: bounds)
         case .scrollBar, .userPane, .groupBox, .secondaryGroupBox, .staticText, .editText, .separator, .progressBar, .relevanceBar,
              .chasingArrows, .placard, .windowHeader, .windowListViewHeader, .slider, .popupArrow, .radioGroup,
-             .checkGroupBox, .imageWell, .picture, .icon, .tabs, nil:
+             .checkGroupBox, .popUpGroupBox, .clock, .imageWell, .picture, .icon, .tabs, nil:
             return nil
         }
     }
@@ -157,6 +157,27 @@ public extension Control {
             port.perform(.erase, rect: Rect(top: row.top, left: row.left &- 2, bottom: row.bottom, right: min(row.right, labelled)))
             paint(ThemeDrawing.button(box, state: state, isOn: isOn), in: port)
             drawTitle(in: port, area: box.contentBounds, centered: false, state: state, fonts: fonts)
+            return
+        case .popUpGroupBox(let isSecondary):
+            let state = drawState
+            var frame = bounds
+            frame.top = min(frame.bottom, frame.top &+ 12)
+            paint(ThemeDrawing.piece(isSecondary ? .secondaryGroup : .primaryGroup, in: frame, state: state), in: port)
+            let place = Control.popUpGroupButton(in: bounds)
+            guard !place.isEmpty else { return }
+            // The button lies over the frame's top edge.
+            port.perform(.erase, rect: Rect(top: bounds.top, left: place.left &- 2, bottom: place.bottom, right: min(bounds.right, place.right &+ 2)))
+            let button = ThemeButton(kind: .popup, bounds: place)
+            paint(ThemeDrawing.button(button, state: state, isOn: false), in: port)
+            drawTitle(text.isEmpty ? title.bytes : text, in: port, area: button.contentBounds, centered: false, state: state, fonts: fonts)
+            return
+        case .clock:
+            let state = drawState
+            drawClock(in: port, fonts: fonts, frame: ThemeDrawing.piece(.editTextFrame, in: clockBox, state: state),
+                      textColor: state == .active || state == .pressed ? .black : RGBColor(red: 0x7777, green: 0x7777, blue: 0x7777))
+            if let arrows = clockArrowButton {
+                paint(ThemeDrawing.button(arrows, state: state, isOn: false), in: port)
+            }
             return
         case .slider:
             let track = sliderTrack
