@@ -33,6 +33,10 @@ public final class Window {
     /// SetWTitle and GetWTitle.
     public var title: PascalString
 
+    /// Called when the content has a new size, whoever gave it, with its
+    /// buffer already new: what is in it can be laid out again.
+    public var contentResized: ((Window) -> Void)?
+
     /// The structure region's bounds, in global coordinates. A collapsed
     /// window's are its title bar's alone.
     public private(set) var structureBounds: Rect
@@ -406,6 +410,7 @@ public final class Window {
             visibleRegion = visibleRegion.offsetBy(dh: dh, dv: dv)
         }
         manager?.recompute()
+        if size != oldSize { contentResized?(self) }
     }
 
     /// The structure's title bar alone, of the shape a collapsed window
