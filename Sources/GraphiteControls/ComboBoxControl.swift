@@ -26,8 +26,9 @@ public extension Control {
     }
 
     /// Where an edit text control's text is: all of it but a combo box's
-    /// button.
-    internal var editBox: Rect {
+    /// button or a search field's icons.
+    var editBox: Rect {
+        if kind == .searchField { return searchTextBox }
         guard kind == .comboBox else { return bounds }
         return Rect(top: bounds.top, left: bounds.left, bottom: bounds.bottom, right: comboBoxButton.left)
     }
@@ -62,7 +63,7 @@ public extension Control {
     }
 
     /// Text as MacRoman; a character it hasn't is a question mark.
-    private static func macRoman(_ text: String) -> [UInt8] {
+    internal static func macRoman(_ text: String) -> [UInt8] {
         text.flatMap { MacRoman.encode(String($0)) ?? [63] }
     }
 
