@@ -61,7 +61,7 @@ public extension Control {
         default: return false
         }
         let (layout, lineHeight, _) = editLayout(in: port, fonts: fonts)
-        editing.key(character, layout: layout, destination: bounds, lineHeight: lineHeight, alignment: .flushLeft)
+        editing.key(character, layout: layout, destination: bounds, lineHeight: lineHeight, alignment: fontStyle.alignment)
         return true
     }
 
@@ -69,7 +69,7 @@ public extension Control {
     /// owner, where a click puts the insertion point.
     func textOffset(at point: Point, in port: Port, fonts: FontRegistry = Control.titleFonts) -> Int {
         let (layout, lineHeight, _) = editLayout(in: port, fonts: fonts)
-        return layout.offset(at: point, in: bounds, lineHeight: lineHeight, alignment: .flushLeft)
+        return layout.offset(at: point, in: bounds, lineHeight: lineHeight, alignment: fontStyle.alignment)
     }
 
     /// The word around an offset, which a double click selects; all of a
@@ -78,12 +78,12 @@ public extension Control {
         isPassword ? 0 ..< text.count : editing.word(around: offset)
     }
 
-    /// The shown text's lines in the system font, wrapped to the control's
+    /// The shown text's lines in the control's font, wrapped to the control's
     /// width, with the height of a line and its ascent.
     private func editLayout(in port: Port, fonts: FontRegistry) -> (TextEditLayout, lineHeight: Int, ascent: Int) {
         let saved = port.text
         defer { port.text = saved }
-        port.text = TextSettings(font: FontRegistry.systemFont, mode: .srcOr)
+        port.text = textSettings(in: port)
         let metrics = port.fontInfo(fonts: fonts)
         let height = max(Int(metrics.ascent) + Int(metrics.descent) + Int(metrics.leading), 1)
         let layout = TextEditLayout(text: shownText, width: Int(bounds.width)) { port.textWidth(macRoman: [$0], fonts: fonts) }
@@ -108,23 +108,24 @@ public extension Control {
             port.draw(fill.region, pattern: .black, mode: .patCopy)
         }
         let (layout, lineHeight, ascent) = editLayout(in: port, fonts: fonts)
-        port.text = TextSettings(font: FontRegistry.systemFont, mode: .srcOr)
+        port.text = textSettings(in: port)
         port.foreColor = textColor
         let shown = shownText
         for line in 0 ..< layout.lineCount {
             let top = Int(bounds.top) + layout.top(ofLine: line, lineHeight: lineHeight)
             guard top + lineHeight <= Int(bounds.bottom) || line == 0 else { break }
-            port.move(to: Point(v: Int16(clamping: top + ascent), h: bounds.left))
+            port.move(to: Point(v: Int16(clamping: top + ascent),
+                                h: Int16(clamping: layout.left(ofLine: line, in: bounds, alignment: fontStyle.alignment))))
             port.drawText(macRoman: Array(shown[layout.start(ofLine: line) ..< layout.end(ofLine: line, trimming: true)]), fonts: fonts)
         }
         guard focusedPart != .none, isActiveInHierarchy else { return }
         port.foreColor = .black
         if selection.isEmpty {
-            let place = layout.place(of: selection.lowerBound, in: bounds, lineHeight: lineHeight, alignment: .flushLeft).point
+            let place = layout.place(of: selection.lowerBound, in: bounds, lineHeight: lineHeight, alignment: fontStyle.alignment).point
             invert(Rect(top: place.v, left: place.h, bottom: place.v &+ Int16(clamping: lineHeight), right: place.h &+ 1), in: port)
         } else {
             for piece in layout.highlight(from: selection.lowerBound, to: selection.upperBound, in: bounds,
-                                          lineHeight: lineHeight, alignment: .flushLeft) {
+                                          lineHeight: lineHeight, alignment: fontStyle.alignment) {
                 invert(piece, in: port)
             }
         }
