@@ -33,6 +33,10 @@ public struct ControlPart: Hashable, Sendable {
     public static var icon: ControlPart { ControlPart(7) }
     /// kControlImageWellPart: the whole of an image well.
     public static var imageWell: ControlPart { ControlPart(26) }
+    /// kControlListBoxPart: the whole of a list box.
+    public static var listBox: ControlPart { ControlPart(24) }
+    /// kControlListBoxDoubleClickPart: a list box clicked twice.
+    public static var listBoxDoubleClick: ControlPart { ControlPart(25) }
     /// inButton, kControlButtonPart: the whole of a button.
     public static var button: ControlPart { ControlPart(10) }
     /// inCheckBox, kControlCheckBoxPart: the whole of a checkbox or radio
@@ -123,6 +127,9 @@ public enum ControlKind: Hashable, Sendable {
     /// kControlScrollTextBoxProc, and kControlScrollTextBoxAutoScrollProc
     /// for one that scrolls itself: text that can't be edited, in a box.
     case scrollingText(autoScrolls: Bool)
+    /// kControlListBoxProc, and kControlListBoxAutoSizeProc for one made as
+    /// high as whole cells: the frame of a list its host keeps and draws.
+    case listBox(sizesItself: Bool)
     /// kControlBevelButtonSmallBevelProc and its relatives: a button with a
     /// small (0), normal (1) or large (2) bevel, which pushes, toggles or
     /// stays down as its behavior says.
@@ -186,6 +193,7 @@ public enum ControlKind: Hashable, Sendable {
         case .icon(let tracks): return tracks ? 320 : 321
         case .checkGroupBox(let isSecondary): return isSecondary ? 165 : 161
         case .popUpGroupBox(let isSecondary): return isSecondary ? 166 : 162
+        case .listBox(let sizesItself): return sizesItself ? 353 : 352
         case .scrollingText(let autoScrolls): return autoScrolls ? 433 : 432
         case .clock(let type): return 240 + Int16(type.rawValue)
         case .popupArrow(let orientation, let isSmall): return 192 + Int16(orientation & 3) + (isSmall ? 4 : 0)
@@ -238,6 +246,7 @@ public enum ControlKind: Hashable, Sendable {
         case 165: self = .checkGroupBox(isSecondary: true)
         case 162: self = .popUpGroupBox(isSecondary: false)
         case 166: self = .popUpGroupBox(isSecondary: true)
+        case 352, 353: self = .listBox(sizesItself: definitionID == 353)
         case 432, 433: self = .scrollingText(autoScrolls: definitionID == 433)
         case 240 ... 243: self = .clock(ClockType(rawValue: UInt8(definitionID - 240)) ?? .hourMinute)
         case 192 ... 199: self = .popupArrow(orientation: UInt8((definitionID - 192) & 3), isSmall: definitionID >= 196)
