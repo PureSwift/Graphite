@@ -34,7 +34,7 @@ public extension Control {
     }
 
     /// Takes the focus from the control and tells its host.
-    fileprivate func resignFocus() {
+    func resignFocus() {
         guard focusedPart != .none else { return }
         focusedPart = .none
         if !isEditText { _ = focusHandler?(.none) }
