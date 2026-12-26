@@ -12,14 +12,21 @@ public extension ControlPart {
 
 public extension Control {
     /// Whether the control can have the keyboard focus: an edit text
-    /// control, a clock that can be edited, or one whose host says it takes
-    /// it.
-    var supportsFocus: Bool { isEditText || isEditableClock || takesFocus }
+    /// control, a clock that can be edited, a list box, or one whose host
+    /// says it takes it.
+    var supportsFocus: Bool { isEditText || isEditableClock || isListBox || takesFocus }
+
+    /// Whether the control is a list box.
+    var isListBox: Bool {
+        if case .listBox = kind { return true }
+        return false
+    }
 
     /// Asks the control to focus a part. The part it focused, or none.
     fileprivate func requestFocus(_ part: ControlPart) -> ControlPart {
         // An edit text control has one part to focus, whichever is asked.
         if isEditText { return .editText }
+        if isListBox { return .listBox }
         if isEditableClock { return clockFocus(for: part) }
         if let focusHandler { return focusHandler(part) }
         guard part == .nextPart || part == .previousPart else { return part }

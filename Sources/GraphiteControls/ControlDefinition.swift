@@ -56,7 +56,7 @@ public struct StandardControlDefinition: ControlDefinition {
         case .userPane, .groupBox, .secondaryGroupBox, .staticText, .editText: return .none
         case .separator, .chasingArrows, .placard, .windowHeader, .windowListViewHeader: return .none
         case .progressBar, .relevanceBar, .littleArrows, .slider: return .range
-        case .popupArrow, .clock, .scrollingText: return .none
+        case .popupArrow, .clock, .scrollingText, .listBox: return .none
         case .disclosureTriangle, .checkGroupBox: return .onOff
         case .radioGroup: return .range
         case .imageWell, .picture, .icon: return .none
@@ -108,6 +108,8 @@ public struct StandardControlDefinition: ControlDefinition {
             return Control.checkGroupTitle(in: bounds).contains(point) ? .checkBox : .none
         case .popUpGroupBox:
             return Control.popUpGroupButton(in: bounds).contains(point) ? .button : .none
+        case .listBox:
+            return .listBox
         case .scrollingText:
             // A control answers for its scroll bar itself.
             return .none
