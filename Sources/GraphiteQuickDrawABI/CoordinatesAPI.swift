@@ -6,8 +6,11 @@ import GraphiteCore
 import Graphite2D
 
 /// Where a port's coordinates start on the screen, as an offset to add.
-private func origin(_ port: CGrafPtr?) -> GraphiteCore.Point? {
-    read(port) { GraphiteCore.Point(v: 0, h: 0) - GraphiteCore.Rect($0.bounds).topLeft }
+private func origin(_ port: CGrafPtr?) -> GraphiteCore.Point? { read(port, globalOffset) }
+
+/// What to add to a point in a port's coordinates to have a global one.
+func globalOffset(_ port: PortRef) -> GraphiteCore.Point {
+    PortOrigins.offset(ofPortAt: UInt(bitPattern: UnsafeRawPointer(port.pointer)), pixelBounds: GraphiteCore.Rect(port.bounds))
 }
 
 private func convert<T>(_ value: UnsafeMutablePointer<T>?, _ port: CGrafPtr?, toGlobal: Bool,

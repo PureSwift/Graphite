@@ -136,13 +136,13 @@ public func ClipRect(_ r: UnsafeMutablePointer<CQuickDraw.Rect>?) {
 @c @implementation
 public func LocalToGlobal(_ pt: UnsafeMutablePointer<CQuickDraw.Point>?) {
     guard let pt, let port = currentPort() else { return fail() }
-    pt.pointee = (GraphiteCore.Point(pt.pointee) - GraphiteCore.Rect(port.bounds).topLeft).c
+    pt.pointee = (GraphiteCore.Point(pt.pointee) + globalOffset(port)).c
 }
 
 @c @implementation
 public func GlobalToLocal(_ pt: UnsafeMutablePointer<CQuickDraw.Point>?) {
     guard let pt, let port = currentPort() else { return fail() }
-    pt.pointee = (GraphiteCore.Point(pt.pointee) + GraphiteCore.Rect(port.bounds).topLeft).c
+    pt.pointee = (GraphiteCore.Point(pt.pointee) - globalOffset(port)).c
 }
 
 /// Whether the pixel right of and below a point, in local coordinates, is
