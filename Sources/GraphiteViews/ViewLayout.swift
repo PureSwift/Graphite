@@ -86,12 +86,20 @@ struct Extent: Equatable {
 }
 
 /// A view another is laid out by, before and after it changed.
-struct LayoutChange {
-    let view: View
+public struct LayoutChange {
+    public let view: View
     /// Whether it is the superview, whose own place doesn't matter.
-    let isSuperview: Bool
-    let old: ViewRect
-    let new: ViewRect
+    public let isSuperview: Bool
+    /// Its frames.
+    public let old: ViewRect
+    public let new: ViewRect
+
+    public init(view: View, isSuperview: Bool, old: ViewRect, new: ViewRect) {
+        self.view = view
+        self.isSuperview = isSuperview
+        self.old = old
+        self.new = new
+    }
 
     func extents(_ axis: KeyPath<AxisPair, Extent>) -> (old: Extent, new: Extent) {
         (AxisPair(old, isSuperview: isSuperview)[keyPath: axis], AxisPair(new, isSuperview: isSuperview)[keyPath: axis])
@@ -117,7 +125,7 @@ extension ViewLayout {
     }
 
     /// Whether a change of the view moves one laid out like this.
-    func depends(on change: LayoutChange) -> Bool {
+    public func depends(on change: LayoutChange) -> Bool {
         let sides = [top, left, bottom, right].contains { $0.kind != .none && refers($0.view, to: change) }
         let scales = [scaleX, scaleY].contains { $0.ratio != 0 && refers($0.view, to: change) }
         return sides || scales || [positionX, positionY].contains { $0.kind != .none && refers($0.view, to: change) }
@@ -126,7 +134,7 @@ extension ViewLayout {
     /// A frame's new one: each bound side moves as far as the side it is
     /// bound to did, then the scale sets the size, then the position the
     /// place.
-    func frame(after change: LayoutChange, from frame: ViewRect) -> ViewRect {
+    public func frame(after change: LayoutChange, from frame: ViewRect) -> ViewRect {
         var pair = AxisPair(frame)
         lay(&pair.x, \.x, left, right, scaleX, positionX, change)
         lay(&pair.y, \.y, top, bottom, scaleY, positionY, change)
