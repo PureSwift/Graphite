@@ -9,6 +9,7 @@ import GraphiteCore
 import GraphiteAppearance
 import Graphite2D
 import GraphiteText
+import GraphiteViews
 
 #if canImport(Glibc)
 import Glibc
@@ -35,8 +36,12 @@ public final class Control {
     /// 0, a checkbox's or radio button's 0 or 1, a scroll bar's place in
     /// its range, a pop-up menu's chosen item from 1.
     public var value: Int32 {
-        get { pinnedValue }
+        get { kind == .segmented ? Int32(segments.selection) : pinnedValue }
         set {
+            if kind == .segmented {
+                segments.selection = Int(newValue)
+                return
+            }
             pinnedValue = min(max(newValue, minimum), max(minimum, maximum))
             if kind == .radioGroup { turnOnChosenButton() }
         }
@@ -139,6 +144,18 @@ public final class Control {
         }
         return value != old
     }
+
+    /// A segmented control's segments. Its maximum is their number.
+    public var segments = Segments() {
+        didSet {
+            guard kind == .segmented else { return }
+            maximum = Int32(clamping: segments.count)
+            segmentPictures = segmentPictures.filter { $0.key <= segments.count }
+        }
+    }
+
+    /// The pictures segments show before their labels, by their numbers.
+    public var segmentPictures: [Int: Picture] = [:]
 
     /// The picture an image well or a picture control shows, if any.
     public var picture: Picture?
@@ -274,6 +291,7 @@ public final class Control {
             return textScrollBar?.hitTest(point) ?? .none
         }
         if clockType != nil { return clockPart(at: point) }
+        if kind == .segmented { return segmentPart(at: point) }
         guard let kind else { return .none }
         return definition.hitTest(point, bounds: bounds, kind: kind, value: value,
                                   minimum: minimum, maximum: maximum, isEnabled: isEnabled)

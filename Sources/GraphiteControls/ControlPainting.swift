@@ -44,7 +44,7 @@ public extension Control {
         case .roundButton(let isLarge): return ThemeButton(kind: isLarge ? .roundLarge : .round, bounds: bounds)
         case .scrollBar, .userPane, .groupBox, .secondaryGroupBox, .staticText, .editText, .separator, .progressBar, .relevanceBar,
              .chasingArrows, .placard, .windowHeader, .windowListViewHeader, .slider, .popupArrow, .radioGroup,
-             .checkGroupBox, .popUpGroupBox, .clock, .scrollingText, .listBox, .imageWell, .picture, .icon, .tabs, nil:
+             .checkGroupBox, .popUpGroupBox, .clock, .scrollingText, .listBox, .imageWell, .picture, .icon, .tabs, .segmented, nil:
             return nil
         }
     }
@@ -105,6 +105,9 @@ public extension Control {
             return
         case .progressBar, .relevanceBar:
             paint(ThemeDrawing.track(progressTrack, state: drawState), in: port)
+            return
+        case .segmented:
+            drawSegments(in: port, fonts: fonts)
             return
         case .radioGroup:
             // A group shows only its buttons.
@@ -255,7 +258,7 @@ public extension Control {
         drawTitle(shown, in: port, area: button.contentBounds, centered: isCentered, state: state, fonts: fonts)
     }
 
-    private func paint(_ fills: [ThemeFill], in port: Port) {
+    internal func paint(_ fills: [ThemeFill], in port: Port) {
         for fill in fills {
             let saved = port.foreColor
             port.foreColor = fill.color
@@ -266,7 +269,7 @@ public extension Control {
 
     /// Runs a drawing with the control's font, the port's pen, text settings
     /// and colors kept.
-    private func withFont(_ port: Port, _ state: ThemeDrawState, _ body: () -> Void) {
+    internal func withFont(_ port: Port, _ state: ThemeDrawState, _ body: () -> Void) {
         let savedText = port.text, savedPen = port.pen, savedColor = port.foreColor
         defer {
             port.text = savedText

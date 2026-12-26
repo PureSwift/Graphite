@@ -61,7 +61,7 @@ public struct StandardControlDefinition: ControlDefinition {
         case .radioGroup: return .range
         case .imageWell, .picture, .icon: return .none
         case .bevelButton: return .onOff
-        case .tabs: return .range
+        case .tabs, .segmented: return .range
         }
     }
 
@@ -97,8 +97,8 @@ public struct StandardControlDefinition: ControlDefinition {
             return .imageWell
         case .bevelButton, .disclosureButton, .roundButton:
             return .button
-        case .tabs:
-            // A control answers for its tabs itself, knowing them.
+        case .tabs, .segmented:
+            // A control answers for its tabs or segments itself, knowing them.
             return .none
         case .picture(let tracks):
             return tracks ? .picture : .none
