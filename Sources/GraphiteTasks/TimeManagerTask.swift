@@ -59,7 +59,8 @@ public final class TimeManagerTask: @unchecked Sendable {
     }
 
     /// PrimeTime: runs the task once after `count` milliseconds, or
-    /// -`count` microseconds, in place of any time it was primed for.
+    /// -`count` microseconds. A task that is primed keeps the time it has,
+    /// as observed on macOS 27.
     public func prime(_ count: Int32) {
         let delay = count >= 0 ? UInt64(count) * 1_000_000 : UInt64(count.magnitude) * 1000
         TimeManagerScheduler.shared.prime(self) { now in
@@ -71,14 +72,15 @@ public final class TimeManagerTask: @unchecked Sendable {
     }
 
     /// RmvTime and RemoveTimeTask: takes the task out, and returns what was
-    /// left of its time: milliseconds, or negative microseconds under one
-    /// (tmCount); zero if it wasn't primed.
+    /// left of its time (tmCount): negative microseconds, or milliseconds
+    /// when there are too many of those, as observed on macOS 27; zero if it
+    /// wasn't primed.
     @discardableResult
     public func remove() -> Int32 {
         let left = TimeManagerScheduler.shared.unprime(self)
         TimeManagerScheduler.shared.withLock { isInstalledValue = false }
-        guard let left, left > 0 else { return 0 }
-        return left >= 1_000_000 ? Int32(clamping: left / 1_000_000) : -Int32(left / 1000)
+        guard let left else { return 0 }
+        return Int32(exactly: left / 1000).map { -$0 } ?? Int32(clamping: left / 1_000_000)
     }
 }
 
@@ -109,13 +111,14 @@ final class TimeManagerScheduler: @unchecked Sendable {
         lock.withLock { queue.contains { $0.task === task } }
     }
 
-    /// Queues the task at the time `due` gives, the lock held, from now.
+    /// Queues the task at the time `due` gives, the lock held, from now,
+    /// unless it is queued.
     func prime(_ task: TimeManagerTask, due: (UInt64) -> UInt64) {
         lock.withLock {
             if !started {
                 started = startPOSIXThread { TimeManagerScheduler.shared.run() }
             }
-            queue.removeAll { $0.task === task }
+            guard !queue.contains(where: { $0.task === task }) else { return }
             queue.append(Primed(task: task, due: due(SystemClock.nanoseconds), order: nextOrder))
             nextOrder += 1
             lock.signal()
