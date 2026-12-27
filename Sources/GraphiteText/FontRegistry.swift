@@ -45,8 +45,14 @@ public final class FontRegistry: Sendable {
     /// Finds faces a family hasn't, by name: the host's font lookup.
     public let lookUp: (@Sendable (String) -> (any FontFace)?)?
 
-    public init(lookUp: (@Sendable (String) -> (any FontFace)?)? = nil) {
+    /// Finds a family's own bold or italic face, by name and style; nil
+    /// where it has none, and the style is drawn from its plain one.
+    private let lookUpStyle: (@Sendable (String, TextStyle) -> (any FontFace)?)?
+
+    public init(lookUp: (@Sendable (String) -> (any FontFace)?)? = nil,
+                style lookUpStyle: (@Sendable (String, TextStyle) -> (any FontFace)?)? = nil) {
         self.lookUp = lookUp
+        self.lookUpStyle = lookUpStyle
     }
 
     // MARK: Numbers and names
@@ -63,6 +69,18 @@ public final class FontRegistry: Sendable {
     public func name(of number: Int16) -> String? {
         if number == Self.applicationFont { return state.withLock { $0.names[3] } }
         return state.withLock { $0.names[number] }
+    }
+
+    /// A family's number by its name, a new one for a name with none: its
+    /// faces are the ones looked up.
+    @discardableResult
+    public func number(naming name: String) -> Int16 {
+        state.withLock { state in
+            if let known = state.names.first(where: { $0.value.lowercased() == name.lowercased() }) { return known.key }
+            defer { state.nextNumber += 1 }
+            state.names[state.nextNumber] = name
+            return state.nextNumber
+        }
     }
 
     /// Registers a face for a family, under its number, or a new one;
@@ -97,7 +115,14 @@ public final class FontRegistry: Sendable {
     public func face(named name: String, style: TextStyle = []) -> any FontFace {
         for candidate in [name] + (Self.classicSubstitutes[name] ?? []) {
             let key = candidate.lowercased()
-            if let faces = state.withLock({ $0.faces[key] }), let face = faces[style] ?? faces[[]] { return face }
+            let faces = state.withLock { $0.faces[key] }
+            if let face = faces?[style] { return face }
+            let drawn = style.intersection([.bold, .italic])
+            if !drawn.isEmpty, drawn == style, let face = lookUpStyle?(candidate, style) {
+                state.withLock { $0.faces[key, default: [:]][style] = face }
+                return face
+            }
+            if let face = faces?[[]] { return face }
             if let face = lookUp?(candidate) {
                 state.withLock { $0.faces[key, default: [:]][[]] = face }
                 return face
