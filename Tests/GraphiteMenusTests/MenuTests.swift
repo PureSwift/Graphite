@@ -267,6 +267,46 @@ import GraphiteMenus
         #expect(ignoring.count == 1 && ignoring[0].text == "New")
     }
 
+    @Test func theDefinitionOfAResource() throws {
+        var bytes = menuBytes(id: 9, enabledFlags: 1, title: "Own", items: [])
+        #expect(try Menu(bytes: bytes).definitionResourceID == 0)
+        bytes[7] = 200
+        #expect(try Menu(bytes: bytes).definitionResourceID == 200)
+    }
+
+    /// An item of an 'xmnu' resource, its first four fields and its last
+    /// three given.
+    private func extension28(_ command: String, _ modifiers: UInt8, _ key: UInt8, _ attributes: [UInt8], indent: UInt8,
+                             submenu: UInt8, font: UInt8, glyph: UInt8) -> [UInt8] {
+        [0, 1] + Array(command.utf8) + [modifiers, key] + attributes + [0, 0, 0, 5] + [0, 0, 1, 0] + [0, 0, 0, indent]
+            + [0, submenu, 0, font, 0, glyph]
+    }
+
+    @Test func extendedResources() throws {
+        let items = [("Close", UInt8(0), UInt8(87), UInt8(0), UInt8(0)), ("-", 0, 0, 0, 0), ("Close All", 0, 87, 0, 0), ("Last", 0, 0, 0, 0)]
+        let menu = try Menu(bytes: menuBytes(id: 8, enabledFlags: 0xFFFF_FFFF, title: "File", items: items))
+        // Dynamic and disabled, the second item skipped, the last not there.
+        try menu.extendItems(bytes: [0, 1, 0, 3] + extension28("clos", 0, 0, [0, 0, 0, 0], indent: 0, submenu: 0, font: 0, glyph: 0) + [0, 0]
+            + extension28("clsa", 2, 0x24, [0, 0, 4, 9], indent: 2, submenu: 12, font: 3, glyph: 0x0B))
+        #expect(menu[0].commandID == "clos" && menu[0].isEnabled && menu[0].key == 87 && menu[0].submenuID == 0)
+        #expect(menu[1].isSeparator && menu[1].commandID.rawValue == 0)
+        let all = menu[2]
+        #expect(all.commandID == "clsa" && all.modifiers == .option && all.virtualKey == 0x24 && all.attributes == [.dynamic, .useVirtualKey])
+        #expect(!all.isEnabled && all.textEncoding == 5 && all.refCon == 256 && all.indent == 2)
+        #expect(all.submenuID == 12 && all.fontID == 3 && all.keyGlyph == 0x0B)
+        #expect(menu[3].commandID.rawValue == 0)
+        // Version 0 has no key, attributes or indent.
+        let old = try Menu(bytes: menuBytes(id: 8, enabledFlags: 0xFFFF_FFFF, title: "File", items: items))
+        let bytes = [0, 0, 0, 1] + extension28("clsa", 2, 0x24, [0, 0, 4, 9], indent: 2, submenu: 0, font: 0, glyph: 0)
+        try old.extendItems(bytes: bytes)
+        #expect(old[0].commandID == "clsa" && old[0].isEnabled && old[0].virtualKey == 0 && old[0].attributes.isEmpty && old[0].indent == 0)
+        // Bytes cut short, and a version there isn't, change nothing.
+        old[0].commandID = "same"
+        #expect(throws: MacError.menuInvalid) { try old.extendItems(bytes: bytes.dropLast(3)) }
+        #expect(throws: MacError.menuInvalid) { try old.extendItems(bytes: [0, 2] + bytes.dropFirst(2)) }
+        #expect(old[0].commandID == "same")
+    }
+
     @Test func damagedResources() {
         // Cut off inside the enable flags, before any title.
         #expect(throws: MacError.menuInvalid) {
