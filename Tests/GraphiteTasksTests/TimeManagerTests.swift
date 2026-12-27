@@ -73,16 +73,21 @@ import GraphiteTasks
         task.prime(1000)
         #expect(task.isPrimed)
         let left = task.remove()
-        #expect(left > 900 && left <= 1000)
+        #expect(left >= -1_000_000 && left < -900_000)
         #expect(!task.isPrimed)
         #expect(!task.isInstalled)
         #expect(task.remove() == 0)
         delay(until: .now + .milliseconds(20))
         let ranValue = ran.load(ordering: .sequentiallyConsistent)
         #expect(!ranValue)
+        // Too many microseconds for a count.
+        task.install()
+        task.prime(3_000_000)
+        let long = task.remove()
+        #expect(long > 2_999_000 && long <= 3_000_000)
     }
 
-    @Test func primingAgainReplacesTheTime() throws {
+    @Test func primingAgainKeepsTheTime() throws {
         let runs = Atomic<Int>(0)
         let done = try MPSemaphore(maximum: 2, initial: 0)
         let task = TimeManagerTask { _ in
@@ -90,12 +95,12 @@ import GraphiteTasks
             try? done.signal()
         }
         task.install()
-        task.prime(5000)
         task.prime(5)
+        task.prime(5000)
         try done.wait(timeout: .milliseconds(2000))
         delay(until: .now + .milliseconds(30))
         let runsValue = runs.load(ordering: .sequentiallyConsistent)
-        #expect(runsValue == 1)
+        #expect(runsValue == 1 && !task.isPrimed)
         task.remove()
     }
 }

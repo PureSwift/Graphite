@@ -128,13 +128,13 @@ public extension MacError {
     /// dirNFErr: the folder isn't there.
     static var directoryNotFound: MacError { MacError(-120) }
     /// afpItemNotFound: nothing in the desktop database.
-    static var itemNotFound: MacError { MacError(-1302) }
+    static var itemNotFound: MacError { MacError(-5012) }
     /// errFSNoMoreItems: an iteration is done.
     static var noMoreItems: MacError { MacError(-1417) }
     /// errFSForkExists: the fork is already there.
     static var forkExists: MacError { MacError(-1421) }
     /// errFSForkNotFound: the fork isn't there.
-    static var forkNotFound: MacError { MacError(-1424) }
+    static var forkNotFound: MacError { MacError(-1409) }
 
     // Resource Manager
 
@@ -204,8 +204,8 @@ extension MacError: CustomStringConvertible {
             -33: "dirFulErr", -34: "dskFulErr", -35: "nsvErr", -36: "ioErr", -37: "bdNamErr", -38: "fnOpnErr",
             -39: "eofErr", -40: "posErr", -42: "tmfoErr", -43: "fnfErr", -44: "wPrErr", -45: "fLckdErr",
             -47: "fBsyErr", -48: "dupFNErr", -49: "opWrErr", -51: "rfNumErr", -54: "permErr", -61: "wrPermErr",
-            -120: "dirNFErr", -1302: "afpItemNotFound", -1417: "errFSNoMoreItems", -1421: "errFSForkExists",
-            -1424: "errFSForkNotFound", -192: "resNotFound", -193: "resFNotFound", -194: "addResFailed",
+            -120: "dirNFErr", -5012: "afpItemNotFound", -1417: "errFSNoMoreItems", -1421: "errFSForkExists",
+            -1409: "errFSForkNotFound", -192: "resNotFound", -193: "resFNotFound", -194: "addResFailed",
             -196: "rmvResFailed", -198: "resAttrErr", -199: "mapReadErr", -299: "nmTypErr", -600: "procNotFound", -608: "noOutstandingHLE",
             -1700: "errAECoercionFail", -1701: "errAEDescNotFound", -1702: "errAECorruptData",
             -1703: "errAEWrongDataType", -1704: "errAENotAEDesc", -1705: "errAEBadListItem",
