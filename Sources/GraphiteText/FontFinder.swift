@@ -1,8 +1,8 @@
 // Finding installed fonts by family name: the folders fonts are kept in, on
-// macOS and on Linux (XDG's too), read once with FreeType for each file's
-// family. Give `lookUp` to a FontRegistry.
+// macOS and on Linux (XDG's too), read once for each file's family: with
+// FreeType, or without it the TrueType ones alone. Give `lookUp` to a
+// FontRegistry.
 
-#if FreeType
 #if canImport(Glibc)
 import Glibc
 #elseif canImport(Musl)
@@ -11,6 +11,14 @@ import Musl
 import Darwin
 #endif
 import Synchronization
+
+#if FreeType
+/// The face an installed font file is opened as.
+public typealias InstalledFontFace = FreeTypeFace
+#else
+/// The face an installed font file is opened as.
+public typealias InstalledFontFace = SfntFace
+#endif
 
 public final class FontFinder: Sendable {
 
@@ -62,11 +70,18 @@ public final class FontFinder: Sendable {
 
     /// A face of a family, in any case: its regular style where there is
     /// one.
-    public func face(family: String) -> FreeTypeFace? {
+    public func face(family: String) -> InstalledFontFace? {
         let wanted = family.lowercased()
         guard let matches = catalog.families[wanted] else { return nil }
         guard let entry = matches.first(where: { ["regular", "roman", "book", "medium"].contains($0.style.lowercased()) }) ?? matches.first else { return nil }
-        return try? FreeTypeFace(path: entry.path, index: entry.index)
+        return try? InstalledFontFace(path: entry.path, index: entry.index)
+    }
+
+    /// A family's face for a style that its own name says, such as "Bold
+    /// Italic"; nil for a family with none.
+    public func face(family: String, style: TextStyle) -> InstalledFontFace? {
+        guard let entry = catalog.families[family.lowercased()]?.first(where: { TextStyle(styleName: $0.style) == style }) else { return nil }
+        return try? InstalledFontFace(path: entry.path, index: entry.index)
     }
 
     /// For FontRegistry's `lookUp`.
@@ -94,15 +109,14 @@ public final class FontFinder: Sendable {
                 scan(path, depth: depth + 1, into: &found, seen: &seen)
             } else if let dot = name.lastIndex(of: "."), extensions.contains(name[name.index(after: dot)...].lowercased()) {
                 guard seen.insert(path).inserted else { continue }
-                guard let first = try? FreeTypeFace(path: path) else { continue }
+                guard let first = try? InstalledFontFace(path: path) else { continue }
                 found.append(Entry(path: path, index: 0, family: first.familyName, style: first.styleName))
                 // A collection's other faces.
                 for index in 1 ..< first.faceCount {
-                    guard let next = try? FreeTypeFace(path: path, index: index) else { continue }
+                    guard let next = try? InstalledFontFace(path: path, index: index) else { continue }
                     found.append(Entry(path: path, index: index, family: next.familyName, style: next.styleName))
                 }
             }
         }
     }
 }
-#endif

@@ -1,4 +1,3 @@
-#if FreeType
 import Testing
 import GraphiteText
 
@@ -19,7 +18,7 @@ import GraphiteText
         for entry in Self.finder.fonts { indices[entry.path, default: []].append(entry.index) }
         // A sample of the files: each opens its first face to be checked.
         for (path, listed) in indices.sorted(by: { $0.key < $1.key }).prefix(150) {
-            let count = try FreeTypeFace(path: path).faceCount
+            let count = try InstalledFontFace(path: path).faceCount
             #expect(count >= 1)
             #expect(listed.first == 0, "\(path)")
             #expect(Set(listed).count == listed.count, "\(path)")
@@ -31,18 +30,17 @@ import GraphiteText
         var indices: [String: [Int]] = [:]
         for entry in Self.finder.fonts { indices[entry.path, default: []].append(entry.index) }
         for (path, listed) in indices where listed.count > 1 {
-            let face = try FreeTypeFace(path: path)
+            let face = try InstalledFontFace(path: path)
             // Past the old cap of 32, and not stopped by one face that wouldn't open.
-            let opening = (0 ..< face.faceCount).filter { (try? FreeTypeFace(path: path, index: $0)) != nil }
+            let opening = (0 ..< face.faceCount).filter { (try? InstalledFontFace(path: path, index: $0)) != nil }
             #expect(listed == opening, "\(path)")
         }
     }
 
     @Test(.enabled(if: Self.hasFont)) func anOrdinaryFontHasOneFace() throws {
         let entry = try #require(Self.finder.fonts.first { $0.path.lowercased().hasSuffix(".ttf") })
-        let face = try FreeTypeFace(path: entry.path)
+        let face = try InstalledFontFace(path: entry.path)
         #expect(face.faceCount == 1)
         #expect(Self.finder.fonts.filter { $0.path == entry.path }.count == 1)
     }
 }
-#endif

@@ -12,6 +12,7 @@ program's records have the layout the library reads.
 | --- | --- |
 | `Sources/CQuickDraw/include` | `Quickdraw.h` and `QuickDrawTypes.h`, generated from Retro68's MIT-licensed [Multiversal Interfaces](https://github.com/autc04/multiversal) (`LICENSE.multiversal`), not from Apple's headers |
 | `Sources/CQuickDraw/include/QuickdrawCarbon.h` | what Carbon added, written by hand from Apple's documentation; `Quickdraw.h` includes it |
+| `Sources/CQuickDraw/include/QuickdrawFonts.h` | the Font Manager's records and functions, written the same way; `QuickdrawCarbon.h` includes it |
 | `Sources/CQuickDraw` | the generated stubs and export lists |
 | `Sources/GraphiteQuickDrawABI` | the functions written in Swift, one `@c @implementation` each |
 | `cmake/modules/GraphiteQuickDrawLibrary.cmake` | the library to install |
@@ -97,6 +98,11 @@ declared in `QuickdrawCarbon.h`.
   `DrawJustified`, `PortionLine`, `VisibleLength`, `HiliteText`,
   `GetFormatOrder`, `StyledLineBreak`, `TruncString`, `TruncText` and
   `QDTextBounds`;
+- the Font Manager: `GetFNum`, `GetFontName`, `RealFont`, `FMSwapFont`,
+  `FontMetrics`, `FetchFontInfo` and the older calls, and the `FM…` calls that
+  go through the machine's fonts and their families and read an 'sfnt' font's
+  tables. Font 0 is Graphite's built-in system font; the others are the
+  TrueType files `FontFinder` finds, with or without FreeType;
 - `PackBits` and `UnpackBits`;
 - `New…UPP`, `Dispose…UPP` and `Invoke…UPP` for QuickDraw's routine types: a
   UPP is the routine's own address.
@@ -117,7 +123,10 @@ and antialiasing are kept and given back, and change nothing.
 - the `LM…` low-memory accessors;
 - `RgnToHandle` and `HandleToRgn`, as there are no Memory Manager handles;
 - `GetPortCustomXFerProc`, `SetPortCustomXFerProc` and `StandardGlyphs`;
-- the Font Manager's, ATSUI's and the Display Manager's headers.
+- `FMActivateFonts`, `FMDeactivateFonts` and `FMGetFontContainer`, which take
+  the File Manager's records, and
+  `FMFontGetCGFontRefFromFontFamilyInstance`;
+- ATSUI's and the Display Manager's headers.
 
 ## What was compared with a Macintosh
 
@@ -135,7 +144,10 @@ its bitmap differs, which Graphite doesn't read. Text is compared in a bitmap
 font of the probe's own (`ReferenceTests/Retro68/TextCapture.c`); a few pixels
 differ in bold condensed text and at 9 points. Graphics worlds are compared
 too (`ReferenceTests/Retro68/GWorldCapture.c`); what differs is listed below.
-`Random`, `StuffHex`, `PtToAngle` and the color conversions give what Mac OS
+The Font Manager's errors, and what it answers for a font or a family it doesn't
+have, are Mac OS X 10.5.8's
+(`ReferenceTests/Carbon/FontManager-macos-10.5.8-ppc.txt`). `Random`,
+`StuffHex`, `PtToAngle` and the color conversions give what Mac OS
 9.2.2 gave on every captured line
 (`ReferenceTests/Retro68/UtilitiesCapture.c`).
 
