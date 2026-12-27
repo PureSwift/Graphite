@@ -116,7 +116,9 @@ public final class Dialog {
         if isVisible { window.show() }
     }
 
-    private func rebuildControls() {
+    /// Makes the controls of the items. An item that is still of its kind
+    /// keeps its control, which goes where the item was moved.
+    private func rebuildControls(replacing old: [DialogItem] = []) {
         let previous = controls
         let previousResourceIDs = instantiatedResourceIDs
         controls = [:]
@@ -134,6 +136,9 @@ public final class Dialog {
                     control = nil
                 }
                 if let control {
+                    if previous[number] === control, old.indices.contains(index), old[index].bounds != item.bounds {
+                        place(control, in: item.bounds)
+                    }
                     if item.isEnabled { control.enable() } else { control.disable() }
                     if hiddenItems.contains(number) { control.hide() }
                     controls[number] = control
@@ -150,8 +155,9 @@ public final class Dialog {
             default: continue
             }
             let control: Control
-            if let existing = previous[index + 1], existing.kind == kind, existing.bounds == item.bounds {
+            if let existing = previous[index + 1], existing.kind == kind {
                 control = existing
+                if control.bounds != item.bounds { place(control, in: item.bounds) }
                 control.title = item.text
             } else {
                 control = Control(kind: kind, bounds: item.bounds, title: item.text)
@@ -161,6 +167,11 @@ public final class Dialog {
             controls[index + 1] = control
             controlList.add(control)
         }
+    }
+
+    private func place(_ control: Control, in bounds: Rect) {
+        control.move(h: bounds.left, v: bounds.top)
+        control.size(width: Int16(clamping: bounds.width), height: Int16(clamping: bounds.height))
     }
 
     public func control(of number: Int) -> Control? { controls[number] }
@@ -193,7 +204,7 @@ public final class Dialog {
 
     /// The items, in their order.
     public var itemList: DialogItemList {
-        didSet { if window != nil { rebuildControls() } }
+        didSet { if window != nil { rebuildControls(replacing: oldValue.items) } }
     }
 
     /// The resource ID of the 'DITL' the dialog was made from; 0 for one
@@ -220,6 +231,11 @@ public final class Dialog {
     /// ParamText's strings, substituted for ^0 through ^3 in the items'
     /// text as it is drawn.
     public private(set) var paramText: [PascalString] = ["", "", "", ""]
+
+    /// The font family static and editable text is drawn in, as
+    /// SetDialogFont chooses it for the dialogs made after it; nil for the
+    /// system font. Controls' titles stay in the system font.
+    public var textFont: Int16?
 
     /// Whether the dialog is shown.
     public internal(set) var isVisible = true
