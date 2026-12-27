@@ -62,6 +62,10 @@ public final class Menu {
     public var width: Int16?
     public var height: Int16?
 
+    /// The resource ID of the definition procedure a 'MENU' resource names,
+    /// for a host that has definitions of its own; 0 for the standard one.
+    public internal(set) var definitionResourceID: Int16 = 0
+
     /// NewMenu, and CreateNewMenu with its attributes.
     public init(menuID: Int16, title: PascalString, attributes: MenuAttributes = [],
                 definition: (any MenuDefinition)? = nil) {
