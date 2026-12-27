@@ -173,6 +173,9 @@ public enum ControlKind: Hashable, Sendable {
     /// A view that scrolls the one in it, Mac OS X's, with scroll bars that
     /// are controls in it too. It draws nothing itself.
     case scrollView
+    /// A data browser: items in a list with columns, or in columns of their
+    /// own. The host draws it.
+    case dataBrowser
 
     /// The control definition ID: 16 times the definition function's
     /// resource ID, plus the variation code. useWFont (8), the variation
@@ -210,6 +213,7 @@ public enum ControlKind: Hashable, Sendable {
         case .popUpGroupBox(let isSecondary): return isSecondary ? 166 : 162
         case .listBox(let sizesItself): return sizesItself ? 353 : 352
         case .scrollingText(let autoScrolls): return autoScrolls ? 433 : 432
+        case .dataBrowser: return 464
         case .clock(let type): return 240 + Int16(type.rawValue)
         case .popupArrow(let orientation, let isSmall): return 192 + Int16(orientation & 3) + (isSmall ? 4 : 0)
         case .disclosureButton, .roundButton, .segmented, .comboBox, .searchField, .imageView, .scrollView: return nil
@@ -223,6 +227,7 @@ public enum ControlKind: Hashable, Sendable {
     public init?(definitionID: Int16) {
         switch definitionID {
         case 0, 8: self = .button
+        case 464, 472: self = .dataBrowser
         case 1, 9: self = .checkBox
         case 2, 10: self = .radioButton
         case 16, 24: self = .scrollBar

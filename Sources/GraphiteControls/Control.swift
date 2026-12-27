@@ -320,11 +320,11 @@ public final class Control {
         if case .bevelButton = kind { isBevel = true }
         self.maximum = isBevel || [.button, .checkBox, .radioButton, .checkGroupBox(isSecondary: false),
                                    .checkGroupBox(isSecondary: true)].contains(kind) ? 1 : 0
-        // Panes, group boxes, radio groups and scroll views hold other
-        // controls.
+        // Panes, group boxes, radio groups, scroll views and data browsers
+        // hold other controls.
         var isTabs = false
         if case .tabs = kind { isTabs = true }
-        supportsEmbedding = isTabs || [.userPane, .groupBox, .secondaryGroupBox, .radioGroup, .scrollView,
+        supportsEmbedding = isTabs || [.userPane, .groupBox, .secondaryGroupBox, .radioGroup, .scrollView, .dataBrowser,
                                        .checkGroupBox(isSecondary: false), .checkGroupBox(isSecondary: true),
                                        .popUpGroupBox(isSecondary: false), .popUpGroupBox(isSecondary: true)].contains(kind)
     }
