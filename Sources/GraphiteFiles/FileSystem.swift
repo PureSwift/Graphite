@@ -344,7 +344,7 @@ public final class FileSystem: Sendable {
         return target
     }
 
-    private func move(_ path: String, to target: String) throws(MacError) {
+    func move(_ path: String, to target: String) throws(MacError) {
         guard systemRename(path, target) == 0 else { throw MacError(errno: errno) }
         let double = Self.appleDoublePath(of: path)
         if ItemStatus.exists(double) { _ = systemRename(double, Self.appleDoublePath(of: target)) }
