@@ -14,12 +14,17 @@ public struct SfntTables: Sendable {
     /// Where each table is in the font's bytes.
     private var directory: [FourCharCode: Range<Int>] = [:]
 
+    /// The directory as the file has it: its 12-byte header and 16 bytes for
+    /// each table.
+    public private(set) var directoryBytes: [UInt8] = []
+
     /// The tables of a font's bytes: parameter error for bytes that aren't
     /// an sfnt, or a collection without that face. `index` picks the face
     /// of a collection.
     public init(font bytes: some ContiguousBytes, index: Int = 0) throws(MacError) {
         font = Data(zeroBased: bytes)
         var reader = BigEndianReader(font)
+        var start = 0
         do {
             var tag = try reader.read(UInt32.self)
             if tag == FourCharCode("ttcf").rawValue {
@@ -28,7 +33,8 @@ public struct SfntTables: Sendable {
                 // The count may be more than the file can hold, and `4 * index`
                 // must not overflow on a 32-bit CPU.
                 guard index >= 0, index < count, index <= (font.count - 16) / 4 else { throw MacError.parameter }
-                try reader.seek(to: Int(clamping: try reader.peek(UInt32.self, at: 12 + 4 * index)))
+                start = Int(clamping: try reader.peek(UInt32.self, at: 12 + 4 * index))
+                try reader.seek(to: start)
                 tag = try reader.read(UInt32.self)
             }
             guard tag == 0x0001_0000 || [FourCharCode("true"), "OTTO", "typ1"].contains(FourCharCode(tag)) else {
@@ -45,6 +51,7 @@ public struct SfntTables: Sendable {
                 guard offset <= font.count, length <= font.count - offset, directory[name] == nil else { continue }
                 directory[name] = offset ..< offset + length
             }
+            directoryBytes = Array(font[font.startIndex + start ..< font.startIndex + start + 12 + 16 * count])
         } catch let error as MacError {
             throw error
         } catch {
