@@ -66,9 +66,11 @@ public final class ControlList {
         container.subControls.append(control)
         control.superControl = container
         container.buttonsChanged(chosen: chosen)
+        container.tell(.added(control))
     }
 
     func detach(_ control: Control) {
+        control.superControl?.tell(.removing(control))
         let container = control.superControl, chosen = container?.chosenButton()
         container?.subControls.removeAll { $0 === control }
         control.superControl = nil
