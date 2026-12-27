@@ -16,6 +16,8 @@ import GraphiteCore
         #expect(MacError.gestaltUndefinedSelector.code == -5551)
         #expect(MacError.mpTimeout.code == -29296)
         #expect(MacError.mpDeleted.code == -29295)
+        #expect(MacError.itemNotFound.code == -5012 && MacError.itemNotFound.description == "afpItemNotFound (-5012)")
+        #expect(MacError.forkNotFound.code == -1409 && MacError.forkNotFound.description == "errFSForkNotFound (-1409)")
     }
 
     @Test func soundManagerCodes() {
