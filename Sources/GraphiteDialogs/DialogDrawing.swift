@@ -46,7 +46,59 @@ public extension Dialog {
         guard !text.bytes.isEmpty else { return }
         let label = Control(kind: .staticText, bounds: bounds)
         label.text = text.bytes
+        label.fontStyle = textStyle
         if !isEnabled { label.disable() }
         label.draw(in: port, fonts: fonts)
+    }
+
+    private var textStyle: ControlFontStyle {
+        textFont.map { ControlFontStyle(flags: .font, font: $0) } ?? ControlFontStyle()
+    }
+
+    /// How tall static text of a width is, its lines broken as they are
+    /// drawn, with the ParamText strings in it.
+    private func textHeight(of number: Int, width: Int, in port: Port, fonts: FontRegistry) -> Int {
+        guard let text = drawnText(of: number), !text.bytes.isEmpty else { return 0 }
+        let saved = port.text
+        defer { port.text = saved }
+        port.text = textStyle.textSettings
+        let metrics = port.fontInfo(fonts: fonts)
+        let lines = Control.lines(of: text.bytes, width: width) { port.textWidth(macRoman: $0, fonts: fonts) }
+        let lineHeight = max(Int(metrics.ascent) + Int(metrics.descent) + Int(metrics.leading), 1)
+        // The last line needs no leading under it.
+        return lines.count * lineHeight - Int(metrics.leading)
+    }
+
+    /// AutoSizeDialog: each static text item too short for its text is made
+    /// tall enough, the items below it go down by as much, and so does the
+    /// dialog's bottom. Nothing gets shorter. False if all the text fitted.
+    @discardableResult
+    func sizeToText(in port: Port, fonts: FontRegistry = Control.titleFonts) throws(MacError) -> Bool {
+        var items = itemList.items
+        var grown = 0
+        for index in items.indices where items[index].kind == .staticText {
+            let old = items[index].bounds
+            let missing = textHeight(of: index + 1, width: Int(old.width), in: port, fonts: fonts) - Int(old.height)
+            guard missing > 0 else { continue }
+            guard let bottom = Int16(exactly: Int(old.bottom) + missing) else { throw .parameter }
+            items[index].bounds.bottom = bottom
+            for other in items.indices where other != index && items[other].bounds.top >= old.bottom {
+                let bounds = items[other].bounds
+                guard let top = Int16(exactly: Int(bounds.top) + missing), let bottom = Int16(exactly: Int(bounds.bottom) + missing)
+                else { throw .parameter }
+                items[other].bounds.top = top
+                items[other].bounds.bottom = bottom
+            }
+            grown += missing
+        }
+        guard grown > 0 else { return false }
+        // The window may have been moved since the dialog was made.
+        var newBounds = window?.contentBounds ?? bounds
+        guard let bottom = Int16(exactly: Int(newBounds.bottom) + grown) else { throw .parameter }
+        newBounds.bottom = bottom
+        try window?.setBounds(newBounds, region: .content)
+        bounds = newBounds
+        itemList.items = items
+        return true
     }
 }
