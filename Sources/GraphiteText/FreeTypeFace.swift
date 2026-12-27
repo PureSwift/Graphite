@@ -1,6 +1,6 @@
 // Faces from outline fonts (TrueType, OpenType, Type 1 and the rest FreeType
 // reads), rendered to 8-bit coverage. Built with the FreeType trait, which
-// is on by default; without it there is only the built-in font.
+// is on by default; without it fonts are read by SfntFace.
 
 #if FreeType
 import FreeTypeSwift
@@ -118,6 +118,10 @@ public final class FreeTypeFace: FontFace, Sendable {
     public func table(_ tag: FourCharCode) -> [UInt8]? {
         tables?.table(tag)
     }
+
+    /// The font's table directory as its file has it; nil for a font that
+    /// isn't an sfnt.
+    public var tableDirectory: [UInt8]? { tables?.directoryBytes }
 
     /// Ascent, descent and the rest in ems, from the face's own numbers
     /// and its 'hhea', 'head', 'OS/2' and 'post' tables where it has them.
