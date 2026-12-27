@@ -3,6 +3,7 @@ import GraphiteCore
 import Graphite2D
 import GraphiteControls
 import GraphiteDialogs
+import GraphiteText
 import GraphiteWindows
 
 @Suite struct DialogDrawingTests {
@@ -82,5 +83,67 @@ import GraphiteWindows
         try made.setControlResource(checkBox, id: 128)
         #expect(made.control(of: 1)?.kind == .checkBox)
         #expect(throws: MacError.self) { try made.setControlResource([0, 1], id: 129) }
+    }
+
+    @Test func movedItemsKeepTheirControls() throws {
+        let made = try dialog([
+            DialogItem(bounds: Rect(top: 10, left: 10, bottom: 30, right: 80), kind: .button, text: "OK"),
+            DialogItem(bounds: Rect(top: 40, left: 10, bottom: 60, right: 90), kind: .control, resourceID: 128),
+        ])
+        let checkBox: [UInt8] = [0, 10, 0, 10, 0, 30, 0, 90, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 0x4F, 0x4B]
+        try made.setControlResource(checkBox, id: 128)
+        let button = try #require(made.control(of: 1)), check = try #require(made.control(of: 2))
+        for number in 1 ... 2 {
+            var item = try #require(made.item(number))
+            item.bounds = item.bounds.offsetBy(dh: 5, dv: 50)
+            made.setItem(number, to: item)
+        }
+        #expect(made.control(of: 1) === button && button.bounds == Rect(top: 60, left: 15, bottom: 80, right: 85))
+        #expect(made.control(of: 2) === check && check.bounds == Rect(top: 90, left: 15, bottom: 110, right: 95))
+    }
+
+    @Test func aDialogGrowsToHoldItsText() throws {
+        let made = try dialog([
+            DialogItem(bounds: Rect(top: 10, left: 10, bottom: 26, right: 110), kind: .staticText, text: "Short"),
+            DialogItem(bounds: Rect(top: 40, left: 10, bottom: 56, right: 110), kind: .staticText, text: "^0"),
+            DialogItem(bounds: Rect(top: 60, left: 10, bottom: 80, right: 80), kind: .button, text: "OK"),
+            DialogItem(bounds: Rect(top: 40, left: 200, bottom: 60, right: 280), kind: .button, text: "Beside"),
+        ])
+        let drawn = port()
+        #expect(try !made.sizeToText(in: drawn))
+        made.setParamText("Many words that will not all go on one line of this item", "", "", "")
+        let height = Int(made.bounds.height)
+        #expect(try made.sizeToText(in: drawn))
+        let grown = Int(made.bounds.height) - height
+        #expect(grown > 0 && made.window?.contentBounds == made.bounds)
+        #expect(made.itemBounds(1) == Rect(top: 10, left: 10, bottom: 26, right: 110))
+        #expect(made.itemBounds(2) == Rect(top: 40, left: 10, bottom: Int16(56 + grown), right: 110))
+        #expect(made.control(of: 3)?.bounds == Rect(top: Int16(60 + grown), left: 10, bottom: Int16(80 + grown), right: 80))
+        #expect(made.itemBounds(4)?.top == 40)
+        #expect(try !made.sizeToText(in: drawn))
+        // All of the text is drawn in the item's new rectangle.
+        made.draw(in: drawn)
+        #expect(dark(drawn, in: Rect(top: Int16(56 + grown - 14), left: 10, bottom: Int16(56 + grown), right: 110)) > 0)
+    }
+
+    /// A face of blank glyphs, whose lines are 40 tall.
+    private final class Tall: FontFace {
+        let familyName = "Tall"
+        func metrics(size: Int) -> FontMetrics { FontMetrics(ascent: 30, descent: 10, widMax: 8, leading: 0) }
+        func glyph(for character: Unicode.Scalar, size: Int) -> GlyphImage? { .blank(advance: 5) }
+    }
+
+    @Test func aDialogsFontIsItsTexts() throws {
+        let fonts = FontRegistry()
+        let tall = fonts.register(Tall())
+        let made = try dialog([DialogItem(bounds: Rect(top: 10, left: 10, bottom: 30, right: 290), kind: .staticText, text: "Some words")])
+        let drawn = port()
+        #expect(try !made.sizeToText(in: drawn, fonts: fonts))
+        made.textFont = tall
+        #expect(try made.sizeToText(in: drawn, fonts: fonts))
+        #expect(made.itemBounds(1)?.height == 40)
+        // The port's own font is left as it was.
+        made.draw(in: drawn, fonts: fonts)
+        #expect(drawn.text == port().text)
     }
 }
