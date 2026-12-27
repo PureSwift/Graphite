@@ -38,6 +38,8 @@ public final class Control {
     public var value: Int32 {
         get { kind == .segmented ? Int32(segments.selection) : pinnedValue }
         set {
+            let old = value
+            defer { if newValue != old { tell(.value) } }
             if kind == .segmented {
                 segments.selection = Int(newValue)
                 return
@@ -52,7 +54,10 @@ public final class Control {
     /// GetControlMinimum, SetControlMinimum. A scroll bar's value moves into
     /// the new range, as Mac OS 9.2.2 moved it.
     public var minimum: Int32 = 0 {
-        didSet { pinScrollBar() }
+        didSet {
+            pinScrollBar()
+            if minimum != oldValue { tell(.value) }
+        }
     }
 
     /// GetControlMaximum, SetControlMaximum. A scroll bar whose maximum
@@ -65,7 +70,10 @@ public final class Control {
     /// A scroll bar's value moves into the new range, and to a maximum that
     /// is below the minimum.
     public var maximum: Int32 = 0 {
-        didSet { pinScrollBar() }
+        didSet {
+            pinScrollBar()
+            if maximum != oldValue { tell(.value) }
+        }
     }
 
     private func pinScrollBar() {
@@ -203,7 +211,12 @@ public final class Control {
     public var reference: Int32 = 0
 
     /// GetControlTitle, SetControlTitle.
-    public var title: PascalString
+    public var title: PascalString {
+        didSet { tell(.title) }
+    }
+
+    /// Told after each change of the control (`ControlChange`).
+    public var changeHandler: ((Control, ControlChange) -> Void)?
 
     /// ShowControl and HideControl.
     public internal(set) var isVisible = true
@@ -551,25 +564,27 @@ public final class Control {
     }
 
     /// ShowControl.
-    public func show() { isVisible = true }
+    public func show() { tracking(\.isVisibleInHierarchy, .visibility) { isVisible = true } }
 
     /// HideControl.
-    public func hide() { isVisible = false }
+    public func hide() { tracking(\.isVisibleInHierarchy, .visibility, inwards: false) { isVisible = false } }
 
     /// EnableControl.
-    public func enable() { isEnabled = true }
+    public func enable() { tracking(\.isEnabledInHierarchy, .enabled) { isEnabled = true } }
 
     /// DisableControl.
-    public func disable() { isEnabled = false }
+    public func disable() { tracking(\.isEnabledInHierarchy, .enabled) { isEnabled = false } }
 
     /// ActivateControl.
-    public func activate() { isActive = true }
+    public func activate() { tracking(\.isActiveInHierarchy, .activity) { isActive = true } }
 
     /// DeactivateControl.
-    public func deactivate() { isActive = false }
+    public func deactivate() { tracking(\.isActiveInHierarchy, .activity) { isActive = false } }
 
     /// HiliteControl: the part drawn pressed.
     public func hilite(_ part: ControlPart) {
+        let old = hilitedPart
         hilitedPart = part
+        if part != old { tell(.hilite(from: old)) }
     }
 }
