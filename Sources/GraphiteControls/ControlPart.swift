@@ -176,6 +176,9 @@ public enum ControlKind: Hashable, Sendable {
     /// A data browser: items in a list with columns, or in columns of their
     /// own. The host draws it.
     case dataBrowser
+    /// A view of styled text to edit, Mac OS X's. The host keeps the text and
+    /// draws it. It has no classic definition.
+    case textView
 
     /// The control definition ID: 16 times the definition function's
     /// resource ID, plus the variation code. useWFont (8), the variation
@@ -216,7 +219,7 @@ public enum ControlKind: Hashable, Sendable {
         case .dataBrowser: return 464
         case .clock(let type): return 240 + Int16(type.rawValue)
         case .popupArrow(let orientation, let isSmall): return 192 + Int16(orientation & 3) + (isSmall ? 4 : 0)
-        case .disclosureButton, .roundButton, .segmented, .comboBox, .searchField, .imageView, .scrollView: return nil
+        case .disclosureButton, .roundButton, .segmented, .comboBox, .searchField, .imageView, .scrollView, .textView: return nil
         }
     }
 
