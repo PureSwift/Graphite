@@ -1,9 +1,8 @@
 // DrawChar, DrawString and DrawText at the pen of the current port, and the
 // calls that measure them, over GraphiteText.
 //
-// There is no Font Manager here, so a program has no way to add a font: text
-// is drawn in the built-in system font, whatever TextFont says, unless one is
-// registered with `Fonts.registry`.
+// Text is drawn in the machine's fonts, a classic one in what is most like it,
+// and in the built-in system font where there is none.
 
 import CQuickDraw
 import GraphiteCore
@@ -11,7 +10,7 @@ import Graphite2D
 import GraphiteText
 
 enum Fonts {
-    static let registry = FontRegistry()
+    static var registry: FontRegistry { InstalledFonts.shared.registry }
 }
 
 private func scalars(_ bytes: UnsafeBufferPointer<UInt8>) -> String.UnicodeScalarView {
