@@ -29,8 +29,8 @@ struct ItemStatus {
     var modified: Int64
     var changed: Int64
     var accessed: Int64
-    /// When the item was made, where the file system keeps it; else when its
-    /// status last changed.
+    /// When the item was made, where stat tells it; else when its status last
+    /// changed. `creationTime(path:)` asks further.
     var created: Int64
     /// Whether the item is in the cloud and not on the disk: reading it, even
     /// a folder's names, waits for it to be downloaded.
