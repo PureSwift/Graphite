@@ -96,7 +96,7 @@ public extension FileSystem {
             isLocked: item.isDirectory ? access(path, W_OK) != 0 : item.mode & 0o222 == 0,
             parentID: parent,
             nodeID: node,
-            created: MacDate(unixTime: item.created),
+            created: MacDate(unixTime: ItemStatus.creationTime(path: path) ?? item.created),
             contentModified: MacDate(unixTime: item.modified),
             attributeModified: MacDate(unixTime: item.changed),
             accessed: MacDate(unixTime: item.accessed),
