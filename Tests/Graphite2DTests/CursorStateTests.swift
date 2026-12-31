@@ -29,6 +29,17 @@ import Graphite2D
         #expect(state.isVisible)
     }
 
+    @Test func waitingNests() {
+        var state = CursorState()
+        state.displayWait(false)
+        state.displayWait(true)
+        state.displayWait(true)
+        state.displayWait(false)
+        #expect(state.waitCount == 1)
+        state.displayWait(false)
+        #expect(state.waitCount == 0)
+    }
+
     @Test func initializingRestoresTheArrowAndShows() {
         var state = CursorState()
         state.set(Cursor(data: [0xFFFF], mask: [0xFFFF], hotSpot: Point(v: 8, h: 8)))
