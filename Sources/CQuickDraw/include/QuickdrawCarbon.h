@@ -404,5 +404,6 @@ extern void UnpackBits(Ptr *srcPtr, Ptr *dstPtr, short dstBytes);
 #endif
 
 #include "QuickdrawFonts.h"
+#include "QuickdrawLowMemory.h"
 
 #endif
