@@ -23,6 +23,7 @@ public extension Port {
     /// coordinates, `destinationRect` and `mask` in the port's.
     func copyBits(from source: PixelBuffer, sourceRect: Rect, destinationRect: Rect, mode: TransferMode = .srcCopy, mask: Region? = nil) {
         guard let pixels else { return }
+        let mode = drawingMode(mode)
         var area = drawableRegion.intersection(Region(rect: destinationRect))
         if let mask { area = area.intersection(mask) }
         guard !area.isEmpty, !sourceRect.isEmpty, !destinationRect.isEmpty else { return }
@@ -52,6 +53,10 @@ public extension Port {
                     guard let value = source.value(rows: rows, columns: columns) else { continue }
                     if raw {
                         pixels.setValue(value, at: to)
+                        continue
+                    }
+                    if mode.base == .hilite {
+                        if isBitmap ? value != 0 : source.color(for: value) != backColor { highlight(at: to) }
                         continue
                     }
                     guard let existing = pixels.color(at: to) else { continue }
