@@ -12,6 +12,9 @@ struct PortExtras {
     /// QDSwapPortTextFlags's; nil for the global ones.
     var textFlags: UInt32?
 
+    /// SetPortCustomXFerProc's.
+    var transfer: (proc: CustomXFerProcPtr?, flags: UInt32, refCon: UInt32) = (nil, 0, 0)
+
     nonisolated(unsafe) private static var all: [UnsafeMutableRawPointer: PortExtras] = [:]
 
     static subscript(port: GrafPtr) -> PortExtras {
