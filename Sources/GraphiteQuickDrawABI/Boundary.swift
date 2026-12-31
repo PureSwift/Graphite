@@ -17,6 +17,10 @@ enum QuickDrawError {
     static let none: Int16 = 0
     static let parameter: Int16 = -50
     static let resourceNotFound: Int16 = -192
+    static let unimplemented: Int16 = -4
+    /// kQDCursorAlreadyRegistered and kQDCursorNotRegistered.
+    static let cursorAlreadyRegistered: Int16 = -3952
+    static let cursorNotRegistered: Int16 = -3953
 }
 
 func succeed() { cquickdraw_set_error(QuickDrawError.none) }
