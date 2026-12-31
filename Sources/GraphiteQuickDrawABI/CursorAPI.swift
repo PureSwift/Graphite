@@ -5,7 +5,7 @@ import CQuickDraw
 import GraphiteCore
 import Graphite2D
 
-private enum Cursors {
+enum Cursors {
     nonisolated(unsafe) static var state = CursorState()
 }
 
