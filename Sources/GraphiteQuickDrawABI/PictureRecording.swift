@@ -180,6 +180,7 @@ final class PictureRecording {
                 write(0x001E)
                 hasDefaultHilite = true
             }
+            if LowMemory.isHighlighting { write(0x001C) }
             let fore = Graphite2D.RGBColor(record.color.pointee.rgbFgColor)
             if fore != foreColor { write(0x001A, bytes(fore)) }
             foreColor = fore
