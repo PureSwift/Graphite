@@ -53,6 +53,8 @@ public struct Picture {
         case backColor(RGBColor)
         case opColor(RGBColor)
         case highlightColor(RGBColor)
+        /// HiliteMode: the next drawing highlights where it would invert.
+        case highlightNext
         case textFont(Int16)
         case textFace(UInt8)
         case textSize(Int16)
@@ -125,6 +127,9 @@ public struct Picture {
             case .backColor(let color): port.backColor = color
             case .opColor(let color): port.opColor = color
             case .highlightColor(let color): port.highlightColor = color
+            case .highlightNext:
+                port.isHighlighting = true
+                continue
             case .textFont(let font): port.text.font = font
             case .textFace(let face): port.text.face = face
             case .textSize(let size): port.text.size = size
@@ -380,7 +385,8 @@ private struct Parser {
         case 0x17, 0x18, 0x19: return nil
         case 0x1A: return .foreColor(try color())
         case 0x1B: return .backColor(try color())
-        case 0x1C, 0x1E: return nil                                     // HiliteMode, DefHilite
+        case 0x1C: return .highlightNext
+        case 0x1E: return nil                                           // DefHilite
         case 0x1D: return .highlightColor(try color())
         case 0x1F: return .opColor(try color())
         case 0x20:
