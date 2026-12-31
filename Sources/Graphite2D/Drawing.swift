@@ -46,7 +46,7 @@ public extension Port {
     /// within the pixels.
     internal func draw(clipped area: Region, pattern: Pattern, mode: TransferMode) {
         guard let pixels, !area.isEmpty else { return }
-        let foreColor = inkColor
+        let foreColor = inkColor, mode = drawingMode(mode)
         // The fast case: one color copied over what is there.
         if mode.base == .patCopy, pattern.isSolid {
             let value = pixels.value(for: pattern.rows[0] == 0 ? backColor : foreColor)
@@ -61,6 +61,10 @@ public extension Port {
                     let place = point + patternOrigin
                     let own = pattern.tile?.color(at: place)
                     let isSet = own == nil ? pattern.isSet(at: place) : true
+                    if mode == .hilite {
+                        if isSet { highlight(at: point) }
+                        continue
+                    }
                     guard let existing = pixels.color(at: point) else { continue }
                     let color = mode.combine(isForeground: isSet, drawn: own ?? foreColor, existing: existing,
                                              fore: own ?? foreColor, back: backColor, opColor: opColor)
