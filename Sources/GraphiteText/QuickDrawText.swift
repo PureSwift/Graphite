@@ -253,7 +253,7 @@ public extension Port {
     /// the glyphs they surround.
     private func put(_ strip: Strip, cell: GraphiteCore.Rect, outlined: Bool, at origin: Point, in pixels: PixelBuffer) {
         let drawable = drawableRegion
-        let mode = text.mode.base
+        let mode = drawingMode(text.mode).base
         let inverted = mode.rawValue >= TransferMode.notSrcCopy.rawValue && mode.rawValue <= TransferMode.notSrcBic.rawValue
         let outside: TransferMode = mode == .srcCopy ? .srcOr : mode
         let bounds = GraphiteCore.Rect(top: min(cell.top, Int16(clamping: strip.top)), left: min(cell.left, Int16(clamping: strip.left)),
@@ -295,6 +295,7 @@ public extension Port {
             return
         }
         guard coverage >= 128 else { return }
+        if mode == .hilite { return highlight(at: point) }
         let color = mode.combine(isForeground: true, drawn: foreColor, existing: existing, fore: foreColor, back: backColor, opColor: opColor)
         pixels.setColor(color, at: point)
     }
