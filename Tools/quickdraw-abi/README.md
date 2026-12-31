@@ -13,6 +13,7 @@ program's records have the layout the library reads.
 | `Sources/CQuickDraw/include` | `Quickdraw.h` and `QuickDrawTypes.h`, generated from Retro68's MIT-licensed [Multiversal Interfaces](https://github.com/autc04/multiversal) (`LICENSE.multiversal`), not from Apple's headers |
 | `Sources/CQuickDraw/include/QuickdrawCarbon.h` | what Carbon added, written by hand from Apple's documentation; `Quickdraw.h` includes it |
 | `Sources/CQuickDraw/include/QuickdrawFonts.h` | the Font Manager's records and functions, written the same way; `QuickdrawCarbon.h` includes it |
+| `Sources/CQuickDraw/include/QuickdrawLowMemory.h` | the low-memory accessors and the cursors registered by name; `QuickdrawCarbon.h` includes it |
 | `Sources/CQuickDraw` | the generated stubs and export lists |
 | `Sources/GraphiteQuickDrawABI` | the functions written in Swift, one `@c @implementation` each |
 | `cmake/modules/GraphiteQuickDrawLibrary.cmake` | the library to install |
@@ -103,6 +104,14 @@ declared in `QuickdrawCarbon.h`.
   go through the machine's fonts and their families and read an 'sfnt' font's
   tables. Font 0 is Graphite's built-in system font; the others are the
   TrueType files `FontFinder` finds, with or without FreeType;
+- QuickDraw's `LM…` low-memory accessors. Clearing `HiliteMode`'s bit makes the
+  next drawing that would invert exchange the background and highlight colors;
+- cursors registered by name, from pixel maps of any depth. There is no display,
+  so they are kept and not shown, and the names of the system's cursors are the
+  library's own. The cursor component calls answer unimpErr, as Apple documents
+  that Mac OS X doesn't have them;
+- `GetPortCustomXFerProc` and `SetPortCustomXFerProc`, which keep a procedure
+  that drawing doesn't call yet;
 - `PackBits` and `UnpackBits`;
 - `New…UPP`, `Dispose…UPP` and `Invoke…UPP` for QuickDraw's routine types: a
   UPP is the routine's own address.
@@ -118,11 +127,9 @@ and antialiasing are kept and given back, and change nothing.
 ## What is left out
 
 - Core Graphics (`QDBeginCGContext`, `CreateCGContextForPort`, `QDPict…`),
-  ColorSync, and `CreateNewPortForCGDisplayID`;
-- cursors by name, from pixel maps or scaled, and `QDDisplayWaitCursor`;
-- the `LM…` low-memory accessors;
+  and ColorSync;
 - `RgnToHandle` and `HandleToRgn`, as there are no Memory Manager handles;
-- `GetPortCustomXFerProc`, `SetPortCustomXFerProc` and `StandardGlyphs`;
+- `StandardGlyphs`;
 - `FMActivateFonts`, `FMDeactivateFonts` and `FMGetFontContainer`, which take
   the File Manager's records, and
   `FMFontGetCGFontRefFromFontFamilyInstance`;
