@@ -341,6 +341,57 @@ private final class TestDialogHost: DialogHost {
         #expect(dialog.window?.contentBounds.right == 295)
     }
 
+    @Test func insertingAndRemovingItemsRenumbersWhatTheyHave() throws {
+        let manager = WindowManager(quickDraw: QuickDraw(screens: [GraphicsDevice.screen(width: 640, height: 480)]))
+        let dialog = Dialog(kind: .modeless, bounds: Rect(top: 40, left: 40, bottom: 140, right: 240), items: [
+            DialogItem(bounds: Rect(top: 10, left: 10, bottom: 30, right: 80), kind: .button, text: "One"),
+            DialogItem(bounds: Rect(top: 40, left: 10, bottom: 60, right: 80), kind: .button, text: "Two"),
+            DialogItem(bounds: Rect(top: 70, left: 10, bottom: 90, right: 80), kind: .editText, text: "Three")
+        ])
+        try dialog.attach(to: manager)
+        dialog.defaultItem = 1
+        dialog.cancelItem = 2
+        dialog.hideItem(2)
+        let second = try #require(dialog.control(of: 2))
+        #expect(dialog.keyboardFocus == 3)
+
+        try dialog.insert(DialogItem(bounds: Rect(top: 0, left: 100, bottom: 20, right: 180), kind: .checkBox, text: "New"), after: 1)
+        #expect(dialog.count == 4)
+        #expect(dialog.item(2)?.text == "New")
+        #expect(dialog.control(of: 2)?.kind == .checkBox)
+        #expect(dialog.control(of: 3) === second)
+        #expect(dialog.hiddenItems == [3])
+        #expect(dialog.defaultItem == 1)
+        #expect(dialog.cancelItem == 3)
+        #expect(dialog.keyboardFocus == 4)
+
+        try dialog.insert(DialogItem(bounds: Rect(top: 0, left: 0, bottom: 5, right: 5), kind: .staticText, text: "First"), after: 0)
+        #expect(dialog.item(1)?.text == "First")
+        #expect(dialog.defaultItem == 2)
+        #expect(dialog.control(of: 4) === second)
+
+        // The first three go: the static text, the default button and the check box.
+        try dialog.removeItems(from: 1, count: 3)
+        #expect(dialog.count == 2)
+        #expect(dialog.item(1)?.text == "Two")
+        #expect(dialog.control(of: 1) === second)
+        #expect(dialog.controlList.controls.count == 1)
+        #expect(dialog.hiddenItems == [1])
+        #expect(dialog.defaultItem == 0)
+        #expect(dialog.cancelItem == 1)
+        #expect(dialog.keyboardFocus == 2)
+
+        try dialog.removeItems(from: 2, count: 1)
+        #expect(dialog.keyboardFocus == nil)
+        try dialog.removeItems(from: 1, count: 0)
+        #expect(dialog.count == 1)
+        #expect(throws: MacError.parameter) { try dialog.insert(DialogItem(bounds: Rect(top: 0, left: 0, bottom: 1, right: 1), kind: .staticText, text: ""), after: 2) }
+        #expect(throws: MacError.parameter) { try dialog.insert(DialogItem(bounds: Rect(top: 0, left: 0, bottom: 1, right: 1), kind: .staticText, text: ""), after: -1) }
+        #expect(throws: MacError.parameter) { try dialog.removeItems(from: 0, count: 1) }
+        #expect(throws: MacError.parameter) { try dialog.removeItems(from: 1, count: 2) }
+        #expect(throws: MacError.parameter) { try dialog.removeItems(from: 1, count: -1) }
+    }
+
     @Test func resourcePositionAndInitialFocus() throws {
         let manager = WindowManager(quickDraw: QuickDraw(screens: [GraphicsDevice.screen(width: 640, height: 480)]))
         let dialog = Dialog(kind: .modal, bounds: Rect(top: 0, left: 0, bottom: 100, right: 200), items: [
