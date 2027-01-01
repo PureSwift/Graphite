@@ -97,20 +97,28 @@ public struct ATSUTypesetter: Sendable {
         public var glyphs: Range<Int>
         /// Each glyph's left edge, and the line's end after them.
         public var positions: [Double]
+        /// How far above the baseline each glyph is moved; none for on it.
+        public var rises: [Double] = []
         public var ascent: Double
         public var descent: Double
         /// From the first line's baseline, down.
         public var baseline: Double
+
+        /// The whole pixels a glyph, by its index in the text, is moved up.
+        func rise(ofGlyph index: Int) -> Int {
+            let local = index - glyphs.lowerBound
+            return rises.indices.contains(local) ? Int(rises[local].rounded()) : 0
+        }
     }
 
     public let characters: [UInt16]
     /// The characters of `characters` the layout is of.
     public let range: Range<Int>
-    public let runs: [Run]
+    public internal(set) var runs: [Run]
     /// Tab stops from a line's start.
     public let tabs: [Double]
-    public private(set) var glyphs: [Glyph] = []
-    public private(set) var lines: [Line] = []
+    public internal(set) var glyphs: [Glyph] = []
+    public internal(set) var lines: [Line] = []
 
     /// The text's characters `range` set in runs, which cover it (any of it
     /// they don't is in the first), in lines starting at the soft breaks.
@@ -276,7 +284,7 @@ public struct ATSUTypesetter: Sendable {
                 guard let metrics = font.face.glyphMetrics(for: scalar, size: pixels), metrics.hasInk else { continue }
                 // Each edge outward to a whole pixel, as the glyph's image has it.
                 let x = origin.x + Int(line.positions[index - line.glyphs.lowerBound].rounded(.down))
-                let baseline = origin.y + Int(line.baseline)
+                let baseline = origin.y + Int(line.baseline) - line.rise(ofGlyph: index)
                 let glyphBox = (top: baseline - Int(metrics.top.rounded(.up)), left: x + Int(metrics.leftSideBearing.rounded(.down)),
                                 bottom: baseline - Int((metrics.top - metrics.height).rounded(.down)),
                                 right: x + Int((metrics.leftSideBearing + metrics.width).rounded(.up)))
