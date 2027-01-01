@@ -3,7 +3,7 @@
 /// since a notification routine can itself register or remove a listener.
 public struct DisplayNotifications: Sendable {
     public enum Message: Int16, Sendable {
-        case installed = 1, changed = 2, removed = 3, preparing = 4
+        case installed = 1, changed = 2, removed = 3, preparing = 4, dependents = 6
     }
 
     public struct Listener: Equatable, Sendable {
