@@ -57,6 +57,7 @@ function(graphite_add_quickdraw_library)
     ${source_dir}/CQuickDraw/include/QuickdrawCarbon.h
     ${source_dir}/CQuickDraw/include/QuickdrawFonts.h
     ${source_dir}/CQuickDraw/include/QuickdrawLowMemory.h
+    ${source_dir}/CQuickDraw/include/QuickdrawDisplays.h
     ${source_dir}/CQuickDraw/include/QuickDrawTypes.h
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/QuickDraw)
 endfunction()
