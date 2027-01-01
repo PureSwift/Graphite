@@ -81,6 +81,12 @@ public struct IconPlot {
     public var bounds: Rect
 
     public var image: PixelBuffer
+
+    /// A plot of pixels, ARGB with the mask as alpha, at a place in a port.
+    public init(bounds: Rect, image: PixelBuffer) {
+        self.bounds = bounds
+        self.image = image
+    }
 }
 
 /// Plotting and hit testing icons whose members come from `data`: a
