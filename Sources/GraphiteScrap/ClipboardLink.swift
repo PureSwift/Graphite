@@ -40,21 +40,22 @@ public enum ClipboardLink {
             }
             guard let identifier = FlavorIdentifier.identifier(ofType: flavor.type) else { return }
             if keptPromise {
-                guard !contents.items.isEmpty, contents.lent.contains(identifier),
+                guard let item = contents.items.first?.identifier,
+                      contents.lent.contains(PasteboardContents.Place(item: item, flavor: identifier)),
                       let at = contents.items[0].flavors.firstIndex(where: { $0.type == identifier }) else { return }
                 contents.items[0].flavors[at].bytes = flavor.bytes
-                contents.lent.remove(identifier)
+                contents.lent.remove(PasteboardContents.Place(item: item, flavor: identifier))
                 return
             }
             if contents.items.isEmpty { contents.items.append(PasteboardContents.Item(identifier: scrapItem, flavors: [])) }
             guard !contents.items[0].flavors.contains(where: { $0.type == identifier }) else { return }
             let flags = flavor.flags & sharedFlags | (flavor.isPromised ? Pasteboard.promisedFlag : 0)
             contents.items[0].flavors.append(PasteboardContents.Flavor(type: identifier, bytes: flavor.bytes, flags: flags))
-            if flavor.isPromised { contents.lent.insert(identifier) }
+            if flavor.isPromised { contents.lent.insert(PasteboardContents.Place(item: contents.items[0].identifier, flavor: identifier)) }
             contents.changeCount += 1
         }
-        contents.askLender = { [weak scrap] identifier in
-            guard let scrap, let type = FlavorIdentifier.type(ofIdentifier: identifier) else { return }
+        contents.askLender = { [weak scrap] place in
+            guard let scrap, let type = FlavorIdentifier.type(ofIdentifier: place.flavor) else { return }
             // The scrap's keeper puts the flavor, which comes back through `changed`.
             _ = try? scrap.flavor(type)
         }

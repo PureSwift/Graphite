@@ -103,6 +103,10 @@ public struct Drag: Sendable {
         return items[index - 1].reference
     }
 
+    /// Takes every item away, as when the pasteboard a drag contains is
+    /// cleared. Where the drag is stays as it was.
+    public mutating func removeItems() { items = [] }
+
     /// Adds a flavor to an item, making the item if no item has the
     /// reference number. Nil data is a promise, to be supplied when asked
     /// for.

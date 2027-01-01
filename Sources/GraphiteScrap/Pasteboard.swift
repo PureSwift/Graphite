@@ -62,10 +62,16 @@ final class PasteboardContents {
     /// or a flavor of an item was put, new or as the bytes of a promise.
     var changed: ((_ put: (item: UInt, flavor: Flavor)?, _ keptPromise: Bool) -> Void)?
 
-    /// The promised flavors of the first item that a linked scrap's keeper
-    /// keeps, and what asks it to.
-    var lent: Set<String> = []
-    var askLender: ((String) -> Void)?
+    /// A flavor of an item.
+    struct Place: Hashable {
+        var item: UInt
+        var flavor: String
+    }
+
+    /// The promised flavors that what the contents are linked to keeps (a
+    /// scrap's keeper, a drag's sender), and what asks it to.
+    var lent: Set<Place> = []
+    var askLender: ((Place) -> Void)?
 
     func index(of item: UInt) -> Int? { items.firstIndex { $0.identifier == item } }
 
@@ -93,10 +99,11 @@ final class PasteboardContents {
         return wanted.bytes(source.text(bytes))
     }
 
-    /// Asks for a promised flavor's bytes: the linked scrap for what it
-    /// promised, or else the owner's keeper.
+    /// Asks for a promised flavor's bytes: what the contents are linked to
+    /// for what it promised, or else the owner's keeper.
     func keepPromise(item: UInt, flavor: String) {
-        if items.first?.identifier == item, lent.contains(flavor) { askLender?(flavor) } else { keeper?(item, flavor) }
+        let place = Place(item: item, flavor: flavor)
+        if lent.contains(place) { askLender?(place) } else { keeper?(item, flavor) }
     }
 
     /// The places of the flavors still promised.
@@ -298,7 +305,7 @@ public final class Pasteboard {
         }
         guard contents.items[index].flavors[existing].bytes == nil, let bytes else { throw .duplicateFlavor }
         contents.items[index].flavors[existing].bytes = bytes
-        if index == 0 { contents.lent.remove(flavor) }
+        contents.lent.remove(PasteboardContents.Place(item: item, flavor: flavor))
         contents.changed?((item, contents.items[index].flavors[existing]), true)
     }
 
