@@ -221,6 +221,7 @@ private struct Player {
             RGBBackColor(&color)
         case .opColor(let color): record.variables?.pointee.opColor = color.c
         case .highlightColor(let color): record.variables?.pointee.hiliteColor = color.c
+        case .highlightNext: LowMemory.hiliteMode &= ~LowMemory.highlightBit
         case .textFont(let font): record.txFont = font
         case .textFace(let face): record.txFace = face
         case .textSize(let size): record.txSize = size

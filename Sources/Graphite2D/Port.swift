@@ -94,6 +94,9 @@ public final class Port {
     /// HiliteColor.
     public var highlightColor = RGBColor(red: 0x0000, green: 0x0000, blue: 0x0000)
 
+    /// HiliteMode's bit is clear: what would invert highlights instead.
+    public var isHighlighting = false
+
     /// BackPat and FillPat's last patterns.
     public var backPattern: Pattern = .white
     public var fillPattern: Pattern = .black

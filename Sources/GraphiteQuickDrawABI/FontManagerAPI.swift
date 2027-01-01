@@ -8,7 +8,7 @@ import CQuickDraw
 import GraphiteCore
 import GraphiteText
 
-private enum FontCalls {
+enum FontCalls {
 
     static let manager = FontManager(fonts: Fonts.registry)
 

@@ -23,6 +23,43 @@ public func CreateNewPort() -> CGrafPtr? {
     return port
 }
 
+/// The screen's number as a CGDirectDisplayID: it is the only display.
+private let screenDisplay: UInt32 = 1
+
+/// CreateNewPort over a display's device. There is one, which is also what an
+/// unknown number gives.
+@c @implementation
+public func CreateNewPortForCGDisplayID(_ inCGDisplayID: UInt32) -> CGrafPtr? {
+    let device = Devices.current
+    Devices.current = Devices.main
+    defer { Devices.current = device }
+    return CreateNewPort()
+}
+
+/// 0 for a device that isn't a display.
+@c @implementation
+public func QDGetCGDirectDisplayID(_ inGDevice: GDHandle?) -> UInt32 { inGDevice == Devices.main ? screenDisplay : 0 }
+
+/// The procedure is kept for the port and given back; drawing in the
+/// customXFer mode doesn't call it.
+@c @implementation
+public func SetPortCustomXFerProc(_ port: CGrafPtr?, _ proc: CustomXFerProcPtr?, _ flags: UInt32, _ refCon: UInt32) -> Int16 {
+    guard let port else { return QuickDrawError.parameter }
+    PortExtras[GrafPtr(OpaquePointer(port))].transfer = (proc, flags, refCon)
+    return QuickDrawError.none
+}
+
+@c @implementation
+public func GetPortCustomXFerProc(_ port: CGrafPtr?, _ proc: UnsafeMutablePointer<CustomXFerProcPtr?>?,
+                                  _ flags: UnsafeMutablePointer<UInt32>?, _ refCon: UnsafeMutablePointer<UInt32>?) -> Int16 {
+    guard let port else { return QuickDrawError.parameter }
+    let transfer = PortExtras[GrafPtr(OpaquePointer(port))].transfer
+    proc?.pointee = transfer.proc
+    flags?.pointee = transfer.flags
+    refCon?.pointee = transfer.refCon
+    return QuickDrawError.none
+}
+
 /// Only a port CreateNewPort made.
 @c @implementation
 public func DisposePort(_ port: CGrafPtr?) {

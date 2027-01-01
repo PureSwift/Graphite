@@ -12,6 +12,10 @@ public struct CursorState: Hashable, Sendable {
     /// HideCursor calls not yet matched by ShowCursor.
     public private(set) var hideCount = 0
 
+    /// QDDisplayWaitCursor calls that asked for the wait cursor and are not
+    /// yet matched by ones that let it go.
+    public private(set) var waitCount = 0
+
     private var named: [String: Cursor] = [:]
 
     public init() {}
@@ -39,6 +43,15 @@ public struct CursorState: Hashable, Sendable {
         if hideCount > 0 { hideCount -= 1 }
     }
 
+    /// QDDisplayWaitCursor: shows the wait cursor over any other, or takes
+    /// back one such call. Calls nest.
+    public mutating func displayWait(_ isForced: Bool) {
+        if isForced { waitCount += 1 } else if waitCount > 0 { waitCount -= 1 }
+    }
+
+    /// QDIsNamedPixMapCursorRegistered.
+    public func isRegistered(_ name: String) -> Bool { named[name] != nil }
+
     /// QDRegisterNamedPixMapCursor: a cursor of 32-bit ARGB pixels, kept
     /// under a name; a name used before is replaced. The pixels are copied,
     /// as the program goes on to free its world.
@@ -52,6 +65,12 @@ public struct CursorState: Hashable, Sendable {
             }
         }
         named[name] = Cursor(data: [], mask: [], hotSpot: hotSpot, colorImage: image, colorWidth: pixels.width)
+    }
+
+    /// The same for a cursor already read, of any kind.
+    public mutating func register(_ cursor: Cursor, name: String) throws(MacError) {
+        guard !name.isEmpty else { throw .parameter }
+        named[name] = cursor
     }
 
     /// QDSetNamedPixMapCursor.

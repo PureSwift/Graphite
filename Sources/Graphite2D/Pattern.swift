@@ -112,7 +112,7 @@ public struct TransferMode: RawRepresentable, Hashable, Sendable {
     public var invertsSource: Bool { (booleanOperation ?? 0) >= 4 }
 
     /// Combines a drawn color with the one there, for every mode but hilite,
-    /// which needs the port's highlight color, and grayishTextOr, which is
+    /// which needs the port's highlight color (Port.highlight(at:)), and grayishTextOr, which is
     /// srcOr here. `isForeground` is whether the source or pattern bit there
     /// is set; `fore`, `back` and `opColor` are the port's.
     public func combine(isForeground: Bool, drawn: RGBColor, existing: RGBColor,

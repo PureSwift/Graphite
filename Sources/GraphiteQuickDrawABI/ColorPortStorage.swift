@@ -229,7 +229,7 @@ enum ColorPorts {
         let variables = newByteHandle([UInt8](repeating: 0, count: 32))
         UnsafeMutableRawPointer(variables.pointee!).storeBytes(
             of: CGrafVariables(opColor: Graphite2D.RGBColor.black.c,
-                               hiliteColor: Graphite2D.RGBColor(red: 0xCCCC, green: 0xCCCC, blue: 0xFFFF).c),
+                               hiliteColor: LowMemory.hiliteColor),
             as: CGrafVariables.self)
         let owned = Owned(map: ownsMap ? map : nil, background: PixPats.bits(.white), pen: PixPats.bits(.black),
                           fill: PixPats.bits(.black), variables: variables)

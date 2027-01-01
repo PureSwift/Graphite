@@ -114,7 +114,7 @@ public func StdRect(_ v: Int8, _ rp: UnsafePointer<CQuickDraw.Rect>?) {
     guard let (verb, record) = standard(v), let rp else { return fail() }
     let rect = GraphiteCore.Rect(rp.pointee)
     recording(record)?.rect(verb, rect, record)
-    drawing { $0.perform(operation(verb, record), rect: rect) }
+    painting { $0.perform(operation(verb, record), rect: rect) }
 }
 
 @c @implementation
@@ -122,7 +122,7 @@ public func StdRRect(_ verb: Int8, _ r: UnsafePointer<CQuickDraw.Rect>?, _ width
     guard let (verb, record) = standard(verb), let r else { return fail() }
     let rect = GraphiteCore.Rect(r.pointee)
     recording(record)?.roundRect(verb, rect, width, height, record)
-    drawing { $0.perform(operation(verb, record), roundRect: rect, ovalWidth: width, ovalHeight: height) }
+    painting { $0.perform(operation(verb, record), roundRect: rect, ovalWidth: width, ovalHeight: height) }
 }
 
 @c @implementation
@@ -130,7 +130,7 @@ public func StdOval(_ v: Int8, _ rp: UnsafePointer<CQuickDraw.Rect>?) {
     guard let (verb, record) = standard(v), let rp else { return fail() }
     let rect = GraphiteCore.Rect(rp.pointee)
     recording(record)?.oval(verb, rect, record)
-    drawing { $0.perform(operation(verb, record), oval: rect) }
+    painting { $0.perform(operation(verb, record), oval: rect) }
 }
 
 @c @implementation
@@ -138,21 +138,21 @@ public func StdArc(_ verb: Int8, _ r: UnsafePointer<CQuickDraw.Rect>?, _ starta:
     guard let (verb, record) = standard(verb), let r else { return fail() }
     let rect = GraphiteCore.Rect(r.pointee)
     recording(record)?.arc(verb, rect, starta, arca, record)
-    drawing { $0.perform(operation(verb, record), arc: rect, startAngle: starta, arcAngle: arca) }
+    painting { $0.perform(operation(verb, record), arc: rect, startAngle: starta, arcAngle: arca) }
 }
 
 @c @implementation
 public func StdPoly(_ verb: Int8, _ ph: PolyHandle?) {
     guard let (verb, record) = standard(verb), let ph, let polygon = PolygonStorage.load(ph) else { return fail() }
     recording(record)?.polygon(verb, polygon, record)
-    drawing { $0.perform(operation(verb, record), polygon: polygon) }
+    painting { $0.perform(operation(verb, record), polygon: polygon) }
 }
 
 @c @implementation
 public func StdRgn(_ verb: Int8, _ rgn: RgnHandle?) {
     guard let (verb, record) = standard(verb), let rgn, let region = RegionStorage.load(rgn) else { return fail() }
     recording(record)?.region(verb, region, record)
-    drawing { $0.perform(operation(verb, record), region: region) }
+    painting { $0.perform(operation(verb, record), region: region) }
 }
 
 @c @implementation
@@ -160,7 +160,7 @@ public func StdLine(_ p: CQuickDraw.Point) {
     guard let record = currentPort() else { return }
     let end = GraphiteCore.Point(p)
     recording(record)?.line(from: GraphiteCore.Point(record.pnLoc), to: end, record)
-    drawing { $0.line(to: end) }
+    painting { $0.line(to: end) }
 }
 
 /// A size of zero is the system font's 12 points.
@@ -183,7 +183,7 @@ public func StdText(_ n: Int16, _ textbufp: UnsafeMutablePointer<CChar>?, _ num:
     // The width comes from the measuring procedure, as the program's own may
     // want to see it.
     _ = measuredWidth(n, textbufp)
-    drawing { $0.drawText(macRoman: characters, fonts: Fonts.registry) }
+    painting { $0.drawText(macRoman: characters, fonts: Fonts.registry) }
     record.txSize = size
 }
 
@@ -218,7 +218,7 @@ public func StdBits(_ srcbmp: UnsafePointer<CQuickDraw.BitMap>?, _ srcrp: Unsafe
     recording(record)?.bits(source, from, to, mode, region, record)
     // CopyBits draws nothing while the pen is hidden.
     guard record.pnVis >= 0 else { return }
-    drawing { $0.copyBits(from: source, sourceRect: from, destinationRect: to, mode: TransferMode(rawValue: mode), mask: region) }
+    painting { $0.copyBits(from: source, sourceRect: from, destinationRect: to, mode: TransferMode(rawValue: mode), mask: region) }
 }
 
 @c @implementation

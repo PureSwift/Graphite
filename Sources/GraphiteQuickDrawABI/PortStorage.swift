@@ -142,6 +142,7 @@ func enginePort(_ record: PortRef) -> Graphite2D.Port {
                                         mode: TransferMode(rawValue: record.txMode), spaceExtra: GraphiteCore.Fixed(rawValue: record.spExtra),
                                         characterExtra: record.characterExtra)
     port.patternOrigin = PortExtras[record.pointer].patternOrigin
+    port.isHighlighting = LowMemory.isHighlighting
     if record.isColor {
         port.foreColor = Graphite2D.RGBColor(record.color.pointee.rgbFgColor)
         port.backColor = Graphite2D.RGBColor(record.color.pointee.rgbBkColor)
@@ -172,6 +173,13 @@ func drawing(_ draw: (Graphite2D.Port) -> Void) {
     recordings.region = port.regionRecording
     recordings.polygon = port.openPolygon.map { ($0, recordings.polygon?.handle) }
     Recordings[record.pointer] = recordings
+}
+
+/// Draws a shape, a line, text or an image, after which HiliteMode's bit is
+/// set again.
+func painting(_ draw: (Graphite2D.Port) -> Void) {
+    drawing(draw)
+    LowMemory.endHighlighting()
 }
 
 /// Changes the current port's rectangles and visible region as the engine
