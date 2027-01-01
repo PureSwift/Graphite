@@ -102,3 +102,17 @@ import Testing
     #expect(messages(tracker.finish()) == ["w1:4:1", "w1:5:1"])
     #expect(messages(tracker.finish()).isEmpty)
 }
+
+@Test func removingADragsItemsKeepsWhereItIs() throws {
+    var drag = Drag()
+    drag.begin(at: Point(v: 10, h: 20), modifiers: 0)
+    try drag.addFlavor(item: 7, type: "TEXT", data: [1], flags: [])
+    try drag.addFlavor(item: 8, type: "PICT", data: nil, flags: [])
+    drag.removeItems()
+    #expect(drag.itemCount == 0)
+    #expect(throws: DragError.badItem) { try drag.flavorCount(item: 7) }
+    #expect(drag.origin == Point(v: 10, h: 20))
+    // An item's number can be used again.
+    try drag.addFlavor(item: 7, type: "TEXT", data: [2], flags: [])
+    #expect(try drag.flavorData(item: 7, type: "TEXT", offset: 0, count: 4) == [2])
+}
