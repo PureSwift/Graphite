@@ -152,6 +152,10 @@ public struct FileBrowser: Sendable {
     /// is; volumes are always listed.
     public var filtersFolders = false { didSet { rebuild() } }
 
+    /// Whether the desktop lists the desktop folder's items after the
+    /// volumes: not where only a volume can be chosen.
+    public var listsDesktopItems = true { didSet { rebuild() } }
+
     /// Whether an item the filter refuses is listed dimmed, where it can't
     /// be selected, as Navigation Services lists it, and not left out, as
     /// Standard File leaves it.
@@ -201,7 +205,7 @@ public extension FileBrowser {
         switch location {
         case .desktop:
             var rows = volumes.map(entry(of:))
-            if let desktopFolder { rows += items(inFolder: desktopFolder) }
+            if listsDesktopItems, let desktopFolder { rows += items(inFolder: desktopFolder) }
             entries = rows
         case .folder(let path):
             entries = items(inFolder: path)
