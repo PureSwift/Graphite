@@ -142,4 +142,50 @@ public struct Cursor: Hashable, Sendable {
                0xFFC0, 0xFFE0, 0xFE00, 0xEF00, 0xCF00, 0x8780, 0x0780, 0x0380],
         hotSpot: Point(v: 1, h: 1)
     )
+
+    /// iBeamCursor, the System file's 'CURS' 1: for text. It has no mask, so it inverts what is under it.
+    public static let iBeam = Cursor(
+        data: [0x0C60, 0x0280, 0x0100, 0x0100, 0x0100, 0x0100, 0x0100, 0x0100,
+               0x0100, 0x0100, 0x0100, 0x0100, 0x0100, 0x0100, 0x0280, 0x0C60],
+        mask: [UInt16](repeating: 0, count: 16),
+        hotSpot: Point(v: 4, h: 7)
+    )
+
+    /// crossCursor, 'CURS' 2: for drawing. It has no mask either.
+    public static let cross = Cursor(
+        data: [0x0400, 0x0400, 0x0400, 0x0400, 0x0400, 0xFFE0, 0x0400, 0x0400,
+               0x0400, 0x0400, 0x0400, 0x0400, 0x0000, 0x0000, 0x0000, 0x0000],
+        mask: [UInt16](repeating: 0, count: 16),
+        hotSpot: Point(v: 5, h: 5)
+    )
+
+    /// plusCursor, 'CURS' 3: for selecting cells.
+    public static let plus = Cursor(
+        data: [0x0000, 0x07C0, 0x0460, 0x0460, 0x0460, 0x7C7C, 0x4386, 0x4286,
+               0x4386, 0x7C7E, 0x3C7E, 0x0460, 0x0460, 0x07E0, 0x03E0, 0x0000],
+        mask: [0x0FC0, 0x0FE0, 0x0FF0, 0x0FF0, 0xFFFF, 0xFFFE, 0xFC7F, 0xFC7F,
+               0xFC7F, 0xFFFF, 0x7FFF, 0x7FFF, 0x0FF0, 0x0FF0, 0x07F0, 0x03E0],
+        hotSpot: Point(v: 8, h: 8)
+    )
+
+    /// watchCursor, 'CURS' 4: for a wait.
+    public static let watch = Cursor(
+        data: [0x3F00, 0x3F00, 0x3F00, 0x3F00, 0x4080, 0x8440, 0x8440, 0x8460,
+               0x9C60, 0x8040, 0x8040, 0x4080, 0x3F00, 0x3F00, 0x3F00, 0x3F00],
+        mask: [0x3F00, 0x3F00, 0x3F00, 0x3F00, 0x7F80, 0xFFC0, 0xFFC0, 0xFFC0,
+               0xFFC0, 0xFFC0, 0xFFC0, 0x7F80, 0x3F00, 0x3F00, 0x3F00, 0x3F00],
+        hotSpot: Point(v: 8, h: 8)
+    )
+
+    /// The cursor the System file has under a 'CURS' ID, which GetCursor finds when a program's own
+    /// files have none: 1 to 4, as Mac OS 9.2.2 has them.
+    public static func system(id: Int16) -> Cursor? {
+        switch id {
+        case 1: iBeam
+        case 2: cross
+        case 3: plus
+        case 4: watch
+        default: nil
+        }
+    }
 }
