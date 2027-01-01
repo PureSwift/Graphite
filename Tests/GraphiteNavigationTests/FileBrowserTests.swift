@@ -229,4 +229,48 @@ import GraphiteNavigation
         #expect(browser.names == ["Drafts", "Letter", "Notes", "Picture", "Reports"])
         #expect(throws: MacError.duplicateFileName) { try browser.makeFolder(named: "reports") }
     }
+
+    @Test func arrowKeysMoveTheSelection() throws {
+        let tree = PickerTree()
+        var browser = tree.browser()
+        #expect(browser.names == ["Drafts", "Letter", "Notes", "Picture"])
+        // With nothing selected, down takes the first row and up the last.
+        let moved1 = browser.selectNext()
+        #expect(moved1)
+        #expect(browser.selection == [0])
+        browser.deselectAll()
+        let moved2 = browser.selectNext(forward: false)
+        #expect(moved2)
+        #expect(browser.selection == [3])
+        // At an end the selection stays.
+        let moved3 = browser.selectNext()
+        #expect(!moved3)
+        #expect(browser.selection == [3])
+        let moved4 = browser.selectNext(forward: false)
+        #expect(moved4)
+        #expect(browser.selection == [2])
+        try browser.select(0)
+        let moved5 = browser.selectNext(forward: false)
+        #expect(!moved5)
+        #expect(browser.selection == [0])
+        // From several rows, down goes on from the last and up from the first.
+        browser.allowsMultipleSelection = true
+        try browser.select(1)
+        try browser.select(2, extending: true)
+        let moved6 = browser.selectNext()
+        #expect(moved6)
+        #expect(browser.selection == [3])
+        try browser.select(1)
+        try browser.select(2, extending: true)
+        let moved7 = browser.selectNext(forward: false)
+        #expect(moved7)
+        #expect(browser.selection == [0])
+        // Dimmed rows are passed over: a save dialog's files.
+        browser.files = .dimmed
+        let moved8 = browser.selectNext()
+        #expect(moved8)
+        #expect(browser.selectedEntry?.name == "Drafts")
+        let moved9 = browser.selectNext()
+        #expect(!moved9)
+    }
 }
