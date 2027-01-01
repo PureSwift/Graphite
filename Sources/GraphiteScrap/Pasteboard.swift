@@ -58,7 +58,22 @@ final class PasteboardContents {
     var keeper: Pasteboard.PromiseKeeper?
     var pasteLocation: String?
 
+    /// What a clipboard link is told of: the contents were cleared (nil),
+    /// or a flavor of an item was put, new or as the bytes of a promise.
+    var changed: ((_ put: (item: UInt, flavor: Flavor)?, _ keptPromise: Bool) -> Void)?
+
+    /// The promised flavors of the first item that a linked scrap's keeper
+    /// keeps, and what asks it to.
+    var lent: Set<String> = []
+    var askLender: ((String) -> Void)?
+
     func index(of item: UInt) -> Int? { items.firstIndex { $0.identifier == item } }
+
+    /// Asks for a promised flavor's bytes: the linked scrap for what it
+    /// promised, or else the owner's keeper.
+    func keepPromise(item: UInt, flavor: String) {
+        if items.first?.identifier == item, lent.contains(flavor) { askLender?(flavor) } else { keeper?(item, flavor) }
+    }
 
     /// The places of the flavors still promised.
     var promised: [(item: UInt, flavor: String)] {
@@ -87,6 +102,11 @@ public final class PasteboardStore: @unchecked Sendable {
         if let found = named[name] { return found }
         let made = PasteboardContents()
         named[name] = made
+        // The program's clipboard is one, whichever way it is reached, and so is what it last searched for.
+        if self === PasteboardStore.shared {
+            if name == PasteboardStore.clipboard { _ = ScrapRegistry.shared.clipboard }
+            if name == PasteboardStore.find { _ = ScrapRegistry.shared.scrap(named: Scrap.findName) }
+        }
         return made
     }
 
@@ -165,11 +185,13 @@ public final class Pasteboard {
     /// them. Promises nobody asked for are dropped with them.
     public func clear() {
         contents.items = []
+        contents.lent = []
         contents.pasteLocation = nil
         contents.owner = self
         contents.keeper = promiseKeeper
         contents.changeCount += 1
         synchronizedChangeCount = contents.changeCount
+        contents.changed?(nil, false)
     }
 
     private func synchronized() throws(PasteboardError) {
@@ -215,7 +237,7 @@ public final class Pasteboard {
         let index = try self.item(item)
         guard let found = contents.items[index].flavors.first(where: { $0.type == flavor }) else { throw .badFlavor }
         if let bytes = found.bytes { return bytes }
-        contents.keeper?(item, flavor)
+        contents.keepPromise(item: item, flavor: flavor)
         // The keeper may have changed the items.
         guard let kept = contents.index(of: item),
               let bytes = contents.items[kept].flavors.first(where: { $0.type == flavor })?.bytes else { throw .badFlavor }
@@ -231,14 +253,18 @@ public final class Pasteboard {
         let made = PasteboardContents.Flavor(type: flavor, bytes: bytes, flags: bytes == nil ? flags | Pasteboard.promisedFlag : flags)
         guard let index = contents.index(of: item) else {
             contents.items.append(PasteboardContents.Item(identifier: item, flavors: [made]))
+            contents.changed?((item, made), false)
             return
         }
         guard let existing = contents.items[index].flavors.firstIndex(where: { $0.type == flavor }) else {
             contents.items[index].flavors.append(made)
+            contents.changed?((item, made), false)
             return
         }
         guard contents.items[index].flavors[existing].bytes == nil, let bytes else { throw .duplicateFlavor }
         contents.items[index].flavors[existing].bytes = bytes
+        if index == 0 { contents.lent.remove(flavor) }
+        contents.changed?((item, contents.items[index].flavors[existing]), true)
     }
 
     /// PasteboardResolvePromises: the owner's keeper is asked for every
@@ -246,8 +272,7 @@ public final class Pasteboard {
     public func resolvePromises() { Pasteboard.resolvePromises(of: contents) }
 
     static func resolvePromises(of contents: PasteboardContents) {
-        guard let keeper = contents.keeper else { return }
-        for (item, flavor) in contents.promised { keeper(item, flavor) }
+        for (item, flavor) in contents.promised { contents.keepPromise(item: item, flavor: flavor) }
     }
 
     /// PasteboardSetPasteLocation and PasteboardCopyPasteLocation: where

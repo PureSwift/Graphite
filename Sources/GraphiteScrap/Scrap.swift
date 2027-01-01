@@ -84,12 +84,41 @@ public final class Scrap {
     /// answers a result code; it should put the flavor before answering.
     public var promiseKeeper: ((UInt32) -> Int32)?
 
+    /// What a clipboard link is told of: the scrap was cleared (nil), or a
+    /// flavor was put, new or as the bytes of a promise.
+    var changed: ((_ flavor: ScrapFlavor?, _ keptPromise: Bool) -> Void)?
+
+    /// The promised flavors that a linked pasteboard's owner keeps, and
+    /// what asks it to.
+    var lent: Set<UInt32> = []
+    var askLender: ((UInt32) -> Void)?
+
     public init(name: String) { self.name = name }
 
     /// Empties the scrap, its promise keeper with it.
     public func clear() {
+        empty()
+        changed?(nil, false)
+    }
+
+    /// Emptied, without telling a link.
+    func empty() {
         flavors = []
         promiseKeeper = nil
+        lent = []
+    }
+
+    /// A flavor from a linked pasteboard: new, promised by that side's
+    /// owner, or the bytes of what it promised. Tells no link.
+    func take(_ flavor: ScrapFlavor) {
+        if let at = index(of: flavor.type) {
+            guard lent.contains(flavor.type), !flavor.isPromised else { return }
+            flavors[at] = flavor
+            lent.remove(flavor.type)
+        } else {
+            flavors.append(flavor)
+            if flavor.isPromised { lent.insert(flavor.type) }
+        }
     }
 
     private func index(of type: UInt32) -> Int? { flavors.firstIndex { $0.type == type } }
@@ -104,22 +133,32 @@ public final class Scrap {
         guard size >= ScrapFlavor.sizeUnknown, bytes == nil || size >= 0 else { throw .illegalSize }
         let bytes = size == 0 ? [] : bytes.map { Array($0.prefix(size)) }
         let flavor = ScrapFlavor(type: type, flags: flags, size: size, bytes: bytes)
-        guard let at = index(of: type) else { return flavors.append(flavor) }
+        guard let at = index(of: type) else {
+            flavors.append(flavor)
+            changed?(flavor, false)
+            return
+        }
         let held = flavors[at]
         guard held.isPromised else { throw .duplicateFlavor }
         guard held.flags == flags else { throw .flagsMismatch }
         guard held.size == ScrapFlavor.sizeUnknown || held.size == size else { throw .sizeMismatch }
         guard bytes != nil else { throw .nilFlavorData }
         flavors[at] = flavor
+        lent.remove(type)
+        changed?(flavor, true)
     }
 
     /// A flavor, its promise kept first if it is one.
     public func flavor(_ type: UInt32, keepingPromise: Bool = true) throws(ScrapError) -> ScrapFlavor {
         guard let at = index(of: type) else { throw .flavorNotFound }
         guard keepingPromise, flavors[at].isPromised else { return flavors[at] }
-        guard let promiseKeeper else { throw .noPromiseKeeper }
-        let status = promiseKeeper(type)
-        guard status == 0 else { throw ScrapError(rawValue: status) ?? .promiseNotKept }
+        if lent.contains(type) {
+            askLender?(type)
+        } else {
+            guard let promiseKeeper else { throw .noPromiseKeeper }
+            let status = promiseKeeper(type)
+            guard status == 0 else { throw ScrapError(rawValue: status) ?? .promiseNotKept }
+        }
         guard let kept = index(of: type), !flavors[kept].isPromised else { throw .promiseNotKept }
         return flavors[kept]
     }
@@ -157,6 +196,11 @@ public final class ScrapRegistry {
         if let found = scraps[name] { return found }
         let made = Scrap(name: name)
         scraps[name] = made
+        // The program's clipboard is one, whichever way it is reached, and so is what it last searched for.
+        if self === ScrapRegistry.shared {
+            if name == Scrap.clipboardName { ClipboardLink.join(made, to: .shared) }
+            if name == Scrap.findName { ClipboardLink.join(made, to: .shared, pasteboard: PasteboardStore.find) }
+        }
         return made
     }
 
