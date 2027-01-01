@@ -121,6 +121,41 @@ import Graphite2D
             short[offset + 1] = rowBytes
             #expect(throws: MacError.parameter) { try ColorIcon(cicn: short) }
         }
+
+        // Plotted, the icon fills the rectangle: each pixel the nearest of its own.
+        let doubled = try #require(icon.plot(in: Rect(top: 10, left: 20, bottom: 14, right: 24)))
+        #expect(doubled.bounds == Rect(top: 10, left: 20, bottom: 14, right: 24))
+        #expect(doubled.image.value(column: 0, row: 0) == 0xFFFF_0000 && doubled.image.value(column: 1, row: 1) == 0xFFFF_0000)
+        #expect(doubled.image.value(column: 2, row: 0) == 0x0000_00FF && doubled.image.value(column: 3, row: 3) == 0x00FF_0000)
+        #expect(doubled.image.value(column: 1, row: 2) == 0xFF00_00FF)
+        #expect(icon.plot(in: Rect(top: 0, left: 0, bottom: 1, right: 1))?.image.value(column: 0, row: 0) == 0xFFFF_0000)
+        #expect(icon.plot(in: Rect(top: 5, left: 5, bottom: 5, right: 9)) == nil)
+        #expect(icon.plot(in: Rect(top: 5, left: 9, bottom: 9, right: 5)) == nil)
+
+        // The record a program holds: the resource's numbers as the host keeps them, its addresses zero, and
+        // the mask's and the 1-bit image's rows after them.
+        let storage = try ColorIconStorage(cicn: writer.bytes)
+        func number<Value: FixedWidthInteger>(_ bytes: [UInt8], _ offset: Int, as type: Value.Type) -> Value {
+            bytes.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: offset, as: type) }
+        }
+        #expect(storage.record.count == 82 + 4 + 4)
+        #expect(number(storage.record, 4, as: UInt16.self) == 0x8002)
+        #expect(number(storage.record, 10, as: Int16.self) == 2 && number(storage.record, 12, as: Int16.self) == 2)
+        #expect(number(storage.record, 32, as: UInt16.self) == 8)
+        #expect(number(storage.record, 54, as: UInt16.self) == 2 && number(storage.record, 68, as: UInt16.self) == 2)
+        for offset in [0, ColorIconStorage.colorTableOffset, ColorIconStorage.maskAddressOffset, ColorIconStorage.bitmapAddressOffset,
+                       ColorIconStorage.pixelsOffset] {
+            #expect(number(storage.record, offset, as: UInt32.self) == 0)
+        }
+        #expect(Array(storage.record[ColorIconStorage.maskDataOffset...]) == [0x80, 0, 0x80, 0, 0, 0, 0, 0])
+        #expect(storage.bitmapDataOffset == 86)
+        #expect(storage.colorTable.count == 8 + 2 * 8)
+        #expect(number(storage.colorTable, 6, as: UInt16.self) == 1)
+        #expect(number(storage.colorTable, 8, as: UInt16.self) == 0 && number(storage.colorTable, 10, as: UInt16.self) == 0xFFFF
+                && number(storage.colorTable, 12, as: UInt16.self) == 0)
+        #expect(number(storage.colorTable, 16, as: UInt16.self) == 1 && number(storage.colorTable, 22, as: UInt16.self) == 0xFFFF)
+        #expect(storage.pixels == [0, 1, 1, 0])
+        #expect(throws: MacError.self) { try ColorIconStorage(cicn: Array(writer.bytes.prefix(60))) }
     }
 }
 
