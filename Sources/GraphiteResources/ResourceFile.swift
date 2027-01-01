@@ -85,7 +85,10 @@ public final class ResourceFile {
         let key = ResourceKey(type: type, id: id)
         if let changed = changedBytes[key] { return changed }
         guard let entry = map.entries.first(where: { $0.resource.type == type && $0.resource.id == id }) else { throw .resourceNotFound }
-        return Array(source[entry.data])
+        let stored = Array(source[entry.data])
+        // A compressed resource comes unpacked, as GetResource gives it.
+        guard entry.resource.attributes.contains(.compressed), ResourceCompression.isCompressed(stored) else { return stored }
+        return try ResourceCompression.decompress(stored)
     }
 
     /// The size of a resource's bytes, without reading them
@@ -93,7 +96,10 @@ public final class ResourceFile {
     public func size(type: FourCharCode, id: Int16) throws(MacError) -> Int {
         if let changed = changedBytes[ResourceKey(type: type, id: id)] { return changed.count }
         guard let entry = map.entries.first(where: { $0.resource.type == type && $0.resource.id == id }) else { throw .resourceNotFound }
-        return entry.data.count
+        // A compressed resource's size is the one it unpacks to.
+        let start = Array(source[entry.data].prefix(ResourceCompression.headerLength))
+        guard entry.resource.attributes.contains(.compressed), ResourceCompression.isCompressed(start) else { return entry.data.count }
+        return try ResourceCompression.decompressedLength(start)
     }
 
     /// An ID no resource of the type has (UniqueID, Unique1ID): from 128,
