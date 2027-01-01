@@ -154,12 +154,13 @@ struct Typeset {
 
     let layout: ATSUI.Layout
     let text: ATSUI.Layout.Text
-    let typesetter: ATSUTypesetter
+    private(set) var typesetter: ATSUTypesetter
     /// The color of each of the typesetter's runs.
-    let inks: [ATSUTypesetter.Ink]
+    private(set) var inks: [ATSUTypesetter.Ink]
 
     init(_ object: OpaquePointer?) throws(ATSUError) {
         layout = try ATSUI.layout(object)
+        guard !DirectLine.adjusting.contains(ATSUI.key(object)) else { throw ATSUError(status: Int32(kATSUInvalidCallInsideCallbackErr)) }
         guard let text = layout.text else { throw .invalidTextLayout }
         self.text = text
         let range = text.offset ..< text.end
@@ -169,6 +170,35 @@ struct Typeset {
                                     runs: runs.map { .init(range: $0.range, font: Self.font(of: $0.style)) },
                                     softBreaks: layout.softBreaks, tabs: layout.tabs.map { points($0.position) })
         inks = runs.map { ATSUI.ink(of: $0.style) }
+        adjust(object)
+    }
+
+    /// Lets the routine set for kATSULayoutOperationOverrideTag change each
+    /// line once it is laid out. The other operations it can be for aren't
+    /// ones these layouts have.
+    private mutating func adjust(_ object: OpaquePointer?) {
+        guard let bytes = layout.controls[ATSULayoutControl.operationOverride] else { return }
+        let specifier = bytes.withUnsafeBytes { $0.loadUnaligned(as: ATSULayoutOperationOverrideSpecifier.self) }
+        let operation = UInt32(kATSULayoutOperationPostLayoutAdjustment)
+        guard specifier.operationSelector & operation != 0, let routine = specifier.overrideUPP else { return }
+        DirectLine.adjusting.insert(ATSUI.key(object))
+        defer { DirectLine.adjusting.remove(ATSUI.key(object)) }
+        for index in typesetter.lines.indices {
+            let line = DirectLine(self, line: index), reference = ATSUI.make()
+            DirectLine.lines[ATSUI.key(reference)] = line
+            defer {
+                DirectLine.lines[ATSUI.key(reference)] = nil
+                ATSUI.dispose(reference)
+            }
+            var status = UInt32(kATSULayoutOperationCallbackStatusContinue)
+            _ = routine(operation, reference, UInt32(truncatingIfNeeded: layout.refCon), nil, &status)
+            for style in line.addedStyles {
+                let style = ATSUI.styles[ATSUI.key(style)] ?? ATSUI.Style()
+                typesetter.addFont(Self.font(of: style))
+                inks.append(ATSUI.ink(of: style))
+            }
+            line.apply(to: &typesetter)
+        }
     }
 
     /// The program's characters, all `total` of them.
