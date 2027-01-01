@@ -18,6 +18,9 @@ enum QuickDrawError {
     static let parameter: Int16 = -50
     static let resourceNotFound: Int16 = -192
     static let unimplemented: Int16 = -4
+    /// kDMNotFoundErr and kDMMainDisplayCannotMoveErr.
+    static let displayNotFound: Int16 = -6229
+    static let mainDisplayCannotMove: Int16 = -6231
     /// kQDCursorAlreadyRegistered and kQDCursorNotRegistered.
     static let cursorAlreadyRegistered: Int16 = -3952
     static let cursorNotRegistered: Int16 = -3953
