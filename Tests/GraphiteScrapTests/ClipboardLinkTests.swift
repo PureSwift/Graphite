@@ -7,6 +7,8 @@ import GraphiteScrap
 @Suite struct ClipboardLinkTests {
     private let text: UInt32 = 0x5445_5854, picture: UInt32 = 0x5049_4354, styles: UInt32 = 0x7374_796C
     private let textIdentifier = "com.apple.traditional-mac-plain-text", pictureIdentifier = "com.apple.pict"
+    private let unicode: UInt32 = 0x7574_7874, utf8: UInt32 = 0x7574_6638, external: UInt32 = 0x7574_3136
+    private let otherText = ["public.utf16-plain-text", "public.utf8-plain-text", "public.utf16-external-plain-text"]
 
     private func joined() -> (Scrap, Pasteboard, Pasteboard) {
         let scrap = Scrap(name: Scrap.clipboardName), store = PasteboardStore()
@@ -38,7 +40,7 @@ import GraphiteScrap
         let item = try board.itemIdentifier(at: 1)
         #expect(item == ClipboardLink.scrapItem)
         // The type with no identifier stays the scrap's alone.
-        #expect(try board.flavors(of: item) == [textIdentifier, pictureIdentifier])
+        #expect(try board.flavors(of: item) == [textIdentifier, pictureIdentifier] + otherText)
         #expect(try board.bytes(of: item, flavor: textIdentifier) == [104, 105])
         #expect(try board.flags(of: item, flavor: textIdentifier) == 1)
         #expect(throws: PasteboardError.notOwner) { try board.put(item: item, flavor: "public.png", bytes: [], flags: 0) }
@@ -56,14 +58,16 @@ import GraphiteScrap
         try board.put(item: 40, flavor: "org.example.own", bytes: [7], flags: 0)
         try board.put(item: 41, flavor: pictureIdentifier, bytes: [5], flags: 0)
         // Only the first item's flavors, and of them those with a four-character type.
-        #expect(scrap.flavors.map(\.type) == [text])
+        // The text is there in the other plain text flavors too, marked as translated.
+        #expect(scrap.flavors.map(\.type) == [text, unicode, utf8, external])
+        #expect(try scrap.flags(of: unicode) == 2)
         #expect(try scrap.bytes(of: text) == [111, 107])
         #expect(try scrap.flags(of: text) == 2)
         #expect(try scrap.size(of: text) == 2)
         // The scrap can add to what the pasteboard's owner put.
         try scrap.put(type: picture, flags: 0, size: 1, bytes: [6])
         #expect(board.synchronize() == [.modified, .clientIsOwner])
-        #expect(try board.flavors(of: 40) == [textIdentifier, "org.example.own", pictureIdentifier])
+        #expect(try board.flavors(of: 40) == [textIdentifier, "org.example.own", pictureIdentifier] + otherText)
         #expect(try board.itemCount() == 2)
         #expect(throws: ScrapError.duplicateFlavor) { try scrap.put(type: text, flags: 2, size: 1, bytes: [1]) }
     }
@@ -99,7 +103,7 @@ import GraphiteScrap
         }
         board.clear()
         try board.put(item: 5, flavor: textIdentifier, bytes: nil, flags: 0)
-        #expect(scrap.flavors.map(\.isPromised) == [true])
+        #expect(scrap.flavors.map(\.isPromised) == [true, true, true, true])
         #expect(try scrap.flags(of: text) == 0)
         #expect(asked.isEmpty)
         #expect(try scrap.size(of: text) == 2)
@@ -108,6 +112,23 @@ import GraphiteScrap
         other.synchronize()
         #expect(try other.bytes(of: 5, flavor: textIdentifier) == [3, 4])
         #expect(asked == [textIdentifier])
+    }
+
+    @Test func textThePasteboardsOwnerPutsIsTheScrapsInEveryTextFlavor() throws {
+        let (scrap, board, _) = joined()
+        board.clear()
+        // "né" as UTF-8.
+        try board.put(item: 3, flavor: "public.utf8-plain-text", bytes: [0x6E, 0xC3, 0xA9], flags: 0)
+        #expect(scrap.flavors.map(\.type) == [utf8, unicode, external, text])
+        // MacRoman has é at 0x8E.
+        #expect(try scrap.bytes(of: text) == [0x6E, 0x8E])
+        #expect(try scrap.size(of: external) == 6)
+        #expect(try scrap.bytes(of: external) == [0xFE, 0xFF, 0x00, 0x6E, 0x00, 0xE9])
+        // The owner's own flavor takes the place of the translated one.
+        try board.put(item: 3, flavor: textIdentifier, bytes: [0x41], flags: 0)
+        #expect(try scrap.bytes(of: text) == [0x41])
+        #expect(try scrap.flags(of: text) == 0)
+        #expect(scrap.flavors.count == 4)
     }
 
     @Test func aPromiseNobodyKeepsIsAnError() throws {

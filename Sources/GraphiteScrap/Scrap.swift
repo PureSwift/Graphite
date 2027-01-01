@@ -106,19 +106,29 @@ public final class Scrap {
         flavors = []
         promiseKeeper = nil
         lent = []
+        standIns = []
     }
 
+    /// The flavors that stand in for ones nobody put: translations a
+    /// linked pasteboard offers, which a flavor its owner puts replaces.
+    var standIns: Set<UInt32> = []
+
     /// A flavor from a linked pasteboard: new, promised by that side's
-    /// owner, or the bytes of what it promised. Tells no link.
-    func take(_ flavor: ScrapFlavor) {
-        if let at = index(of: flavor.type) {
-            guard lent.contains(flavor.type), !flavor.isPromised else { return }
-            flavors[at] = flavor
-            lent.remove(flavor.type)
-        } else {
+    /// owner, or the bytes of what it promised. One that stands in only
+    /// fills its own promise; any other replaces a stand-in. Tells no link.
+    func take(_ flavor: ScrapFlavor, standIn: Bool = false) {
+        let type = flavor.type
+        guard let at = index(of: type) else {
             flavors.append(flavor)
-            if flavor.isPromised { lent.insert(flavor.type) }
+            if flavor.isPromised { lent.insert(type) }
+            if standIn { standIns.insert(type) }
+            return
         }
+        let fills = lent.contains(type) && !flavor.isPromised
+        guard standIn ? fills && standIns.contains(type) : fills || standIns.contains(type) else { return }
+        flavors[at] = flavor
+        if !standIn { standIns.remove(type) }
+        if flavor.isPromised { lent.insert(type) } else { lent.remove(type) }
     }
 
     private func index(of type: UInt32) -> Int? { flavors.firstIndex { $0.type == type } }

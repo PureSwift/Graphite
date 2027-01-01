@@ -69,6 +69,30 @@ final class PasteboardContents {
 
     func index(of item: UInt) -> Int? { items.firstIndex { $0.identifier == item } }
 
+    /// The text flavors an item doesn't have but can be given in: those
+    /// in another encoding than a text flavor it has.
+    func translations(ofItemAt index: Int) -> [TextFlavor] {
+        let own = items[index].flavors.map(\.type)
+        guard TextFlavor.allCases.contains(where: { own.contains($0.identifier) }) else { return [] }
+        return TextFlavor.allCases.filter { !own.contains($0.identifier) }
+    }
+
+    /// A text flavor an item doesn't have, made from the first text flavor
+    /// it has, whose promise is kept first.
+    func translation(ofItemAt index: Int, to wanted: TextFlavor) -> [UInt8]? {
+        guard index < items.count,
+              let source = TextFlavor.allCases.first(where: { kind in items[index].flavors.contains { $0.type == kind.identifier } }),
+              source != wanted else { return nil }
+        let item = items[index].identifier
+        if items[index].flavors.first(where: { $0.type == source.identifier })?.bytes == nil {
+            keepPromise(item: item, flavor: source.identifier)
+        }
+        // The keeper may have changed the items.
+        guard let kept = self.index(of: item),
+              let bytes = items[kept].flavors.first(where: { $0.type == source.identifier })?.bytes else { return nil }
+        return wanted.bytes(source.text(bytes))
+    }
+
     /// Asks for a promised flavor's bytes: the linked scrap for what it
     /// promised, or else the owner's keeper.
     func keepPromise(item: UInt, flavor: String) {
@@ -148,6 +172,10 @@ public final class Pasteboard {
     /// promise.
     public static let promisedFlag: UInt32 = 1 << 9
 
+    /// kPasteboardFlavorSystemTranslated: the flag of a flavor that nobody
+    /// put, which is made from another when it is asked for.
+    public static let systemTranslatedFlag: UInt32 = 1 << 8
+
     /// The pasteboard's name.
     public let name: String
 
@@ -219,15 +247,19 @@ public final class Pasteboard {
     }
 
     /// PasteboardCopyItemFlavors: the types of an item's flavors, in the
-    /// order they were put.
+    /// order they were put, and after them the plain text flavors that an
+    /// item with text can be given in though nobody put them.
     public func flavors(of item: UInt) throws(PasteboardError) -> [String] {
-        contents.items[try self.item(item)].flavors.map(\.type)
+        let index = try self.item(item)
+        return contents.items[index].flavors.map(\.type) + contents.translations(ofItemAt: index).map(\.identifier)
     }
 
     /// PasteboardGetItemFlavorFlags.
     public func flags(of item: UInt, flavor: String) throws(PasteboardError) -> UInt32 {
-        guard let found = contents.items[try self.item(item)].flavors.first(where: { $0.type == flavor }) else { throw .badFlavor }
-        return found.flags
+        let index = try self.item(item)
+        if let found = contents.items[index].flavors.first(where: { $0.type == flavor }) { return found.flags }
+        guard contents.translations(ofItemAt: index).contains(where: { $0.identifier == flavor }) else { throw .badFlavor }
+        return Pasteboard.systemTranslatedFlag
     }
 
     /// PasteboardCopyItemFlavorData: a flavor's bytes. The owner's keeper
@@ -235,7 +267,10 @@ public final class Pasteboard {
     /// there.
     public func bytes(of item: UInt, flavor: String) throws(PasteboardError) -> [UInt8] {
         let index = try self.item(item)
-        guard let found = contents.items[index].flavors.first(where: { $0.type == flavor }) else { throw .badFlavor }
+        guard let found = contents.items[index].flavors.first(where: { $0.type == flavor }) else {
+            guard let wanted = TextFlavor(identifier: flavor), let bytes = contents.translation(ofItemAt: index, to: wanted) else { throw .badFlavor }
+            return bytes
+        }
         if let bytes = found.bytes { return bytes }
         contents.keepPromise(item: item, flavor: flavor)
         // The keeper may have changed the items.
