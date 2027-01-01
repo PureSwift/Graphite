@@ -84,6 +84,23 @@ typedef struct ATSTrapezoid {
     FixedPoint lowerRight;
     FixedPoint lowerLeft;
 } ATSTrapezoid;
+typedef UInt32 ATSULayoutOperationSelector;
+typedef UInt32 ATSULayoutOperationCallbackStatus;
+enum {
+    kATSULayoutOperationNone = 0x00000000,
+    kATSULayoutOperationJustification = 0x00000001,
+    kATSULayoutOperationMorph = 0x00000002,
+    kATSULayoutOperationKerningAdjustment = 0x00000004,
+    kATSULayoutOperationBaselineAdjustment = 0x00000008,
+    kATSULayoutOperationTrackingAdjustment = 0x00000010,
+    kATSULayoutOperationPostLayoutAdjustment = 0x00000020
+};
+enum { kATSULayoutOperationCallbackStatusHandled = 0, kATSULayoutOperationCallbackStatusContinue = 1 };
+typedef struct ATSGlyphVector *ATSULineRef;
+typedef struct ATSLayoutRecord { UInt16 glyphID; UInt32 flags; unsigned long originalOffset; Fixed realPos; } ATSLayoutRecord;
+typedef OSStatus (*ATSUDirectLayoutOperationOverrideProcPtr)(ATSULayoutOperationSelector iCurrentOperation, ATSULineRef iLineRef, UInt32 iRefCon, void *iOperationCallbackParameterPtr, ATSULayoutOperationCallbackStatus *oCallbackStatus);
+typedef ATSUDirectLayoutOperationOverrideProcPtr ATSUDirectLayoutOperationOverrideUPP;
+typedef struct ATSULayoutOperationOverrideSpecifier { ATSULayoutOperationSelector operationSelector; ATSUDirectLayoutOperationOverrideUPP overrideUPP; } ATSULayoutOperationOverrideSpecifier;
 #endif
 
 typedef struct ATSUAttributeInfo { ATSUAttributeTag fTag; unsigned long fValueSize; } ATSUAttributeInfo;
@@ -105,6 +122,9 @@ typedef struct ATSUGlyphInfo {
 } ATSUGlyphInfo;
 typedef struct ATSUGlyphInfoArray { ATSUTextLayout layout; unsigned long numGlyphs; ATSUGlyphInfo glyphs[1]; } ATSUGlyphInfoArray;
 
+typedef struct LLCStyleInfo *ATSUStyleSettingRef;
+typedef UInt32 ATSUDirectDataSelector;
+
 /* MARK: Constants */
 
 enum { kATSUUseGrafPortPenLoc = -1, kATSUUseLineControlWidth = 0x7FFFFFFF };
@@ -113,7 +133,17 @@ enum { kATSUBackgroundColor = 0, kATSUBackgroundCallback = 1 };
 enum { kATSUseCaretOrigins = 0, kATSUseDeviceOrigins = 1, kATSUseFractionalOrigins = 2 };
 enum {
     kATSUFontsMatched = -8793,
-    kATSUFontsNotMatched = -8794
+    kATSUFontsNotMatched = -8794,
+    kATSUInvalidCallInsideCallbackErr = -8904
+};
+enum {
+    kATSUDirectDataAdvanceDeltaFixedArray = 0,
+    kATSUDirectDataBaselineDeltaFixedArray = 1,
+    kATSUDirectDataDeviceDeltaSInt16Array = 2,
+    kATSUDirectDataStyleIndexUInt16Array = 3,
+    kATSUDirectDataStyleSettingATSUStyleSettingRefArray = 4,
+    kATSUDirectDataLayoutRecordATSLayoutRecordVersion1 = 100,
+    kATSUDirectDataLayoutRecordATSLayoutRecordCurrent = kATSUDirectDataLayoutRecordATSLayoutRecordVersion1
 };
 
 /* MARK: Routines a program gives */
@@ -302,7 +332,22 @@ extern OSStatus ATSUGlyphGetCurvePaths(ATSUStyle iATSUStyle, GlyphID iGlyphID, u
 extern OSStatus ATSUGetGlyphInfo(ATSUTextLayout iTextLayout, UniCharArrayOffset iLineStart, unsigned long iLineLength, unsigned long *ioBufferSize, ATSUGlyphInfoArray *oGlyphInfoPtr);
 extern OSStatus ATSUDrawGlyphInfo(ATSUGlyphInfoArray *iGlyphInfoArray, Float32Point iLocation);
 
+/* MARK: A line's glyphs, for a program to read and change */
+
+extern OSStatus ATSUDirectGetLayoutDataArrayPtrFromLineRef(ATSULineRef iLineRef, ATSUDirectDataSelector iDataSelector, Boolean iCreate, void *oLayoutDataArrayPtr[], unsigned long *oLayoutDataCount);
+extern OSStatus ATSUDirectGetLayoutDataArrayPtrFromTextLayout(ATSUTextLayout iTextLayout, UniCharArrayOffset iLineOffset, ATSUDirectDataSelector iDataSelector, void *oLayoutDataArrayPtr[], unsigned long *oLayoutDataCount);
+extern OSStatus ATSUDirectReleaseLayoutDataArrayPtr(ATSULineRef iLineRef, ATSUDirectDataSelector iDataSelector, void *iLayoutDataArrayPtr[]);
+extern OSStatus ATSUDirectAddStyleSettingRef(ATSULineRef iLineRef, ATSUStyleSettingRef iStyleSettingRef, UInt16 *oStyleIndex);
+
 /* MARK: Styles as bytes */
+
+/*
+ * Graphite's own, for a library that has a Memory Manager to write
+ * ATSUCopyToHandle and ATSUPasteFromHandle over: what the handle holds. With
+ * no buffer, its size; a buffer too small is kATSUOutputBufferTooSmallErr.
+ */
+extern OSStatus GraphiteATSUCopyStyleData(ATSUStyle style, void *buffer, unsigned long capacity, unsigned long *size);
+extern OSStatus GraphiteATSUPasteStyleData(ATSUStyle style, const void *data, unsigned long size);
 
 extern OSStatus ATSUFlattenStyleRunsToStream(ATSUFlattenedDataStreamFormat iStreamFormat, ATSUFlattenStyleRunOptions iFlattenOptions, unsigned long iNumberOfRunInfo, const ATSUStyleRunInfo iRunInfoArray[], unsigned long iNumberOfStyleObjects, const ATSUStyle iStyleArray[], unsigned long iStreamBufferSize, void *oStreamBuffer, unsigned long *oActualStreamBufferSize);
 extern OSStatus ATSUUnflattenStyleRunsFromStream(ATSUFlattenedDataStreamFormat iStreamFormat, ATSUUnFlattenStyleRunOptions iUnflattenOptions, unsigned long iStreamBufferSize, const void *iStreamBuffer, unsigned long iNumberOfRunInfo, unsigned long iNumberOfStyleObjects, ATSUStyleRunInfo oRunInfoArray[], ATSUStyle oStyleArray[], unsigned long *oActualNumberOfRunInfo, unsigned long *oActualNumberOfStyleObjects);
