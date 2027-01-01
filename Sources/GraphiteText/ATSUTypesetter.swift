@@ -274,10 +274,12 @@ public struct ATSUTypesetter: Sendable {
                 let font = runs[glyph.run].font
                 let pixels = max(1, Int(font.size.rounded()))
                 guard let metrics = font.face.glyphMetrics(for: scalar, size: pixels), metrics.hasInk else { continue }
-                let ink = metrics.inkBox
-                let left = origin.x + Int(line.positions[index - line.glyphs.lowerBound].rounded(.down)) + ink.left
-                let top = origin.y + Int(line.baseline) - ink.top
-                let glyphBox = (top: top, left: left, bottom: top + ink.height, right: left + ink.width)
+                // Each edge outward to a whole pixel, as the glyph's image has it.
+                let x = origin.x + Int(line.positions[index - line.glyphs.lowerBound].rounded(.down))
+                let baseline = origin.y + Int(line.baseline)
+                let glyphBox = (top: baseline - Int(metrics.top.rounded(.up)), left: x + Int(metrics.leftSideBearing.rounded(.down)),
+                                bottom: baseline - Int((metrics.top - metrics.height).rounded(.down)),
+                                right: x + Int((metrics.leftSideBearing + metrics.width).rounded(.up)))
                 box = box.map { (min($0.top, glyphBox.top), min($0.left, glyphBox.left), max($0.bottom, glyphBox.bottom), max($0.right, glyphBox.right)) } ?? glyphBox
             }
         }
@@ -286,7 +288,7 @@ public struct ATSUTypesetter: Sendable {
         }
     }
 
-    private func scalar(at offset: Int) -> Unicode.Scalar? {
+    func scalar(at offset: Int) -> Unicode.Scalar? {
         let index = glyphIndex(at: offset)
         guard index < glyphs.count else { return nil }
         let glyph = glyphs[index]
@@ -583,5 +585,26 @@ extension ATSUTypesetter {
             start = offset
         }
         return breaks
+    }
+}
+
+// MARK: Characters without a glyph
+
+public extension ATSUTypesetter {
+
+    /// The first characters next to each other that their runs' fonts haven't
+    /// (ATSUMatchFontsToText); none when every one has a glyph. Control
+    /// characters need none.
+    func missingCharacters(in range: Range<Int>) -> [(offset: Int, end: Int, character: Unicode.Scalar)] {
+        var found: [(offset: Int, end: Int, character: Unicode.Scalar)] = []
+        for glyph in glyphs where range.contains(glyph.offset) {
+            guard let character = scalar(at: glyph.offset), character.value >= 0x20, glyph.glyphID == 0 || glyph.glyphID == Self.deletedGlyph,
+                  !character.properties.isWhitespace else {
+                if found.isEmpty { continue }
+                break
+            }
+            found.append((glyph.offset, glyph.offset + glyph.units, character))
+        }
+        return found
     }
 }
