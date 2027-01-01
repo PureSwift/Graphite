@@ -21,3 +21,4 @@
 @_exported import GraphiteDrawSprocket
 @_exported import GraphiteInputSprocket
 @_exported import GraphiteQuickTime
+@_exported import GraphiteNavigation
