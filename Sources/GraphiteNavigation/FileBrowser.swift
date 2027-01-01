@@ -285,6 +285,24 @@ public extension FileBrowser {
         return true
     }
 
+    /// Selects as an arrow key does: the row that can be selected after
+    /// the last selected one, or before the first; with nothing selected,
+    /// the first such row, or the last going back. False, with the
+    /// selection as it was, where there is no such row.
+    @discardableResult
+    mutating func selectNext(forward: Bool = true) -> Bool {
+        let enabled = entries.indices.filter { entries[$0].isEnabled }
+        let index: Int?
+        if forward {
+            if let last = selection.last { index = enabled.first { $0 > last } } else { index = enabled.first }
+        } else {
+            if let first = selection.first { index = enabled.last { $0 < first } } else { index = enabled.last }
+        }
+        guard let index else { return false }
+        selection = [index]
+        return true
+    }
+
     /// Every row that can be selected, where more than one can be.
     mutating func selectAll() {
         guard allowsMultipleSelection else { return }
