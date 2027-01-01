@@ -37,10 +37,12 @@ graphite_add_library(GraphiteWindows)
 target_link_libraries(GraphiteWindows PUBLIC GraphiteCore Graphite2D)
 
 graphite_add_library(GraphiteMenus)
-target_link_libraries(GraphiteMenus PUBLIC GraphiteCore)
+target_link_libraries(GraphiteMenus PUBLIC
+  GraphiteCore Graphite2D GraphiteAppearance GraphiteText)
 
 graphite_add_library(GraphiteControls)
-target_link_libraries(GraphiteControls PUBLIC GraphiteCore Graphite2D)
+target_link_libraries(GraphiteControls PUBLIC
+  GraphiteCore Graphite2D GraphiteAppearance GraphiteText GraphiteViews)
 
 graphite_add_library(GraphiteViews)
 target_link_libraries(GraphiteViews PUBLIC GraphiteCore Graphite2D)
