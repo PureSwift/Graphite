@@ -89,17 +89,19 @@ public struct Region: Hashable, Sendable {
     public func symmetricDifference(_ other: Region) -> Region { Self.combine(self, other) { $0 != $1 } }
 
     /// OffsetRgn.
-    public func offsetBy(dh: Int16, dv: Int16) -> Region {
+    public func offsetBy(dh: Int16, dv: Int16) -> Region { movedBy(h: Int(dh), v: Int(dv)) }
+
+    func movedBy(h: Int, v: Int) -> Region {
         Region(bands: bands.map { band in
-            Band(top: band.top + Int(dv), bottom: band.bottom + Int(dv),
-                 spans: band.spans.map { Span(left: $0.left + Int(dh), right: $0.right + Int(dh)) })
+            Band(top: band.top + v, bottom: band.bottom + v, spans: band.spans.map { Span(left: $0.left + h, right: $0.right + h) })
         })
     }
 
     /// InsetRgn: each edge moved in by dh and dv, out for negative ones.
-    public func insetBy(dh: Int16, dv: Int16) -> Region {
+    public func insetBy(dh: Int16, dv: Int16) -> Region { shrunkBy(h: Int(dh), v: Int(dv)) }
+
+    func shrunkBy(h: Int, v: Int) -> Region {
         var region = self
-        let h = Int(dh), v = Int(dv)
         if h != 0 {
             region = Region(bands: region.bands.map { band in
                 Band(top: band.top, bottom: band.bottom,
@@ -109,13 +111,18 @@ public struct Region: Hashable, Sendable {
         if v > 0 {
             // A row stays where every row within v of it is in the region.
             var eroded = region
-            for offset in 1 ... v {
-                eroded = eroded.intersection(region.offsetBy(dh: 0, dv: Int16(offset)))
-                eroded = eroded.intersection(region.offsetBy(dh: 0, dv: Int16(-offset)))
+            var offset = 1
+            while offset <= v, !eroded.isEmpty {
+                eroded = eroded.intersection(region.movedBy(h: 0, v: offset))
+                eroded = eroded.intersection(region.movedBy(h: 0, v: -offset))
+                offset += 1
             }
             region = eroded
         } else if v < 0 {
-            region = Region(bands: region.bands.map { Band(top: $0.top + v, bottom: $0.bottom - v, spans: $0.spans) })
+            // Each band reaches over the rows of those beside it.
+            region = region.bands.reduce(Region()) { grown, band in
+                grown.union(Region(bands: [Band(top: band.top + v, bottom: band.bottom - v, spans: band.spans)]))
+            }
         }
         return region
     }

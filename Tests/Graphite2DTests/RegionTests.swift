@@ -24,6 +24,16 @@ import Graphite2D
         #expect(union.rectangles.count == 3)
     }
 
+    /// Grown, each row reaches over those beside it.
+    @Test func growing() {
+        let grown = a.symmetricDifference(b).insetBy(dh: -1, dv: -1)
+        #expect(grown.rectangles == [
+            Rect(top: -1, left: -1, bottom: 4, right: 11), Rect(top: 4, left: -1, bottom: 6, right: 16),
+            Rect(top: 6, left: -1, bottom: 9, right: 6), Rect(top: 6, left: 9, bottom: 9, right: 16),
+            Rect(top: 9, left: -1, bottom: 11, right: 16), Rect(top: 11, left: 4, bottom: 16, right: 16),
+        ])
+    }
+
     @Test func intersectionDifferenceAndXor() {
         #expect(a.intersection(b) == Region(rect: Rect(top: 5, left: 5, bottom: 10, right: 10)))
         let difference = a.subtracting(b)
