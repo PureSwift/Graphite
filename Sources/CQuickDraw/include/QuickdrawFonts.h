@@ -118,6 +118,7 @@ typedef UInt32 FMGeneration;
 
 typedef struct FMFontFamilyIterator { UInt32 reserved[16]; } FMFontFamilyIterator;
 typedef struct FMFontIterator { UInt32 reserved[16]; } FMFontIterator;
+typedef struct FMFontFamilyInstance { FMFontFamily fontFamily; FMFontStyle fontStyle; } FMFontFamilyInstance;
 typedef struct FMFontFamilyInstanceIterator { UInt32 reserved[16]; } FMFontFamilyInstanceIterator;
 
 enum {
