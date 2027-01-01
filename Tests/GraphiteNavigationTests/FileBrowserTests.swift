@@ -34,6 +34,29 @@ import GraphiteNavigation
         #expect(browser.names.isEmpty)
     }
 
+    @Test func dimsWhatTheFilterRefuses() {
+        let tree = PickerTree()
+        var browser = tree.browser()
+        browser.dimsFilteredItems = true
+        browser.filter = { $0.name != "Letter" }
+        #expect(browser.names == ["Drafts", "Letter", "Notes", "Picture"])
+        #expect(browser.entries.map(\.isEnabled) == [true, false, true, true])
+        // A dimmed row can't be selected, by a click or by typing its name.
+        #expect(throws: MacError.parameter) { try browser.select(1) }
+        let typedLetter = browser.select(typing: "Letter")
+        #expect(typedLetter && browser.selection == [2])
+        // The type list still leaves files out.
+        browser.types = ["TEXT"]
+        #expect(browser.names == ["Drafts", "Letter"])
+        // Folders are dimmed only when the filter is asked about them.
+        browser.filter = { $0.name != "Drafts" }
+        #expect(browser.entries.map(\.isEnabled) == [true, true])
+        browser.filtersFolders = true
+        #expect(browser.entries.map(\.isEnabled) == [false, true])
+        browser.dimsFilteredItems = false
+        #expect(browser.names == ["Letter"])
+    }
+
     @Test func givesATypeToFilesWithoutFinderInfo() {
         let tree = PickerTree()
         var browser = tree.browser()

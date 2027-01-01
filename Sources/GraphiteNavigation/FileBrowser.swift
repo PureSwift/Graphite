@@ -114,7 +114,8 @@ public enum FileBrowserFiles: Hashable, Sendable {
 }
 
 /// Whether a picker lists an item. Unlike a FileFilterProc, which answers
-/// true to leave a file out, this answers true to show it.
+/// true to leave a file out, this answers true to show it. What becomes of
+/// an item it refuses is the picker's `dimsFilteredItems`.
 public typealias FileBrowserFilter = @Sendable (FileBrowserEntry) -> Bool
 
 /// A file picker's list and place.
@@ -150,6 +151,11 @@ public struct FileBrowser: Sendable {
     /// Whether the filter is asked about folders too, as CustomGetFile's
     /// is; volumes are always listed.
     public var filtersFolders = false { didSet { rebuild() } }
+
+    /// Whether an item the filter refuses is listed dimmed, where it can't
+    /// be selected, as Navigation Services lists it, and not left out, as
+    /// Standard File leaves it.
+    public var dimsFilteredItems = false { didSet { rebuild() } }
 
     public var files: FileBrowserFiles = .enabled { didSet { rebuild() } }
 
@@ -222,13 +228,19 @@ public extension FileBrowser {
                 spec: fileSystem.spec(forPath: path), finderFlags: flags
             )
             if info.isDirectory {
-                if filtersFolders, let filter, !filter(row) { continue }
+                if filtersFolders, let filter, !filter(row) {
+                    guard dimsFilteredItems else { continue }
+                    row.isEnabled = false
+                }
             } else {
                 if files == .hidden { continue }
                 row.type = fileType?(path, info) ?? info.finderInfo.type
                 if let types, !types.contains(row.type) { continue }
-                if let filter, !filter(row) { continue }
                 row.isEnabled = files == .enabled
+                if let filter, !filter(row) {
+                    guard dimsFilteredItems else { continue }
+                    row.isEnabled = false
+                }
             }
             rows.append(row)
         }

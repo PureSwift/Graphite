@@ -144,7 +144,9 @@ import GraphiteNavigation
         let tree = PickerTree()
         var dialog = NavChooseFolderDialog(browser: tree.browser(), filter: { $0.name != "Stuff" })
         dialog.browser.goToDesktop()
-        #expect(dialog.browser.names == ["Test HD"])
+        // The folder the filter refuses is listed dimmed.
+        #expect(dialog.browser.names == ["Test HD", "Stuff"])
+        #expect(dialog.browser.entries.map(\.isEnabled) == [true, false])
         #expect(!dialog.isActionButtonEnabled)
         #expect(dialog.choose() == .idle)
         try dialog.browser.select(0)

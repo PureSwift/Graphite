@@ -172,13 +172,15 @@ public struct NavGetFileDialog: Sendable {
 
     /// - Parameters:
     ///   - types: NavTypeList's types, of any number; nil for every file.
-    ///   - filter: NavObjectFilterProc: true shows the item.
+    ///   - filter: NavObjectFilterProc: true shows the file, false lists it
+    ///     dimmed.
     public init(browser: FileBrowser, options: NavDialogOptions = NavDialogOptions(), types: [FourCharCode]? = nil,
                 filter: FileBrowserFilter? = nil) {
         var browser = browser
         browser.files = .enabled
         browser.types = types
         browser.filter = filter
+        browser.dimsFilteredItems = true
         browser.showsInvisible = options.flags.contains(.allowInvisibleFiles)
         browser.allowsMultipleSelection = options.flags.contains(.allowMultipleFiles)
         self.browser = browser
@@ -367,7 +369,7 @@ public struct NavChooseFolderDialog: Sendable {
     public private(set) var reply: NavReplyRecord?
 
     /// - Parameter filter: NavObjectFilterProc, asked of each folder: true
-    ///   shows it.
+    ///   shows it, false lists it dimmed.
     public init(browser: FileBrowser, options: NavDialogOptions = NavDialogOptions(), filter: FileBrowserFilter? = nil) {
         var browser = browser
         browser.allowsMultipleSelection = false
@@ -375,6 +377,7 @@ public struct NavChooseFolderDialog: Sendable {
         browser.files = .hidden
         browser.filter = filter
         browser.filtersFolders = filter != nil
+        browser.dimsFilteredItems = true
         browser.showsInvisible = options.flags.contains(.allowInvisibleFiles)
         self.browser = browser
         self.options = options
