@@ -255,3 +255,24 @@ public func ATSUUnflattenStyleRunsFromStream(_ iStreamFormat: UInt32, _ iUnflatt
         oActualNumberOfStyleObjects?.pointee = UInt(found.styles.count)
     }
 }
+
+/// What ATSUCopyToHandle puts in the handle.
+@c @implementation
+public func GraphiteATSUCopyStyleData(_ style: OpaquePointer?, _ buffer: UnsafeMutableRawPointer?, _ capacity: UInt,
+                                      _ size: UnsafeMutablePointer<UInt>?) -> Int32 {
+    ATSUI.status { () throws(ATSUError) in
+        let bytes = try ATSUI.style(style).handleBytes(format: ATSUI.format, fontName: fullName)
+        size?.pointee = UInt(bytes.count)
+        guard let buffer else { return }
+        guard capacity >= UInt(bytes.count) else { throw .bufferTooSmall }
+        buffer.copyMemory(from: bytes, byteCount: bytes.count)
+    }
+}
+
+/// The style becomes the one ATSUCopyToHandle's bytes are of.
+@c @implementation
+public func GraphiteATSUPasteStyleData(_ style: OpaquePointer?, _ data: UnsafeRawPointer?, _ size: UInt) -> Int32 {
+    guard let data else { return ATSUI.parameter }
+    let bytes = Array(UnsafeRawBufferPointer(start: data, count: Int(clamping: size)))
+    return ATSUI.change(style: style) { style throws(ATSUError) in try style.paste(handle: bytes, format: ATSUI.format, font: font) }
+}

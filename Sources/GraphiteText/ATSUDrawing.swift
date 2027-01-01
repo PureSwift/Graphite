@@ -42,7 +42,7 @@ public extension Port {
             let font = typesetter.runs[glyph.run].font
             guard let image = font.face.glyph(for: scalar, size: max(1, Int(font.size.rounded()))) else { continue }
             let left = Int((origin.x + line.positions[index - line.glyphs.lowerBound]).rounded(.down)) + image.left
-            let top = Int(origin.y.rounded()) - image.top
+            let top = Int(origin.y.rounded()) - line.rise(ofGlyph: index) - image.top
             for row in 0 ..< image.height {
                 for column in 0 ..< image.width {
                     let coverage = image.coverage(column: column, row: row)

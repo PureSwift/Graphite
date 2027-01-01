@@ -37,6 +37,9 @@ private func all(_ style: OpaquePointer?) -> [String] {
     return info.prefix(Int(count)).map { "\($0.fTag)/\($0.fValueSize)" }
 }
 
+/// What a layout's routine was given and answered.
+private nonisolated(unsafe) var reentered: (layout: OpaquePointer?, status: Int32, refCon: UInt32) = (nil, 0, 0)
+
 /// A layout of text in one style while the body runs.
 private func withLayout(_ text: String, _ style: OpaquePointer, _ body: (OpaquePointer, Int) throws -> Void) throws {
     let characters = Array(text.utf16)
@@ -347,6 +350,116 @@ extension QuickDrawTests {
                     #expect(ink() == drawn && drawn.count > 0)
                 }
             }
+        }
+
+        @Test func glyphRecordsOfALayout() throws {
+            let style = try style()
+            defer { ATSUDisposeStyle(style) }
+            try withLayout("abc", style) { layout, _ in
+                var array: UnsafeMutableRawPointer?, count: UInt = 9
+                #expect(ATSUDirectGetLayoutDataArrayPtrFromTextLayout(layout, 0, 100, &array, &count) == 0 && count == 4)
+                let records = try #require(array).assumingMemoryBound(to: ATSLayoutRecord.self)
+                #expect((0 ..< 4).map { records[$0].originalOffset } == [0, 2, 4, 6])
+                #expect(records[0].realPos == 0 && records[1].realPos > 0 && records[3].glyphID == 0xFFFF)
+                var wrong: UnsafeMutableRawPointer? = UnsafeMutableRawPointer(layout)
+                #expect(ATSUDirectReleaseLayoutDataArrayPtr(nil, 100, &wrong) == -50)
+                #expect(ATSUDirectReleaseLayoutDataArrayPtr(nil, 100, &array) == 0 && array == nil)
+                // The one style, and nothing that would be all 0.
+                #expect(ATSUDirectGetLayoutDataArrayPtrFromTextLayout(layout, 0, 4, &array, &count) == 0 && count == 1)
+                #expect(array?.load(as: OpaquePointer?.self) == style)
+                #expect(ATSUDirectReleaseLayoutDataArrayPtr(nil, 4, &array) == 0)
+                for selector: UInt32 in 0 ... 3 {
+                    #expect(ATSUDirectGetLayoutDataArrayPtrFromTextLayout(layout, 0, selector, &array, &count) == 0 && array == nil && count == 0)
+                }
+                #expect(ATSUDirectGetLayoutDataArrayPtrFromTextLayout(layout, 0, 50, nil, &count) == -50)
+                #expect(ATSUDirectGetLayoutDataArrayPtrFromTextLayout(layout, 9, 100, nil, &count) == -8792)
+                #expect(ATSUDirectGetLayoutDataArrayPtrFromLineRef(layout, 100, boolean(false), nil, &count) == -50)
+            }
+        }
+
+        @Test func aRoutineMovesGlyphs() throws {
+            let style = try style()
+            defer { ATSUDisposeStyle(style) }
+            try withLayout("ab c", style) { layout, _ in
+                var before: Int32 = 0, after: Int32 = 0
+                #expect(ATSUGetUnjustifiedBounds(layout, textStart, textEnd, nil, &before, nil, nil) == 0)
+                // Spreads the glyphs by 5.
+                let routine: ATSUDirectLayoutOperationOverrideProcPtr = { operation, line, _, parameter, status in
+                    guard operation == 0x20, parameter == nil else { return -1 }
+                    var array: UnsafeMutableRawPointer?, count: UInt = 0
+                    guard ATSUDirectGetLayoutDataArrayPtrFromLineRef(line, 100, boolean(false), &array, &count) == 0, let array else { return -1 }
+                    let records = array.assumingMemoryBound(to: ATSLayoutRecord.self)
+                    for index in 0 ..< Int(count) { records[index].realPos += Int32(index * 5) << 16 }
+                    var deltas: UnsafeMutableRawPointer?
+                    guard ATSUDirectGetLayoutDataArrayPtrFromLineRef(line, 1, boolean(false), &deltas, nil) == 0, deltas == nil else { return -1 }
+                    guard ATSUDirectGetLayoutDataArrayPtrFromLineRef(line, 1, boolean(true), &deltas, nil) == 0, let deltas else { return -1 }
+                    deltas.storeBytes(of: 3 << 16, as: Int32.self)
+                    var settings: UnsafeMutableRawPointer?, index: UInt16 = 9
+                    ATSUDirectGetLayoutDataArrayPtrFromLineRef(line, 4, boolean(false), &settings, nil)
+                    guard ATSUDirectAddStyleSettingRef(line, settings?.load(as: OpaquePointer?.self), &index) == 0, index == 0 else { return -1 }
+                    status?.pointee = 0
+                    return 0
+                }
+                var specifier = ATSULayoutOperationOverrideSpecifier(operationSelector: 0x20, overrideUPP: routine)
+                var tag: UInt32 = 15, size = UInt(MemoryLayout<ATSULayoutOperationOverrideSpecifier>.size)
+                try withWorld {
+                    #expect(ATSUDrawText(layout, textStart, textEnd, 10 << 16, 30 << 16) == 0)
+                    let plain = ink()
+                    withUnsafePointer(to: &specifier) { value in
+                        var pointer: UnsafeRawPointer? = UnsafeRawPointer(value)
+                        #expect(ATSUSetLayoutControls(layout, 1, &tag, &size, &pointer) == 0)
+                    }
+                    #expect(ATSUGetUnjustifiedBounds(layout, textStart, textEnd, nil, &after, nil, nil) == 0)
+                    #expect(after == before + 20 << 16)
+                    var all = CRect(top: 0, left: 0, bottom: 40, right: 200)
+                    EraseRect(&all)
+                    #expect(ATSUDrawText(layout, textStart, textEnd, 10 << 16, 30 << 16) == 0)
+                    let spread = ink()
+                    #expect(spread.left == plain.left && spread.right == plain.right + 15)
+                }
+            }
+        }
+
+        @Test func aRoutineMayNotLayOutAgain() throws {
+            let style = try style()
+            defer { ATSUDisposeStyle(style) }
+            try withLayout("abc", style) { layout, _ in
+                let routine: ATSUDirectLayoutOperationOverrideProcPtr = { _, line, refCon, _, _ in
+                    var array: UnsafeMutableRawPointer?
+                    ATSUDirectGetLayoutDataArrayPtrFromLineRef(line, 100, boolean(false), &array, nil)
+                    let layout = reentered.layout
+                    reentered.status = ATSUDrawText(layout, textStart, textEnd, 0, 0)
+                    reentered.refCon = refCon
+                    return 0
+                }
+                var specifier = ATSULayoutOperationOverrideSpecifier(operationSelector: 0x20, overrideUPP: routine)
+                var tag: UInt32 = 15, size = UInt(MemoryLayout<ATSULayoutOperationOverrideSpecifier>.size)
+                withUnsafePointer(to: &specifier) { value in
+                    var pointer: UnsafeRawPointer? = UnsafeRawPointer(value)
+                    #expect(ATSUSetLayoutControls(layout, 1, &tag, &size, &pointer) == 0)
+                }
+                ATSUSetTextLayoutRefCon(layout, 77)
+                reentered.layout = layout
+                #expect(ATSUGetUnjustifiedBounds(layout, textStart, textEnd, nil, nil, nil, nil) == 0)
+                #expect(reentered.status == -8904 && reentered.refCon == 77)
+            }
+        }
+
+        @Test func stylesGoThroughAHandlesBytes() throws {
+            let one = try style(), two = try style()
+            defer { ATSUDisposeStyle(one); ATSUDisposeStyle(two) }
+            #expect(set(one, 262, Int32(30 << 16)) == 0)
+            var size: UInt = 0
+            #expect(GraphiteATSUCopyStyleData(one, nil, 0, &size) == 0 && size > 20)
+            var bytes = [UInt8](repeating: 0, count: Int(size))
+            #expect(GraphiteATSUCopyStyleData(one, &bytes, size - 1, nil) == -210)
+            #expect(GraphiteATSUCopyStyleData(one, &bytes, size, nil) == 0)
+            #expect(GraphiteATSUPasteStyleData(two, bytes, size) == 0)
+            var points: Int32 = 0
+            #expect(ATSUGetAttribute(two, 262, 4, &points, nil) == 0 && points == 30 << 16)
+            #expect(GraphiteATSUPasteStyleData(two, bytes, 10) != 0)
+            #expect(GraphiteATSUPasteStyleData(two, nil, 0) == -50)
+            #expect(GraphiteATSUCopyStyleData(nil, nil, 0, &size) == -50)
         }
 
         @Test func stylesGoThroughAStream() throws {

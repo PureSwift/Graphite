@@ -127,13 +127,18 @@ and antialiasing are kept and given back, and change nothing.
 ## What is left out
 
 - Core Graphics (`QDBeginCGContext`, `CreateCGContextForPort`, `QDPict…`),
-  and ColorSync;
-- `RgnToHandle` and `HandleToRgn`, as there are no Memory Manager handles;
+  and ColorSync's profiles: its calls that draw through QuickDraw have the
+  system's alone;
+- `RgnToHandle`, `HandleToRgn`, `ATSUCopyToHandle` and `ATSUPasteFromHandle`,
+  as there are no Memory Manager handles (`GraphiteATSUCopyStyleData` and
+  `GraphiteATSUPasteStyleData` have what the last two put in one);
+- `FNSProfileCreate`, `FNSProfileOpen` and the two that take an `FSRef`, as
+  there is no File Manager (`GraphiteFNSProfileMake` makes a profile of what
+  a file holds, and writes it through a routine);
 - `StandardGlyphs`;
 - `FMActivateFonts`, `FMDeactivateFonts` and `FMGetFontContainer`, which take
   the File Manager's records, and
-  `FMFontGetCGFontRefFromFontFamilyInstance`;
-- ATSUI's and the Display Manager's headers.
+  `FMFontGetCGFontRefFromFontFamilyInstance`.
 
 ## What was compared with a Macintosh
 
