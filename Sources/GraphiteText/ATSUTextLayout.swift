@@ -409,6 +409,7 @@ public enum ATSULayoutControl {
     public static let lineDescent: UInt32 = 9
     public static let lineTruncation: UInt32 = 12
     public static let lineFontFallbacks: UInt32 = 13
+    public static let operationOverride: UInt32 = 15
     public static let cgContext: UInt32 = 32767
 
     /// A layout's and a line's tags, 1 to 17 and the graphics context, and
