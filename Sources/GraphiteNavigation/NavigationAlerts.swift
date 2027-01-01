@@ -97,6 +97,15 @@ public struct NavAlert: Hashable, Sendable {
         self.otherButton = otherButton
     }
 
+    /// The alert a save dialog shows when the name is a file's already:
+    /// Replace, which goes on with the save, and Cancel, which goes back to
+    /// the dialog.
+    public static func replaceFile(named name: String) -> NavAlert {
+        NavAlert(message: "“\(name)” already exists. Do you want to replace it?",
+                 explanation: "Replacing it will overwrite what it holds now.",
+                 defaultButton: NavAlertButton(title: "Replace", action: .saveAs))
+    }
+
     /// The Save Changes alert: Save, Cancel and Don't Save. A message of
     /// the program's own, NavCustomAskSaveChanges' or the creation
     /// options', stands in place of the question about the document.

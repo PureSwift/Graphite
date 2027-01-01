@@ -59,4 +59,14 @@ import GraphiteNavigation
         #expect(NavUserAction.discardDocuments.rawValue == 10)
         #expect(NavAskDiscardChangesResult.cancel.rawValue == 2)
     }
+
+    @Test func asksBeforeReplacingAFile() {
+        let alert = NavAlert.replaceFile(named: "Letter")
+        #expect(alert.message.contains("“Letter”"))
+        #expect(alert.defaultButton == NavAlertButton(title: "Replace", action: .saveAs))
+        #expect(alert.cancelButton.action == .cancel)
+        #expect(alert.otherButton == nil)
+        #expect(alert.action(forItem: 1) == .saveAs)
+        #expect(alert.action(forItem: 2) == .cancel)
+    }
 }
