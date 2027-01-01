@@ -82,6 +82,28 @@ import GraphiteNavigation
         checkFits(layout)
     }
 
+    @Test func laysOutTheOtherChoosers() {
+        let tree = PickerTree()
+        let object = NavDialogLayout.chooseObject(NavChooseObjectDialog(browser: tree.browser()))
+        #expect(object.title == "Choose an Object")
+        #expect(object.items.count == 6)
+        #expect(object.item(NavDialogItem.openButton)?.text == "Open")
+        checkFits(object)
+        var options = NavDialogOptions()
+        options.clientName = "Repair"
+        let volume = NavDialogLayout.chooseVolume(NavChooseVolumeDialog(browser: tree.browser(), options: options))
+        #expect(volume.title == "Choose a Volume: Repair")
+        #expect(volume.items.count == 5)
+        #expect(volume.item(NavDialogItem.actionButton)?.text == "Choose")
+        checkFits(volume)
+        let folder = NavDialogLayout.newFolder(NavNewFolderDialog(browser: tree.browser()))
+        #expect(folder.title == "New Folder")
+        #expect(folder.item(NavDialogItem.actionButton)?.text == "Create")
+        #expect(folder.item(NavDialogItem.fileName)?.kind == .editText)
+        #expect(folder.item(NavDialogItem.fileName)?.text == "untitled folder")
+        checkFits(folder)
+    }
+
     @Test func laysOutTheNewFolderBox() {
         let layout = NavDialogLayout.newFolderName()
         #expect(layout.items.count == 4)

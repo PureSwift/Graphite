@@ -100,6 +100,25 @@ public struct NavDialogLayout: Sendable {
              secondButton: "New Folder", fileName: dialog.fileName)
     }
 
+    /// NavChooseObject's window, with an Open button as a folder chooser's.
+    public static func chooseObject(_ dialog: NavChooseObjectDialog) -> NavDialogLayout {
+        make(title: dialog.options.windowTitle(standard: "Choose an Object"), action: dialog.actionButtonTitle,
+             options: dialog.options, secondButton: "Open")
+    }
+
+    /// NavChooseVolume's window: the list and the two buttons.
+    public static func chooseVolume(_ dialog: NavChooseVolumeDialog) -> NavDialogLayout {
+        make(title: dialog.options.windowTitle(standard: "Choose a Volume"), action: dialog.actionButtonTitle,
+             options: dialog.options)
+    }
+
+    /// NavNewFolder's window: the new folder's name is in a field under the
+    /// list, where a save dialog has the file's.
+    public static func newFolder(_ dialog: NavNewFolderDialog) -> NavDialogLayout {
+        make(title: dialog.options.windowTitle(standard: "New Folder"), action: dialog.actionButtonTitle,
+             options: dialog.options, fileName: dialog.folderName)
+    }
+
     /// The box a save dialog's New Folder button shows, to ask for the
     /// folder's name: `NavNewFolderItem`'s items.
     public static func newFolderName(suggested name: String = "untitled folder") -> NavDialogLayout {
