@@ -141,6 +141,7 @@ let package = Package(
             "Graphite2D", "GraphiteText", "GraphiteSound", "GraphiteWindows", "GraphiteMenus",
             "GraphiteControls", "GraphiteViews", "GraphiteAppearance", "GraphiteDialogs", "GraphiteEvents",
             "GraphiteLists", "GraphiteScrap", "GraphiteMemory", "GraphiteMixedMode", "GraphiteQuickDrawABI",
+            "GraphiteNavigation",
         ]),
     ],
     // FreeType reads outline fonts; builds without it keep the bitmap font.
