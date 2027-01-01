@@ -307,6 +307,45 @@ public final class Dialog {
         if cancelItem > count { cancelItem = 0 }
     }
 
+    /// Gives what is kept by item number its new numbers, as a function
+    /// maps the old ones; what it maps to nil goes.
+    private func renumberItems(_ renumbered: (Int) -> Int?) {
+        func moved<Value>(_ values: [Int: Value]) -> [Int: Value] {
+            var result: [Int: Value] = [:]
+            for (number, value) in values { if let new = renumbered(number) { result[new] = value } }
+            return result
+        }
+        for (number, control) in controls where renumbered(number) == nil { controlList.remove(control) }
+        controls = moved(controls)
+        instantiatedResourceIDs = moved(instantiatedResourceIDs)
+        selectedText = moved(selectedText)
+        hiddenItems = Set(hiddenItems.compactMap(renumbered))
+        keyboardFocus = keyboardFocus.flatMap(renumbered)
+        trackingItem = trackingItem.flatMap(renumbered)
+        defaultItem = renumbered(defaultItem) ?? 0
+        cancelItem = renumbered(cancelItem) ?? 0
+    }
+
+    /// InsertDialogItem: a new item after the item of a number, or before
+    /// them all after 0. The items after it are numbered one higher, and
+    /// keep their controls, their text's selection and whether they are
+    /// hidden, the default or the cancel item, or have the focus.
+    public func insert(_ item: DialogItem, after number: Int) throws(MacError) {
+        guard number >= 0, number <= count else { throw .parameter }
+        renumberItems { $0 > number ? $0 + 1 : $0 }
+        itemList.items.insert(item, at: number)
+    }
+
+    /// RemoveDialogItems: takes a number of items out, from the item of a
+    /// number on. The items after them are numbered that many lower and
+    /// keep what they had; the dialog keeps its size.
+    public func removeItems(from number: Int, count amount: Int) throws(MacError) {
+        guard number >= 1, amount >= 0, number - 1 + amount <= count else { throw .parameter }
+        guard amount > 0 else { return }
+        renumberItems { $0 < number ? $0 : $0 >= number + amount ? $0 - amount : nil }
+        itemList.items.removeSubrange(number - 1 ..< number - 1 + amount)
+    }
+
     /// CountDITL.
     public var count: Int { itemList.count }
 
