@@ -199,5 +199,27 @@ extension QuickDrawTests {
             #expect(FMGetATSFontFamilyRefFromFontFamily(unknown) == 0)
             #expect(FMGetFontFamilyFromATSFontFamilyRef(0) == -1)
         }
+
+        @Test func aFontsFileIsGivenByItsPath() throws {
+            let installed = InstalledFonts.shared
+            // A machine with no fonts has none to ask about.
+            guard let member = installed.catalog.members.first else { return }
+            let font = installed.reference(member.font)
+            var path = [CChar](repeating: 0x7F, count: 4096)
+            #expect(GraphiteFontFilePath(font, &path, UInt(path.count)) == 0)
+            #expect(String(cString: path) == member.font.path)
+            // A buffer with no room for the path's end is left an empty string.
+            var short = [CChar](repeating: 0x7F, count: member.font.path.utf8.count)
+            #expect(GraphiteFontFilePath(font, &short, UInt(short.count)) == -985 && short[0] == 0)
+            #expect(GraphiteFontFilePath(0, &path, UInt(path.count)) == -50 && path[0] == 0)
+            #expect(GraphiteFontFilePath(font, nil, 64) == -50)
+            #expect(GraphiteFontFilePath(font, &path, 0) == -50)
+        }
+
+        @Test func aPathWithNoFontActivatesNone() {
+            #expect(GraphiteFontsActivate(nil) == -50 && GraphiteFontsDeactivate(nil) == -50)
+            #expect(GraphiteFontsActivate("/no/such/font/file") == -985)
+            #expect(GraphiteFontsDeactivate("/no/such/font/file") == -985)
+        }
     }
 }
