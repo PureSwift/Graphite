@@ -136,8 +136,10 @@ and antialiasing are kept and given back, and change nothing.
   there is no File Manager (`GraphiteFNSProfileMake` makes a profile of what
   a file holds, and writes it through a routine);
 - `StandardGlyphs`;
-- `FMActivateFonts`, `FMDeactivateFonts` and `FMGetFontContainer`, which take
-  the File Manager's records, and
+- `FMActivateFonts`, `FMDeactivateFonts`, `FMGetFontContainer` and
+  `FMGetFontContainerFromFontFamilyInstance`, which take the File Manager's
+  records (`GraphiteFontsActivate`, `GraphiteFontsDeactivate` and
+  `GraphiteFontFilePath` do their work with paths), and
   `FMFontGetCGFontRefFromFontFamilyInstance`.
 
 ## What was compared with a Macintosh
