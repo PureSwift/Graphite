@@ -190,6 +190,12 @@ extern FMFont FMGetFontFromATSFontRef(UInt32 iFont);
 extern UInt32 FMGetATSFontFamilyRefFromFontFamily(FMFontFamily iFamily);
 extern FMFontFamily FMGetFontFamilyFromATSFontFamilyRef(UInt32 iFamily);
 
+/* Font files by path, for a library that has the File Manager's records to
+ * build FMGetFontContainer, FMActivateFonts and FMDeactivateFonts on. */
+extern OSStatus GraphiteFontFilePath(FMFont font, char *buffer, unsigned long size);
+extern OSStatus GraphiteFontsActivate(const char *path);
+extern OSStatus GraphiteFontsDeactivate(const char *path);
+
 #if !defined(__APPLE__) && __SIZEOF_POINTER__ == 4
 #pragma pack(pop)
 #endif
