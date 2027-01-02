@@ -177,6 +177,13 @@ public final class Control {
     /// The picture an image well or a picture control shows, if any.
     public var picture: Picture?
 
+    /// What the host draws in an image well, a button or an icon control,
+    /// in the place of a picture.
+    public var graphic: ControlGraphic?
+
+    /// How a button puts its graphic and its title together.
+    public var graphicLayout = ControlGraphicLayout()
+
     /// Where an image well's or a picture control's picture is drawn. A
     /// picture control stretches it over the control. A well shows it at
     /// its own size in the middle, or shrunk to the well's inside when it
