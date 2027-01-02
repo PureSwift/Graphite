@@ -162,4 +162,10 @@ public struct ClassicWindowDefinition: WindowDefinition {
             drawPlainFrame(structure: structure, kind: kind, isCollapsed: isCollapsed, isActive: isActive, in: port)
         }
     }
+
+    /// The captured box of a document window that has one.
+    public func drawGrowBox(contentBounds content: Rect, kind: WindowKind, isActive: Bool, in port: Port) {
+        guard procID == 0 || procID == 8, kind.attributes.contains(.resizable), content.width > 15, content.height > 15 else { return }
+        PlatinumDocumentFrame.drawGrowBox(contentBounds: content, isActive: isActive, in: port)
+    }
 }

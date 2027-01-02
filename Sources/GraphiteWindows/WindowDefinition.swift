@@ -46,6 +46,11 @@ public protocol WindowDefinition: Sendable {
     /// but for a grow box that sits in it.
     func draw(structure: Rect, kind: WindowKind, isCollapsed: Bool, isActive: Bool, in port: Port)
 
+    /// kWindowMsgDrawGrowBox: what the window has in its content's bottom
+    /// right corner, in the coordinates of the content's port. Nothing for a
+    /// definition whose frame has the grow box.
+    func drawGrowBox(contentBounds: Rect, kind: WindowKind, isActive: Bool, in port: Port)
+
     // The same messages for one window, which a window asks its definition
     // once it exists: a definition that answers each window its own way (a
     // program's own definition, called with the window it is asked about)
@@ -67,6 +72,8 @@ public protocol WindowDefinition: Sendable {
     func standardBounds(of kind: WindowKind, contentSize: Point, on screen: Rect, for window: Window) -> Rect
 
     func draw(structure: Rect, kind: WindowKind, isCollapsed: Bool, isActive: Bool, in port: Port, for window: Window)
+
+    func drawGrowBox(contentBounds: Rect, kind: WindowKind, isActive: Bool, in port: Port, for window: Window)
 }
 
 extension WindowDefinition {
@@ -101,6 +108,12 @@ extension WindowDefinition {
 
     public func draw(structure: Rect, kind: WindowKind, isCollapsed: Bool, isActive: Bool, in port: Port, for window: Window) {
         draw(structure: structure, kind: kind, isCollapsed: isCollapsed, isActive: isActive, in: port)
+    }
+
+    public func drawGrowBox(contentBounds: Rect, kind: WindowKind, isActive: Bool, in port: Port) {}
+
+    public func drawGrowBox(contentBounds: Rect, kind: WindowKind, isActive: Bool, in port: Port, for window: Window) {
+        drawGrowBox(contentBounds: contentBounds, kind: kind, isActive: isActive, in: port)
     }
 }
 
