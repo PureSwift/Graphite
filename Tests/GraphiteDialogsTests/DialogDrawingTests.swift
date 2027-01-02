@@ -69,6 +69,10 @@ import GraphiteWindows
             #expect(alert.alertKind == kind)
             #expect(alert.itemList.items.allSatisfy { $0.bounds.isEmpty || !$0.bounds.intersects(AlertKind.iconBounds) })
         }
+        var plain = StandardAlert(kind: .plain, message: "M")
+        #expect(!plain.hasIcon && plain.dialog(bounds: screen).itemBounds(4)?.left == 16)
+        plain.hasIcon = true
+        #expect(plain.dialog(bounds: screen).itemBounds(4)?.left == 75)
     }
 
     @Test func aHostsWindowIsKeptWhenTheDialogGoes() throws {
