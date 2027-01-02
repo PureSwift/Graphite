@@ -103,7 +103,7 @@ public struct ThemeButton: Hashable, Sendable {
     // MARK: Round buttons
 
     /// A round button's circle alone; nil for the other kinds.
-    var circleRegion: Region? {
+    public var circleRegion: Region? {
         circle.map { Region(box: $0.shape, steps: $0.steps) }
     }
 

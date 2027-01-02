@@ -128,28 +128,21 @@ public extension Control {
                 let tabState: ThemeDrawState = tab.isEnabled ? state : (isActiveInHierarchy ? .unavailable : .unavailableInactive)
                 paint(ThemeDrawing.tab(bounds: rect, direction: side, isFront: Int32(index + 1) == value, state: tabState),
                       in: port)
-                // A title is drawn level, where it fits its tab.
-                withFont(port, tabState) {
-                    let width = port.textWidth(macRoman: tab.title, fonts: fonts)
-                    guard !tab.title.isEmpty, width <= Int(rect.width) - 4 else { return }
-                    let metrics = port.fontInfo(fonts: fonts)
-                    let baseline = Int(rect.top) + (Int(rect.height) + Int(metrics.ascent) - Int(metrics.descent)) / 2
-                    port.move(to: Point(v: Int16(clamping: baseline),
-                                        h: Int16(clamping: Int(rect.left) + (Int(rect.width) - width) / 2)))
-                    port.drawText(macRoman: tab.title, fonts: fonts)
-                }
+                drawTab(index + 1, in: port, rect: rect, state: tabState, fonts: fonts)
             }
             return
         case .imageWell:
             paint(ThemeDrawing.piece(.genericWell(filled: false), in: bounds, state: drawState), in: port)
-            if let picture, let destination = pictureDestination { picture.draw(in: port, destination: destination) }
+            drawGraphic(in: port, area: bounds.insetBy(dh: 3, dv: 3))
             return
         case .picture:
             if let picture, let destination = pictureDestination { picture.draw(in: port, destination: destination) }
             return
-        case .icon, .imageView, .scrollView, .dataBrowser, .textView:
-            // An icon's or a view's image, a browser's items and a text
-            // view's text are the host's to draw, and a scroll view shows only what is in it.
+        case .icon:
+            drawGraphic(in: port, area: bounds)
+            return
+        case .imageView, .scrollView, .dataBrowser, .textView:
+            // A view's image, a browser's items and a text view's text are the host's to draw, and a scroll view shows only what is in it.
             return
         case .checkGroupBox(let isSecondary):
             let state = drawState
@@ -249,11 +242,13 @@ public extension Control {
             port.draw(fill.region, pattern: .black, mode: .patCopy)
             port.foreColor = saved
         }
-        var isCentered = kind == .button
-        if case .bevelButton = kind {
-            isCentered = true
-            // A bevel button's picture lies in its middle, under its title.
-            if let picture, let destination = pictureDestination { picture.draw(in: port, destination: destination) }
+        if case .roundButton = kind, let circle = button.circleRegion {
+            // Inside the circle, a place of our own choice.
+            return drawGraphic(in: port, area: circle.bounds.insetBy(dh: 4, dv: 4))
+        }
+        switch kind {
+        case .button, .bevelButton: return drawGraphicAndTitle(in: port, area: button.contentBounds, fonts: fonts)
+        default: break
         }
         if kind == .disclosureButton {
             // The arrow points down while closed and up once disclosed.
@@ -267,7 +262,7 @@ public extension Control {
         }
         // A pop-up menu shows its chosen item's text where it has one.
         let shown = kind == .popUpMenu && !text.isEmpty ? text : title.bytes
-        drawTitle(shown, in: port, area: button.contentBounds, centered: isCentered, state: state, fonts: fonts)
+        drawTitle(shown, in: port, area: button.contentBounds, centered: false, state: state, fonts: fonts)
     }
 
     internal func paint(_ fills: [ThemeFill], in port: Port) {

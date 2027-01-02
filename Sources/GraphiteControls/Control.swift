@@ -159,6 +159,7 @@ public final class Control {
             guard kind == .segmented else { return }
             maximum = Int32(clamping: segments.count)
             segmentPictures = segmentPictures.filter { $0.key <= segments.count }
+            partGraphics = partGraphics.filter { $0.key <= segments.count }
         }
     }
 
@@ -176,6 +177,18 @@ public final class Control {
 
     /// The picture an image well or a picture control shows, if any.
     public var picture: Picture?
+
+    /// What the host draws in an image well, a button or an icon control,
+    /// in the place of a picture.
+    public var graphic: ControlGraphic?
+
+    /// What the host draws before the titles of a segmented view's segments
+    /// or of a tabs control's tabs, by their numbers. A segment's picture
+    /// comes first.
+    public var partGraphics: [Int: ControlGraphic] = [:]
+
+    /// How a button puts its graphic and its title together.
+    public var graphicLayout = ControlGraphicLayout()
 
     /// Where an image well's or a picture control's picture is drawn. A
     /// picture control stretches it over the control. A well shows it at
@@ -373,6 +386,7 @@ public final class Control {
         didSet {
             guard case .tabs = kind else { return }
             maximum = Int32(tabs.count)
+            partGraphics = partGraphics.filter { $0.key <= tabs.count }
             pinnedValue = tabs.isEmpty ? 0 : min(max(pinnedValue, 1), maximum)
         }
     }
