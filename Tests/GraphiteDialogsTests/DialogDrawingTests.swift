@@ -38,6 +38,39 @@ import GraphiteWindows
         return dialog
     }
 
+    /// Inside Macintosh: Macintosh Toolbox Essentials puts the icon at
+    /// (10, 20, 42, 52), before the items are drawn.
+    @Test(arguments: [AlertKind.stop, .note, .caution]) func anAlertsIconIsAtItsUpperLeft(_ kind: AlertKind) throws {
+        let alert = try dialog([DialogItem(bounds: Rect(top: 20, left: 30, bottom: 40, right: 60), kind: .editText, text: "")])
+        let plain = port(), drawn = port()
+        alert.draw(in: plain)
+        alert.alertKind = kind
+        alert.draw(in: drawn)
+        var changed = 0
+        for v in screen.top ..< screen.bottom {
+            for h in screen.left ..< screen.right where drawn.pixels?.color(at: Point(v: v, h: h)) != plain.pixels?.color(at: Point(v: v, h: h)) {
+                changed += 1
+                #expect(AlertKind.iconBounds.contains(Point(v: v, h: h)))
+            }
+        }
+        #expect(changed > 100)
+        // The item is over the icon.
+        #expect(drawn.pixels?.color(at: Point(v: 30, h: 45)) == .white)
+        #expect(drawn.foreColor == .black && drawn.pen == plain.pen)
+    }
+
+    @Test func anAlertsIcons() {
+        #expect([AlertKind.stop, .note, .caution, .plain].map(\.iconID) == [0, 1, 2, nil])
+        let drawn = port()
+        AlertKind.plain.drawIcon(in: drawn)
+        #expect(dark(drawn, in: screen) == 0)
+        for kind in [AlertKind.stop, .note, .caution] {
+            let alert = StandardAlert(kind: kind, message: "M").dialog(bounds: Rect(top: 0, left: 0, bottom: 130, right: 420))
+            #expect(alert.alertKind == kind)
+            #expect(alert.itemList.items.allSatisfy { $0.bounds.isEmpty || !$0.bounds.intersects(AlertKind.iconBounds) })
+        }
+    }
+
     @Test func aHostsWindowIsKeptWhenTheDialogGoes() throws {
         let made = try dialog([DialogItem(bounds: Rect(top: 10, left: 10, bottom: 30, right: 80), kind: .button, text: "OK")])
         let window = made.window
