@@ -242,6 +242,10 @@ public final class Dialog {
     /// system font. Controls' titles stay in the system font.
     public var textFont: Int16?
 
+    /// The kind of alert the dialog is, which has an icon before its items;
+    /// plain for a dialog that is none.
+    public var alertKind = AlertKind.plain
+
     /// Whether the dialog is shown.
     public internal(set) var isVisible = true
 
