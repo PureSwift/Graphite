@@ -76,7 +76,7 @@ public struct ControlGraphicLayout: Equatable, Sendable {
 
     public init() {}
 
-    private static let gapBeside = 4, gapBetween = 2
+    static let gapBeside = 4, gapBetween = 2
 
     /// Where the graphic goes, nil if it has no room, and the title.
     func places(in area: Rect, title: Point, graphicSize: (Rect) -> Point) -> (graphic: Rect?, title: Rect) {
@@ -145,11 +145,12 @@ extension Control {
                               draw: { port, place, _ in picture.draw(in: port, destination: place) })
     }
 
-    private func draw(_ graphic: ControlGraphic, at place: Rect, within area: Rect, in port: Port) {
+    func draw(_ graphic: ControlGraphic, at place: Rect, within area: Rect, state: ThemeDrawState? = nil, in port: Port) {
+        guard !place.isEmpty else { return }
         let whole = port.clipRegion
         defer { port.clipRegion = whole }
         port.clipRegion = whole.intersection(Region(rect: area))
-        graphic.draw(port, place, drawState)
+        graphic.draw(port, place, state ?? drawState)
     }
 
     /// The graphic alone, in the middle of an area.
@@ -157,6 +158,26 @@ extension Control {
         guard let shown = shownGraphic, !area.isEmpty else { return }
         let places = ControlGraphicLayout().places(in: area, title: Point(v: 0, h: 0), graphicSize: shown.size)
         if let place = places.graphic { draw(shown, at: place, within: area, in: port) }
+    }
+
+    /// A tab's title, level in its middle where it fits, after its graphic.
+    func drawTab(_ number: Int, in port: Port, rect: Rect, state: ThemeDrawState, fonts: FontRegistry) {
+        withFont(port, state) {
+            let title = tabs[number - 1].title, metrics = port.fontInfo(fonts: fonts), area = rect.insetBy(dh: 2, dv: 1)
+            let graphic = partGraphics[number]
+            var size = Point(v: metrics.ascent &+ metrics.descent,
+                             h: title.isEmpty ? 0 : Int16(clamping: port.textWidth(macRoman: title, fonts: fonts)))
+            let taken = Int(graphic?.size(area).h ?? 0)
+            let isShown = size.h > 0 && Int(size.h) + (taken > 0 ? taken + ControlGraphicLayout.gapBeside : 0) <= Int(area.width)
+            if !isShown { size.h = 0 }
+            var layout = ControlGraphicLayout()
+            layout.titlePlacement = .rightOfGraphic
+            let places = layout.places(in: area, title: size) { graphic?.size($0) ?? Point(v: 0, h: 0) }
+            if let graphic, let place = places.graphic { draw(graphic, at: place, within: area, state: state, in: port) }
+            guard isShown else { return }
+            port.move(to: Point(v: places.title.top &+ metrics.ascent, h: places.title.left))
+            port.drawText(macRoman: title, fonts: fonts)
+        }
     }
 
     /// The graphic and the title of a button, each in its place. The title
