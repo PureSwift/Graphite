@@ -2,7 +2,8 @@
 // name to show for it, its extension, and the flags of LSCopyItemInfo.
 // LaunchItemTests records what LSCopyDisplayNameForURL and
 // LSCopyItemInfoForURL answer on macOS 27.0.1 for plain files, folders,
-// symbolic links, and items whose extension is "app" or "bundle". Nothing
+// symbolic links, items whose extension is "app" or "bundle", and items
+// that LSSetExtensionHiddenForURL has hidden the extension of. Nothing
 // inside an item is looked at, so an application is known by its name alone.
 
 public struct LaunchItem: Equatable, Sendable {
@@ -33,10 +34,18 @@ public struct LaunchItem: Equatable, Sendable {
     /// The item's name in its folder, as a POSIX path has it.
     public var name: String
     public var kind: Kind
+    /// Whether the item's Finder flags ask for its extension not to be
+    /// shown: the bit `hidesExtensionFinderFlag`, which
+    /// LSSetExtensionHiddenForURL sets.
+    public var hidesExtension: Bool
 
-    public init(name: String, kind: Kind) {
+    /// The bit of an item's Finder flags that hides its extension.
+    public static let hidesExtensionFinderFlag: UInt16 = 0x0010
+
+    public init(name: String, kind: Kind, hidesExtension: Bool = false) {
         self.name = name
         self.kind = kind
+        self.hidesExtension = hidesExtension
     }
 
     /// Whether the name ends in ".app", in either case. A link never counts.
@@ -64,6 +73,7 @@ public struct LaunchItem: Equatable, Sendable {
             if kind == .directory { flags.insert(.package) }
         }
         if name.hasPrefix(".") { flags.insert(.invisible) }
+        if hidesExtension { flags.insert(.extensionHidden) }
         return flags
     }
 
@@ -80,11 +90,14 @@ public struct LaunchItem: Equatable, Sendable {
         }
     }
 
-    /// The name to show: an application's without its extension, and a colon
-    /// of the POSIX name as the slash it stands for.
+    /// The name to show: without its extension for an application and for
+    /// an item that hides it, and a colon of the POSIX name as the slash it
+    /// stands for. No type is registered here, so hiding an extension never
+    /// leaves a name that seems to be of another registered type, the case
+    /// in which Launch Services keeps the extension.
     public var displayName: String {
         var shown = Array(name.utf16)
-        if isApplication, let start = FileNameExtension.start(inName: shown) {
+        if isApplication || (hidesExtension && kind != .symbolicLink), let start = FileNameExtension.start(inName: shown) {
             shown.removeSubrange((start - 1)...)
         }
         return String(decoding: shown.map { $0 == 0x3A ? 0x2F : $0 }, as: UTF16.self)

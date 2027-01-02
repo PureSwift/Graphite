@@ -77,6 +77,30 @@ import GraphiteFiles
         #expect(item("link-to-file", .symbolicLink).kindString == "Alias")
     }
 
+    // After LSSetExtensionHiddenForURL, which sets bit 0x0010 of the item's
+    // Finder flags, on macOS 27.0.1.
+    @Test func hiddenExtensions() {
+        func hidden(_ name: String, _ kind: LaunchItem.Kind = .file) -> LaunchItem {
+            LaunchItem(name: name, kind: kind, hidesExtension: true)
+        }
+        #expect(LaunchItem.hidesExtensionFinderFlag == 0x0010)
+        #expect(hidden("x.qqzz").displayName == "x")
+        #expect(hidden("x.qqzz").flags.rawValue == 0x0010_0001)
+        #expect(hidden("x.qqzz").pathExtension == "qqzz")
+        #expect(hidden("a.qqzz.txt").displayName == "a.qqzz")
+        #expect(hidden("no extension").displayName == "no extension")
+        #expect(hidden("no extension").flags.rawValue == 0x0010_0001)
+        #expect(hidden("z.a b").displayName == "z.a b")
+        #expect(hidden(".a.txt").displayName == ".a")
+        #expect(hidden("..x.txt").displayName == "..x")
+        #expect(hidden(".hidden").flags.rawValue == 0x0010_0041)
+        #expect(hidden("Dir.txt", .directory).displayName == "Dir")
+        #expect(hidden("Dir.txt", .directory).flags.rawValue == 0x0010_0008)
+        #expect(hidden("Folder", .directory).flags.rawValue == 0x0010_0008)
+        #expect(hidden("Thing.app", .directory).displayName == "Thing")
+        #expect(item("x.qqzz").displayName == "x.qqzz")
+    }
+
     @Test func aColonIsShownAsASlash() {
         #expect(item("a:b.txt").displayName == "a/b.txt")
         #expect(item("a:b.txt").pathExtension == "txt")
