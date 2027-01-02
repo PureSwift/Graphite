@@ -117,6 +117,33 @@ import GraphiteMenus
         #expect(colors(in: row(1), of: pixels) == [.white, .black])
     }
 
+    @Test func aMenusIconsAreBetweenTheMarksAndTheText() {
+        let menu = Menu(menuID: 131, title: "View")
+        menu.append(classic: "One;Two;(Three;Four")
+        menu[0].mark = .checkmark
+        menu[0].icon = 1
+        menu[0].iconSize = Point(v: 32, h: 32)
+        menu[1].icon = 2
+        menu[2].iconSize = Point(v: 20, h: 10)
+        let (_, port) = canvas()
+        let painter = MenuPainter()
+        let bounds = Rect(top: 10, left: 20, bottom: 10 + 32 + 16 + 20 + 16, right: 200)
+        func places(hilited: Int?) -> [MenuItemIconPlace] {
+            var found: [MenuItemIconPlace] = []
+            painter.draw(menu, bounds: bounds, hilitedItem: hilited, in: port) { found.append($0) }
+            return found
+        }
+        // The marks' column is from 22 and the icons', 32 wide, from 38.
+        let first = Rect(top: 10, left: 38, bottom: 42, right: 70), second = Rect(top: 42, left: 46, bottom: 58, right: 62)
+        let third = Rect(top: 58, left: 49, bottom: 78, right: 59)
+        var shown = places(hilited: 1)
+        #expect(shown.map(\.item) == [0, 1, 2] && shown.map(\.bounds) == [first, second, third])
+        #expect(shown.map(\.isEnabled) == [true, true, false] && shown.map(\.isHilited) == [false, true, false])
+        menu[0].isIconEnabled = false
+        shown = places(hilited: nil)
+        #expect(shown.map(\.isEnabled) == [false, true, false] && !shown.contains { $0.isHilited })
+    }
+
     @Test func aPoppedUpMenuEndsAtTheFirstRelease() {
         let (bar, file, _) = menus()
         let bounds = Rect(top: 50, left: 50, bottom: 120, right: 150)
