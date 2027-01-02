@@ -301,8 +301,12 @@ public struct MenuItem: Hashable, Sendable {
     /// Whether the menu has an icon for the item.
     public var hasIcon: Bool { !isSeparator && (iconID != nil || iconSize != nil) }
 
-    /// Whether the item is a submenu's title, by the submenu's menu ID.
-    public var hasSubmenu: Bool { submenuID != 0 }
+    /// Whether the host keeps a submenu for the item that no menu ID names,
+    /// as SetMenuItemHierarchicalMenu attaches one.
+    public var hasAttachedSubmenu = false
+
+    /// Whether the item is a submenu's title.
+    public var hasSubmenu: Bool { submenuID != 0 || hasAttachedSubmenu }
 
     /// Whether the item can be chosen: a submenu's title can't be, unless it
     /// says so, nor can a divider or a disabled item.
