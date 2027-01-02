@@ -463,6 +463,9 @@ _GrafDevice
 _GraphiteATSUCopyStyleData
 _GraphiteATSUPasteStyleData
 _GraphiteFNSProfileMake
+_GraphiteFontFilePath
+_GraphiteFontsActivate
+_GraphiteFontsDeactivate
 _HSL2RGB
 _HSV2RGB
 _HasDepth
