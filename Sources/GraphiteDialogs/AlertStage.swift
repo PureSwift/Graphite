@@ -120,6 +120,9 @@ public struct StandardAlert: Sendable {
     public var otherText: PascalString?
     public var defaultItem: Int
     public var cancelItem: Int
+    /// Whether the text leaves room for an icon: for a kind that has one,
+    /// unless it is set, as for a plain alert with an icon of the host's.
+    public var hasIcon: Bool
 
     public init(kind: AlertKind, message: PascalString, explanation: PascalString = "",
                 defaultText: PascalString = "OK", cancelText: PascalString? = nil,
@@ -132,6 +135,7 @@ public struct StandardAlert: Sendable {
         self.otherText = otherText
         self.defaultItem = defaultItem
         self.cancelItem = cancelItem
+        hasIcon = kind != .plain
     }
 
     /// Present a standard alert and return the chosen button item.
@@ -155,7 +159,7 @@ public struct StandardAlert: Sendable {
             return rect(buttonTop, max(0, right - buttonWidth), max(buttonTop, height - 12), right)
         }
         // The text is beside the icon.
-        let textLeft = kind == .plain ? 16 : Int(AlertKind.iconBounds.right) + 23
+        let textLeft = hasIcon ? Int(AlertKind.iconBounds.right) + 23 : 16
         var items = [DialogItem(bounds: button(0), kind: .button, text: defaultText)]
         // Keep the item numbers stable when a button is absent.
         items.append(DialogItem(bounds: cancelText == nil ? .zero : button(1), kind: .button, text: cancelText ?? "", isEnabled: cancelText != nil))
