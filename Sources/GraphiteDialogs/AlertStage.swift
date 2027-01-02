@@ -120,6 +120,9 @@ public struct StandardAlert: Sendable {
     public var otherText: PascalString?
     public var defaultItem: Int
     public var cancelItem: Int
+    /// Whether the text leaves room for an icon: for a kind that has one,
+    /// unless it is set, as for a plain alert with an icon of the host's.
+    public var hasIcon: Bool
 
     public init(kind: AlertKind, message: PascalString, explanation: PascalString = "",
                 defaultText: PascalString = "OK", cancelText: PascalString? = nil,
@@ -132,6 +135,7 @@ public struct StandardAlert: Sendable {
         self.otherText = otherText
         self.defaultItem = defaultItem
         self.cancelItem = cancelItem
+        hasIcon = kind != .plain
     }
 
     /// Present a standard alert and return the chosen button item.
@@ -154,15 +158,18 @@ public struct StandardAlert: Sendable {
             let right = max(0, width - 12 - index * (buttonWidth + 8))
             return rect(buttonTop, max(0, right - buttonWidth), max(buttonTop, height - 12), right)
         }
+        // The text is beside the icon.
+        let textLeft = hasIcon ? Int(AlertKind.iconBounds.right) + 23 : 16
         var items = [DialogItem(bounds: button(0), kind: .button, text: defaultText)]
         // Keep the item numbers stable when a button is absent.
         items.append(DialogItem(bounds: cancelText == nil ? .zero : button(1), kind: .button, text: cancelText ?? "", isEnabled: cancelText != nil))
         items.append(DialogItem(bounds: otherText == nil ? .zero : button(2), kind: .button, text: otherText ?? "", isEnabled: otherText != nil))
-        items.append(DialogItem(bounds: rect(12, 16, 32, max(16, width - 16)), kind: .staticText, text: message, isEnabled: false))
-        items.append(DialogItem(bounds: rect(36, 16, max(36, buttonTop - 8), max(16, width - 16)), kind: .staticText, text: explanation, isEnabled: false))
+        items.append(DialogItem(bounds: rect(12, textLeft, 32, max(textLeft, width - 16)), kind: .staticText, text: message, isEnabled: false))
+        items.append(DialogItem(bounds: rect(36, textLeft, max(36, buttonTop - 8), max(textLeft, width - 16)), kind: .staticText, text: explanation, isEnabled: false))
         let dialog = Dialog(kind: .modal, bounds: bounds, items: items)
         dialog.defaultItem = defaultItem
         dialog.cancelItem = cancelItem
+        dialog.alertKind = kind
         return dialog
     }
 }

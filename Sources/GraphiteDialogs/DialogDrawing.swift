@@ -11,8 +11,9 @@ import GraphiteControls
 
 public extension Dialog {
 
-    /// Draws every shown item in a port of the dialog's window.
+    /// Draws an alert's icon and every shown item in a port of the dialog's window.
     func draw(in port: Port, fonts: FontRegistry = Control.titleFonts) {
+        alertKind.drawIcon(in: port)
         for index in 0..<count { drawItem(index + 1, in: port, fonts: fonts) }
     }
 
