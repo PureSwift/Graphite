@@ -47,6 +47,13 @@ public final class WindowManager {
     /// the observer may show, hide, reorder or dispose of windows.
     public var changeObserver: ((Window, WindowChange) -> Void)?
 
+    /// Asked before a window moves or takes another size, whoever does it: the
+    /// content bounds it should have instead, or nil for those given.
+    public var boundsWillChange: ((Window, WindowBoundsChange) -> Rect?)?
+
+    /// Told after a window moved or took another size.
+    public var boundsDidChange: ((Window, WindowBoundsChange) -> Void)?
+
     /// The frontmost window the user works in: FrontWindow, which skips
     /// the palettes, help windows and overlays.
     public var frontWindow: Window? {
