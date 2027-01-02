@@ -79,8 +79,17 @@ public struct StandardMenuDefinition: MenuDefinition {
 
     public var itemHeight: Int16 { 16 }
 
-    /// A separator is shorter, as Mac OS 9.2.2 measured a menu with one.
-    public func height(of item: MenuItem) -> Int16 { item.isSeparator ? 6 : itemHeight }
+    /// A separator is shorter, as Mac OS 9.2.2 measured a menu with one, and
+    /// an item is tall enough for its icon.
+    public func height(of item: MenuItem) -> Int16 {
+        item.isSeparator ? 6 : max(itemHeight, item.iconSize?.v ?? 0)
+    }
+
+    /// How wide the column of icons is: as wide as the widest, and none for a
+    /// menu with no icons.
+    public func iconColumnWidth(of items: [MenuItem]) -> Int16 {
+        items.filter(\.hasIcon).map { max(Self.columnWidth, $0.iconSize?.h ?? 0) }.max() ?? 0
+    }
 
     public func menuHeight(itemCount: Int) -> Int16 {
         Int16(clamping: itemCount) * itemHeight
@@ -89,13 +98,13 @@ public struct StandardMenuDefinition: MenuDefinition {
     public func menuWidth(of items: [MenuItem], attributes: MenuAttributes,
                          measuring: (_ text: PascalString) -> Int16) -> Int16 {
         var width = Self.margin
-        if items.contains(where: { $0.icon != 0 }) { width += Self.columnWidth }
+        width &+= iconColumnWidth(of: items)
         if !attributes.contains(.excludesMarkColumn), items.contains(where: { $0.mark != .none }) {
             width += Self.columnWidth
         }
         let text = items.map { measuring($0.text) }.max() ?? 0
         width += text
-        if items.contains(where: { $0.key != 0 && $0.key != 0x1B }) { width += Self.columnWidth }
+        if items.contains(where: { $0.hasKeyEquivalent }) { width += Self.columnWidth }
         width += Self.margin
         return width
     }

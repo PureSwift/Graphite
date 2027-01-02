@@ -1,7 +1,7 @@
 // Where the menu bar's titles and an open menu are on a screen, and how
 // they are drawn into a port. The layout is this library's own: the titles
 // run from the bar's left with the theme's room around each, and a menu
-// opens under its title. Icons aren't drawn.
+// opens under its title. An item's icon is the host's to draw.
 
 import GraphiteCore
 import Graphite2D
@@ -67,6 +67,29 @@ public extension Menu {
     }
 }
 
+/// Where an item's icon goes and how, for the host to draw it.
+public struct MenuItemIconPlace: Equatable, Sendable {
+
+    /// The item, from 0.
+    public let item: Int
+
+    /// The icon's rectangle, of the item's icon size.
+    public let bounds: Rect
+
+    /// False for an icon that is dimmed: its item is disabled, or it is.
+    public let isEnabled: Bool
+
+    /// Whether the item is hilited.
+    public let isHilited: Bool
+
+    public init(item: Int, bounds: Rect, isEnabled: Bool, isHilited: Bool) {
+        self.item = item
+        self.bounds = bounds
+        self.isEnabled = isEnabled
+        self.isHilited = isHilited
+    }
+}
+
 /// Draws the menu bar and menus in the system font.
 public struct MenuPainter {
 
@@ -113,17 +136,18 @@ public struct MenuPainter {
 
     /// An open menu in its bounds: white inside a black frame one pixel
     /// out, each item's mark, text and command key, separators as gray
-    /// lines, disabled items gray, and one item hilited.
-    public func draw(_ menu: Menu, bounds: Rect, hilitedItem: Int?, in port: Port) {
+    /// lines, disabled items gray, and one item hilited. `icon` draws an
+    /// item's icon, between its mark and its text.
+    public func draw(_ menu: Menu, bounds: Rect, hilitedItem: Int?, in port: Port,
+                     icon: ((MenuItemIconPlace) -> Void)? = nil) {
         withSystemFont(port) {
             fill(bounds.insetBy(dh: -1, dv: -1), .black, in: port)
             fill(bounds, .white, in: port)
             let items = menu.items
             let hasMarks = !menu.attributes.contains(.excludesMarkColumn) && items.contains { $0.mark != .none }
-            let hasIcons = items.contains { $0.icon != 0 }
-            var textLeft = bounds.left &+ Self.margin
-            if hasIcons { textLeft &+= Self.columnWidth }
-            if hasMarks { textLeft &+= Self.columnWidth }
+            let iconLeft = bounds.left &+ Self.margin &+ (hasMarks ? Self.columnWidth : 0)
+            let iconWidth = StandardMenuDefinition().iconColumnWidth(of: items)
+            let textLeft = iconLeft &+ iconWidth
             for (index, item) in items.enumerated() {
                 let row = menu.definition.itemRect(at: index, in: bounds, items: items)
                 if item.isSeparator {
@@ -140,9 +164,16 @@ public struct MenuPainter {
                     port.move(to: Point(v: base, h: bounds.left &+ Self.margin))
                     port.drawText(macRoman: [mark], fonts: fonts)
                 }
+                if let icon, item.hasIcon {
+                    // In the middle of its column and its row.
+                    let size = item.iconSize ?? Point(v: Self.columnWidth, h: Self.columnWidth)
+                    let top = row.top &+ (Int16(clamping: row.height) &- size.v) / 2, left = iconLeft &+ (iconWidth &- size.h) / 2
+                    icon(MenuItemIconPlace(item: index, bounds: Rect(top: top, left: left, bottom: top &+ size.v, right: left &+ size.h),
+                                           isEnabled: isEnabled && item.isIconEnabled, isHilited: isHilited))
+                }
                 port.move(to: Point(v: base, h: textLeft))
                 port.drawText(macRoman: item.text.bytes, fonts: fonts)
-                if item.key != 0, item.key != 0x1B, item.submenuID == 0 {
+                if item.hasKeyEquivalent, item.submenuID == 0 {
                     // The command key's sign is character 17 of the system font.
                     let keys: [UInt8] = [0x11, item.key]
                     let width = Int16(clamping: port.textWidth(macRoman: keys, fonts: fonts))

@@ -38,6 +38,28 @@ import GraphiteMenus
         #expect(definition.menuWidth(of: submenu, attributes: [], measuring: measure) == 2 + 5 * 8 + 2)
     }
 
+    /// Inside Macintosh: a menu item's rectangle is enlarged to fit a 32 by 32
+    /// 'ICON' or a 'cicn' of any size; $1B through $1E in the key's place are
+    /// no keys, and with $1C the icon number is a script code.
+    @Test func iconsMakeTheirItemsTaller() {
+        let definition = StandardMenuDefinition()
+        var items = [MenuItem(text: "One", icon: 5), MenuItem(text: "Two"), MenuItem(text: "-", isSeparator: true)]
+        #expect(items[0].iconID == 261 && items[0].hasIcon && items[1].iconID == nil && !items[1].hasIcon)
+        #expect(definition.menuHeight(of: items) == 16 + 16 + 6 && definition.iconColumnWidth(of: items) == 16)
+        items[0].iconSize = Point(v: 32, h: 40)
+        items[1].iconSize = Point(v: 8, h: 8)
+        items[2].iconSize = Point(v: 32, h: 99)
+        #expect(definition.menuHeight(of: items) == 32 + 16 + 6 && definition.iconColumnWidth(of: items) == 40)
+        #expect(definition.menuWidth(of: items, attributes: [], measuring: measure) == 2 + 40 + 3 * 8 + 2)
+        #expect(definition.hitTest(Point(v: 31, h: 5), in: Rect(top: 0, left: 0, bottom: 54, right: 60), items: items) == 0)
+        for key in UInt8(0x1B)...0x1E {
+            let item = MenuItem(text: "One", icon: 5, key: key)
+            #expect(!item.hasKeyEquivalent && item.iconID == (key == 0x1C ? nil : 261))
+            #expect(definition.menuWidth(of: [item], attributes: [], measuring: measure) == (key == 0x1C ? 28 : 44))
+        }
+        #expect(MenuItem(text: "One", key: UInt8(ascii: "N")).hasKeyEquivalent && !MenuItem(text: "One").hasKeyEquivalent)
+    }
+
     @Test func itemsGeometry() {
         let definition = StandardMenuDefinition()
         let bounds = Rect(top: 40, left: 100, bottom: 120, right: 200)
