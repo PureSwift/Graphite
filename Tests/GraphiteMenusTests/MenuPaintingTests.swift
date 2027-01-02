@@ -144,6 +144,34 @@ import GraphiteMenus
         #expect(shown.map(\.isEnabled) == [false, true, false] && !shown.contains { $0.isHilited })
     }
 
+    /// Inside Macintosh: a triangle in the key's place says an item has a
+    /// submenu.
+    @Test func aSubmenusTitleHasATriangle() {
+        let menu = Menu(menuID: 131, title: "View")
+        menu.append(classic: "One;Two")
+        let plain = menu.size(measuring: measure).width
+        menu[0].submenuID = 9
+        #expect(menu.size(measuring: measure).width == plain + 16)
+        let (pixels, port) = canvas()
+        let bounds = Rect(top: 10, left: 20, bottom: 42, right: 200)
+        MenuPainter().draw(menu, bounds: bounds, hilitedItem: nil, in: port)
+        func ink(_ v: Int16, _ h: Int16) -> Bool { pixels.color(at: Point(v: v, h: h)) == .black }
+        // Nine pixels tall at its left, and one at its right.
+        #expect(ink(14, 190) && ink(22, 190) && !ink(13, 190) && !ink(23, 190))
+        #expect(ink(18, 194) && !ink(17, 194) && !ink(19, 194) && !ink(18, 195) && !ink(18, 189))
+        #expect(colors(in: Rect(top: 26, left: 184, bottom: 42, right: 200), of: pixels) == [.white])
+    }
+
+    @Test func aSubmenuOpensBesideItsTitle() {
+        let (_, file, edit) = menus()
+        let parent = Rect(top: 20, left: 10, bottom: 90, right: 110), size = edit.size(measuring: measure)
+        func place(_ item: Int, _ parent: Rect) -> Rect { edit.bounds(asSubmenuOf: item, of: file, at: parent, on: screen, measuring: measure) }
+        #expect(place(1, parent) == Rect(top: 36, left: 110, bottom: 36 + size.height, right: 110 + size.width))
+        // No room on the right, or below.
+        #expect(place(0, parent.offsetBy(dh: 200, dv: 0)).right == 210)
+        #expect(place(4, parent.offsetBy(dh: 0, dv: 100)).bottom == 200)
+    }
+
     @Test func aPoppedUpMenuEndsAtTheFirstRelease() {
         let (bar, file, _) = menus()
         let bounds = Rect(top: 50, left: 50, bottom: 120, right: 150)

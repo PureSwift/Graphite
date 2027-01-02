@@ -48,6 +48,105 @@ import GraphiteMenus
         }
     }
 
+    /// A menu with two submenus, one of which has the other's ID in it too.
+    private func hierarchy() -> (tracker: MenuTracker, view: Menu, sizes: Menu, more: Menu) {
+        let view = Menu(menuID: 131, title: "View"), sizes = Menu(menuID: 9, title: "Sizes"), more = Menu(menuID: 10, title: "More")
+        view.append(classic: "Plain;Sizes;Other")
+        view[1].submenuID = 9
+        sizes.append(classic: "Small;More;Large")
+        sizes[1].submenuID = 10
+        more.append(classic: "Huge;Again")
+        more[1].submenuID = 9
+        let bar = MenuBar()
+        bar.insert(view, beforeID: 0)
+        bar.insert(sizes, beforeID: -1)
+        bar.insert(more, beforeID: -1)
+        let screen = Rect(top: 0, left: 0, bottom: 480, right: 640)
+        let tracker = MenuTracker(menuBar: bar, titles: [131: Rect(top: 0, left: 0, bottom: 20, right: 100)], submenu: { item, parent in
+            bar.submenu(of: parent.menu.items[item]).map { menu in
+                let row = parent.menu.definition.itemRect(at: item, in: parent.bounds, items: parent.menu.items)
+                return (menu, Rect(top: row.top, left: row.right, bottom: row.top + 48, right: row.right + 100).intersection(screen))
+            }
+        }, bounds: { _ in Rect(top: 20, left: 0, bottom: 68, right: 100) })
+        return (tracker, view, sizes, more)
+    }
+
+    // The menu is from (20, 0), the submenu of its second item from (36, 100),
+    // and that one's second item's from (52, 200).
+    private let plainItem = Point(v: 25, h: 50), sizesItem = Point(v: 45, h: 50), small = Point(v: 40, h: 150)
+    private let moreItem = Point(v: 60, h: 150), large = Point(v: 76, h: 150), huge = Point(v: 55, h: 250), again = Point(v: 75, h: 250)
+
+    /// Inside Macintosh: a submenu is displayed once the pointer has rested on
+    /// its title, which stays hilited while the user is in the submenu; a
+    /// choice from it has the submenu's ID, and hilites the bar's title.
+    @Test func aSubmenuOpensWhenThePointerRests() {
+        var (tracker, view, sizes, more) = hierarchy()
+        #expect(tracker.mouseDown(at: Point(v: 10, h: 50)) == nil)
+        tracker.move(to: sizesItem)
+        #expect(tracker.openMenus.count == 1 && tracker.hilitedItem == 1)
+        tracker.rest(at: plainItem)
+        #expect(tracker.openMenus.count == 1 && tracker.hilitedItem == 0)
+        tracker.rest(at: sizesItem)
+        #expect(tracker.openMenus.count == 2 && tracker.openMenus[1].menu === sizes && tracker.openMenu === view)
+        tracker.move(to: small)
+        #expect(tracker.hilitedItem == 1 && tracker.openMenus[1].hilitedItem == 0)
+        #expect(tracker.menuChoice == MenuSelection(menuID: 9, itemIndex: 1))
+        tracker.rest(at: moreItem)
+        #expect(tracker.openMenus.count == 3 && tracker.openMenus[2].menu === more)
+        // An open menu isn't opened again from its own submenu.
+        tracker.rest(at: again)
+        #expect(tracker.openMenus.count == 3 && tracker.openMenus.map(\.hilitedItem) == [1, 1, 1])
+        // Off them all they stay open; on another item the submenus close.
+        tracker.move(to: Point(v: 300, h: 300))
+        #expect(tracker.openMenus.map(\.hilitedItem) == [1, 1, nil])
+        tracker.move(to: large)
+        #expect(tracker.openMenus.map(\.hilitedItem) == [1, 2])
+        tracker.move(to: sizesItem)
+        #expect(tracker.openMenus.map(\.hilitedItem) == [1, nil])
+        tracker.move(to: small)
+        #expect(tracker.mouseUp(at: small) == MenuSelection(menuID: 9, itemIndex: 1))
+        #expect(tracker.openMenus.isEmpty && tracker.menuBar.hilitedMenuID == 131)
+    }
+
+    @Test func aSubmenusTitleIsChosenOnlyIfItSaysSo() {
+        var (tracker, view, _, _) = hierarchy()
+        _ = tracker.mouseDown(at: Point(v: 10, h: 50))
+        #expect(tracker.mouseUp(at: sizesItem) == MenuSelection.none)
+        view[1].attributes.insert(.submenuParentChoosable)
+        _ = tracker.mouseDown(at: Point(v: 10, h: 50))
+        #expect(tracker.mouseUp(at: sizesItem) == MenuSelection(menuID: 131, itemIndex: 2))
+    }
+
+    /// A submenu the host attached opens like one that an ID names.
+    @Test func anAttachedSubmenuOpens() {
+        let view = Menu(menuID: 131, title: "View"), sizes = Menu(menuID: 9, title: "Sizes")
+        view.append(classic: "Plain;Sizes")
+        sizes.append(classic: "Small")
+        let bounds = Rect(top: 20, left: 0, bottom: 52, right: 100), beside = Rect(top: 36, left: 100, bottom: 52, right: 200)
+        var tracker = MenuTracker(menuBar: MenuBar(), poppingUp: view, bounds: bounds, submenu: { item, _ in item == 1 ? (sizes, beside) : nil })
+        tracker.rest(at: sizesItem)
+        #expect(tracker.openMenus.count == 1)
+        view[1].hasAttachedSubmenu = true
+        tracker.rest(at: sizesItem)
+        #expect(tracker.openMenus.count == 2 && !view[1].isChoosable)
+        #expect(tracker.mouseUp(at: small) == MenuSelection(menuID: 9, itemIndex: 1))
+    }
+
+    /// With the menu left open by a click, a click on a submenu's title opens
+    /// it and leaves the menus open.
+    @Test func aClickOpensASubmenu() {
+        var (tracker, _, _, _) = hierarchy()
+        let title = Point(v: 10, h: 50)
+        #expect(tracker.mouseDown(at: title) == nil && tracker.mouseUp(at: title) == nil)
+        #expect(tracker.mouseDown(at: sizesItem) == nil && tracker.openMenus.count == 2)
+        #expect(tracker.mouseUp(at: sizesItem) == nil && tracker.openMenus.count == 2)
+        #expect(tracker.mouseDown(at: small) == nil)
+        #expect(tracker.mouseUp(at: small) == MenuSelection(menuID: 9, itemIndex: 1))
+        #expect(tracker.mouseDown(at: title) == nil && tracker.mouseUp(at: title) == nil)
+        #expect(tracker.mouseDown(at: sizesItem) == nil && tracker.mouseUp(at: sizesItem) == nil)
+        #expect(tracker.mouseDown(at: Point(v: 300, h: 300)) == MenuSelection.none)
+    }
+
     @Test func menusAreAsTallAsMacOSMadeThem() {
         let (_, file, edit) = menus()
         #expect(file.definition.menuHeight(of: file.items) == layout(129).height)
