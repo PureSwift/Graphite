@@ -42,6 +42,11 @@ public final class WindowManager {
     /// from the buffer to the screen as it likes.
     public var flushObserver: ((Window, Region) -> Void)?
 
+    /// Told of each window's changes, in the order they happen. The Window
+    /// Manager has done all of an operation when it tells of its result, so
+    /// the observer may show, hide, reorder or dispose of windows.
+    public var changeObserver: ((Window, WindowChange) -> Void)?
+
     /// The frontmost window the user works in: FrontWindow, which skips
     /// the palettes, help windows and overlays.
     public var frontWindow: Window? {
@@ -62,6 +67,10 @@ public final class WindowManager {
 
     /// The active palette, active independently of the documents.
     public internal(set) var activeFloatingWindow: Window?
+
+    /// The active windows that the observer was last told of.
+    private var toldActiveWindow: Window?
+    private var toldActiveFloatingWindow: Window?
 
     private var boxes: [WindowBox] = []
 
@@ -225,12 +234,39 @@ public final class WindowManager {
 
     // MARK: Showing, ordering, activating
 
+    /// Does an operation that may make other windows active, and then tells
+    /// of what it did: first its change to a window, if that lasted, and then
+    /// who is active now.
+    private func perform(_ change: (window: Window, change: WindowChange)? = nil, _ operation: () -> Void) {
+        operation()
+        recompute()
+        if let change, change.window.isVisible == (change.change == .shown) { changeObserver?(change.window, change.change) }
+        tellActive(\.activeWindow, \.toldActiveWindow)
+        tellActive(\.activeFloatingWindow, \.toldActiveFloatingWindow)
+    }
+
+    /// Tells of an active window other than the one last told of. What the
+    /// observer changes is told of by then, so each window hears of becoming
+    /// active and of ceasing to be in turn.
+    private func tellActive(_ active: KeyPath<WindowManager, Window?>, _ told: ReferenceWritableKeyPath<WindowManager, Window?>) {
+        let old = self[keyPath: told]
+        guard old !== self[keyPath: active] else { return }
+        self[keyPath: told] = nil
+        if let old { changeObserver?(old, .deactivated) }
+        guard self[keyPath: told] == nil, let new = self[keyPath: active] else { return }
+        self[keyPath: told] = new
+        changeObserver?(new, .activated)
+    }
+
     internal func show(_ window: Window) {
         guard !window.isVisible else { return }
-        window.isVisible = true
-        moveToFrontOfLayer(window)
-        activate(window)
-        recompute()
+        changeObserver?(window, .showing)
+        guard !window.isVisible, windows.contains(where: { $0 === window }) else { return }
+        perform((window, .shown)) {
+            window.isVisible = true
+            moveToFrontOfLayer(window)
+            activate(window)
+        }
     }
 
     /// Hiding the front window of its layer also moves it behind the next
@@ -238,14 +274,17 @@ public final class WindowManager {
     /// macos-9.2.2-ppc.txt).
     internal func hide(_ window: Window) {
         guard window.isVisible else { return }
-        let peers = windows.filter { $0.isVisible && $0.windowClass.layer == window.windowClass.layer }
-        if peers.first === window, peers.count > 1 {
-            move(window, behind: peers[1])
+        changeObserver?(window, .hiding)
+        guard window.isVisible else { return }
+        perform((window, .hidden)) {
+            let peers = windows.filter { $0.isVisible && $0.windowClass.layer == window.windowClass.layer }
+            if peers.first === window, peers.count > 1 {
+                move(window, behind: peers[1])
+            }
+            window.isVisible = false
+            if activeWindow === window { activeWindow = nextActive(ofScope: .all) }
+            if activeFloatingWindow === window { activeFloatingWindow = nextActive(ofScope: .independent) }
         }
-        window.isVisible = false
-        if activeWindow === window { activeWindow = nextActive(ofScope: .all) }
-        if activeFloatingWindow === window { activeFloatingWindow = nextActive(ofScope: .independent) }
-        recompute()
     }
 
     internal func select(_ window: Window) {
@@ -257,31 +296,34 @@ public final class WindowManager {
     }
 
     internal func bringToFront(_ window: Window) {
-        moveToFrontOfLayer(window)
-        activate(window)
-        recompute()
+        perform {
+            moveToFrontOfLayer(window)
+            activate(window)
+        }
     }
 
     internal func changeClass(of window: Window, to newClass: WindowClass) {
-        let wasActive = activeWindow === window || activeFloatingWindow === window
-        if activeWindow === window { activeWindow = nil }
-        if activeFloatingWindow === window { activeFloatingWindow = nil }
-        window.windowClass = newClass
-        moveToFrontOfLayer(window)
-        if wasActive { activate(window) }
-        if activeWindow == nil { activeWindow = nextActive(ofScope: .all) }
-        if activeFloatingWindow == nil { activeFloatingWindow = nextActive(ofScope: .independent) }
-        recompute()
+        perform {
+            let wasActive = activeWindow === window || activeFloatingWindow === window
+            if activeWindow === window { activeWindow = nil }
+            if activeFloatingWindow === window { activeFloatingWindow = nil }
+            window.windowClass = newClass
+            moveToFrontOfLayer(window)
+            if wasActive { activate(window) }
+            if activeWindow == nil { activeWindow = nextActive(ofScope: .all) }
+            if activeFloatingWindow == nil { activeFloatingWindow = nextActive(ofScope: .independent) }
+        }
     }
 
     /// An active window sent behind another of its scope stops being active,
     /// and the one now in front becomes so.
     internal func sendBehind(_ window: Window, behind other: Window) {
         guard window !== other else { return }
-        move(window, behind: other)
-        if activeWindow === window { activeWindow = nextActive(ofScope: .all) }
-        if activeFloatingWindow === window { activeFloatingWindow = nextActive(ofScope: .independent) }
-        recompute()
+        perform {
+            move(window, behind: other)
+            if activeWindow === window { activeWindow = nextActive(ofScope: .all) }
+            if activeFloatingWindow === window { activeFloatingWindow = nextActive(ofScope: .independent) }
+        }
     }
 
     private func move(_ window: Window, behind other: Window) {
@@ -291,26 +333,32 @@ public final class WindowManager {
     }
 
     /// ShowHide: shows or hides a window where it is in the list, without
-    /// bringing it forward or making it active.
+    /// bringing it forward or making it active. A window hidden so is active no
+    /// more, but nothing is told of that: ShowHide makes no activate events.
     internal func showHide(_ window: Window, _ show: Bool) {
+        guard window.isVisible != show else { return }
+        changeObserver?(window, show ? .showing : .hiding)
         guard window.isVisible != show else { return }
         window.isVisible = show
         if !show {
             if activeWindow === window { activeWindow = nil }
             if activeFloatingWindow === window { activeFloatingWindow = nil }
+            forgetTold(window)
         }
         recompute()
+        changeObserver?(window, show ? .shown : .hidden)
     }
 
     /// ActivateWindow. Making a window active makes no other one not
     /// active: the documents and the palettes are active separately.
     internal func activate(_ window: Window, _ active: Bool) {
-        if active {
-            guard window.isVisible else { return }
-            activate(window)
-        } else {
-            if activeWindow === window { activeWindow = nil }
-            if activeFloatingWindow === window { activeFloatingWindow = nil }
+        perform {
+            if active {
+                activate(window)
+            } else {
+                if activeWindow === window { activeWindow = nil }
+                if activeFloatingWindow === window { activeFloatingWindow = nil }
+            }
         }
     }
 
@@ -331,12 +379,22 @@ public final class WindowManager {
         }
     }
 
+    /// Nothing is told of the window itself, which is gone; the one that is
+    /// active in its place is told so.
     internal func dispose(_ window: Window) {
         boxes.removeAll { $0.window === window }
         window.isVisible = false
-        if activeWindow === window { activeWindow = nextActive(ofScope: .all) }
-        if activeFloatingWindow === window { activeFloatingWindow = nextActive(ofScope: .independent) }
-        recompute()
+        forgetTold(window)
+        perform {
+            if activeWindow === window { activeWindow = nextActive(ofScope: .all) }
+            if activeFloatingWindow === window { activeFloatingWindow = nextActive(ofScope: .independent) }
+        }
+    }
+
+    /// Leaves a window out of what is told of who is active.
+    private func forgetTold(_ window: Window) {
+        if toldActiveWindow === window { toldActiveWindow = nil }
+        if toldActiveFloatingWindow === window { toldActiveFloatingWindow = nil }
     }
 
     /// The window's place in the list: in front of the windows of its
