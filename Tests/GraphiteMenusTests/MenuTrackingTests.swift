@@ -117,6 +117,21 @@ import GraphiteMenus
         #expect(tracker.mouseUp(at: sizesItem) == MenuSelection(menuID: 131, itemIndex: 2))
     }
 
+    /// A submenu the host attached opens like one that an ID names.
+    @Test func anAttachedSubmenuOpens() {
+        let view = Menu(menuID: 131, title: "View"), sizes = Menu(menuID: 9, title: "Sizes")
+        view.append(classic: "Plain;Sizes")
+        sizes.append(classic: "Small")
+        let bounds = Rect(top: 20, left: 0, bottom: 52, right: 100), beside = Rect(top: 36, left: 100, bottom: 52, right: 200)
+        var tracker = MenuTracker(menuBar: MenuBar(), poppingUp: view, bounds: bounds, submenu: { item, _ in item == 1 ? (sizes, beside) : nil })
+        tracker.rest(at: sizesItem)
+        #expect(tracker.openMenus.count == 1)
+        view[1].hasAttachedSubmenu = true
+        tracker.rest(at: sizesItem)
+        #expect(tracker.openMenus.count == 2 && !view[1].isChoosable)
+        #expect(tracker.mouseUp(at: small) == MenuSelection(menuID: 9, itemIndex: 1))
+    }
+
     /// With the menu left open by a click, a click on a submenu's title opens
     /// it and leaves the menus open.
     @Test func aClickOpensASubmenu() {
