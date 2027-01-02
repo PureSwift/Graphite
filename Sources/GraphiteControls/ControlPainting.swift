@@ -128,16 +128,7 @@ public extension Control {
                 let tabState: ThemeDrawState = tab.isEnabled ? state : (isActiveInHierarchy ? .unavailable : .unavailableInactive)
                 paint(ThemeDrawing.tab(bounds: rect, direction: side, isFront: Int32(index + 1) == value, state: tabState),
                       in: port)
-                // A title is drawn level, where it fits its tab.
-                withFont(port, tabState) {
-                    let width = port.textWidth(macRoman: tab.title, fonts: fonts)
-                    guard !tab.title.isEmpty, width <= Int(rect.width) - 4 else { return }
-                    let metrics = port.fontInfo(fonts: fonts)
-                    let baseline = Int(rect.top) + (Int(rect.height) + Int(metrics.ascent) - Int(metrics.descent)) / 2
-                    port.move(to: Point(v: Int16(clamping: baseline),
-                                        h: Int16(clamping: Int(rect.left) + (Int(rect.width) - width) / 2)))
-                    port.drawText(macRoman: tab.title, fonts: fonts)
-                }
+                drawTab(index + 1, in: port, rect: rect, state: tabState, fonts: fonts)
             }
             return
         case .imageWell:
