@@ -840,6 +840,9 @@ FNSProfileCountReferences
 FNSProfileGetIndReference
 FNSProfileMatchReference
 GraphiteFNSProfileMake
+GraphiteFontFilePath
+GraphiteFontsActivate
+GraphiteFontsDeactivate
 CMEnableMatchingComment
 NCMBeginMatching
 CMEndMatching

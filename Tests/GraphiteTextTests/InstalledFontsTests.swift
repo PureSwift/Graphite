@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 import GraphiteCore
 import GraphiteText
@@ -36,6 +37,79 @@ import GraphiteText
         let directory = try #require(Self.fonts.tableDirectory(font))
         #expect(directory.count == 12 + 16 * (Int(directory[4]) << 8 | Int(directory[5])))
         #expect(Self.fonts.face(font)?.table("head")?.count == 54)
+    }
+
+    /// A copy of an installed font's file in a new folder, which is removed afterwards.
+    private func withCopiedFont(_ body: (_ folder: String, _ file: String, _ faces: Int) throws -> Void) throws {
+        let source = try #require(Self.fonts.catalog.members.first { $0.font.path.lowercased().hasSuffix(".ttf") }).font.path
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("InstalledFontsTests-\(UUID().uuidString)").path
+        try FileManager.default.createDirectory(atPath: folder + "/Inner", withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(atPath: folder) }
+        let file = folder + "/Inner/Copied.ttf"
+        try FileManager.default.copyItem(atPath: source, toPath: file)
+        try Data("not a font".utf8).write(to: URL(fileURLWithPath: folder + "/Notes.ttf"))
+        try body(folder, file, Self.fonts.catalog.members.filter { $0.font.path == source }.count)
+    }
+
+    @Test(.enabled(if: Self.hasFont)) func anActivatedFileAddsItsFontsAfterTheOthers() throws {
+        try withCopiedFont { _, file, faces in
+            let fonts = InstalledFonts()
+            let before = fonts.catalog.members.count
+            #expect(fonts.generation == 1 && fonts.generation(of: 1) == 1)
+            #expect(fonts.activate(path: file))
+            #expect(fonts.generation == 2)
+            let members = fonts.catalog.members
+            #expect(members.count == before + faces)
+            let added = try #require(members.last).font
+            #expect(added.path == file)
+            let number = fonts.reference(added)
+            #expect(number == UInt32(members.count) && fonts.entry(number) == added)
+            #expect(fonts.generation(of: number) == 2 && fonts.generation(of: 1) == 1)
+            #expect(fonts.face(number) != nil)
+            // The fonts there were keep their numbers.
+            #expect(fonts.reference(members[0].font) == 1)
+            // A file is activated once.
+            #expect(!fonts.activate(path: file) && fonts.generation == 2)
+        }
+    }
+
+    @Test(.enabled(if: Self.hasFont)) func aDeactivatedFontsNumberIsNoFontsUntilItIsActivatedAgain() throws {
+        try withCopiedFont { _, file, _ in
+            let fonts = InstalledFonts()
+            #expect(fonts.activate(path: file))
+            let added = try #require(fonts.catalog.members.last).font
+            let number = fonts.reference(added), before = fonts.catalog.members.count
+            #expect(fonts.deactivate(path: file))
+            #expect(fonts.generation == 3)
+            #expect(fonts.catalog.members.count < before)
+            #expect(fonts.entry(number) == nil && fonts.reference(added) == 0 && fonts.face(number) == nil)
+            #expect(fonts.generation(of: number) == nil)
+            #expect(!fonts.deactivate(path: file) && fonts.generation == 3)
+            #expect(fonts.activate(path: file))
+            #expect(fonts.reference(added) == number && fonts.generation(of: number) == 4)
+        }
+    }
+
+    @Test(.enabled(if: Self.hasFont)) func aFolderActivatesTheFontFilesInIt() throws {
+        try withCopiedFont { folder, file, faces in
+            let fonts = InstalledFonts()
+            let before = fonts.catalog.members.count
+            #expect(fonts.activate(path: folder))
+            // The file that isn't a font adds nothing.
+            #expect(fonts.catalog.members.count == before + faces)
+            #expect(fonts.catalog.members.last?.font.path == file)
+            #expect(fonts.deactivate(path: folder))
+            #expect(fonts.catalog.members.count == before)
+        }
+    }
+
+    @Test(.enabled(if: Self.hasFont)) func onlyActivatedFontsAreDeactivated() throws {
+        let fonts = InstalledFonts()
+        let installed = try #require(fonts.catalog.members.first).font.path
+        #expect(!fonts.activate(path: installed))
+        #expect(!fonts.deactivate(path: installed))
+        #expect(!fonts.activate(path: "/no/such/font/file") && !fonts.deactivate(path: "/no/such/font/file"))
+        #expect(fonts.generation == 1 && fonts.entry(1) != nil)
     }
 
     @Test func aFamilyGivenANumberKeepsIt() {

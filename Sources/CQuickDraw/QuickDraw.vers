@@ -465,6 +465,9 @@ QUICKDRAW_1.0 {
     GraphiteATSUCopyStyleData;
     GraphiteATSUPasteStyleData;
     GraphiteFNSProfileMake;
+    GraphiteFontFilePath;
+    GraphiteFontsActivate;
+    GraphiteFontsDeactivate;
     HSL2RGB;
     HSV2RGB;
     HasDepth;

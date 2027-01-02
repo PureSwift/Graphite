@@ -19,8 +19,17 @@ public final class InstalledFonts: Sendable {
 
     private struct State {
         var catalog: FontCatalog<FontFinder.Entry>?
+        /// Every font that has had a number, and the fonts by their numbers.
+        /// A font keeps its number while the process runs, also when it is
+        /// deactivated and activated again.
         var fonts: [FontFinder.Entry: UInt32] = [:]
+        var entries: [UInt32: FontFinder.Entry] = [:]
+        /// The numbers of the fonts there are now.
+        var active: Set<UInt32> = []
         var faces: [UInt32: InstalledFontFace] = [:]
+        var generation: UInt32 = 1
+        /// The generation each font came in, which is its own.
+        var arrived: [UInt32: UInt32] = [:]
     }
 
     private let state = Mutex(State())
@@ -33,18 +42,74 @@ public final class InstalledFonts: Sendable {
 
     /// The fonts installed, by family, each family with a number.
     public var catalog: FontCatalog<FontFinder.Entry> {
-        if let known = state.withLock({ $0.catalog }) { return known }
-        let found = finder.fonts
-        for family in Set(found.map(\.family)).sorted() { registry.number(naming: family) }
-        let made = FontCatalog(members: found.map {
-            FontCatalog.Member(font: $0, family: $0.family, style: TextStyle(styleName: $0.style))
-        }, registry: registry)
-        return state.withLock { state in
-            if let known = state.catalog { return known }
-            state.catalog = made
-            for (index, entry) in found.enumerated() { state.fonts[entry] = UInt32(index + 1) }
-            return made
+        while true {
+            let (known, generation) = state.withLock { ($0.catalog, $0.generation) }
+            if let known { return known }
+            let found = finder.fonts
+            for family in Set(found.map(\.family)).sorted() { registry.number(naming: family) }
+            let made = FontCatalog(members: found.map {
+                FontCatalog.Member(font: $0, family: $0.family, style: TextStyle(styleName: $0.style))
+            }, registry: registry)
+            let stored: FontCatalog<FontFinder.Entry>? = state.withLock { state in
+                if let known = state.catalog { return known }
+                // Fonts came or went while these were read: read them again.
+                guard state.generation == generation else { return nil }
+                state.catalog = made
+                let before = state.active
+                state.active = []
+                for entry in found {
+                    let number = state.fonts[entry] ?? UInt32(state.fonts.count + 1)
+                    state.fonts[entry] = number
+                    state.entries[number] = entry
+                    if !before.contains(number) { state.arrived[number] = state.generation }
+                    state.active.insert(number)
+                }
+                return made
+            }
+            if let stored { return stored }
         }
+    }
+
+    // MARK: A program's own fonts
+
+    /// FMGetGeneration: 1 at first, and one more each time fonts are
+    /// activated or deactivated.
+    public var generation: UInt32 { state.withLock { $0.generation } }
+
+    /// FMActivateFonts: adds a font file's faces, or those of the font
+    /// files in a folder, each with a number after every other's. False
+    /// for a path that adds none.
+    @discardableResult
+    public func activate(path: String) -> Bool {
+        guard !finder.activate(path: path).isEmpty else { return false }
+        state.withLock { state in
+            state.catalog = nil
+            state.generation &+= 1
+        }
+        return true
+    }
+
+    /// FMDeactivateFonts: takes away the faces activated from a file or a
+    /// folder; their numbers are no font's until they are activated again.
+    /// False for a path none was activated from. Text already drawn in a
+    /// family may keep its face.
+    @discardableResult
+    public func deactivate(path: String) -> Bool {
+        let removed = finder.deactivate(path: path)
+        guard !removed.isEmpty else { return false }
+        state.withLock { state in
+            state.catalog = nil
+            state.generation &+= 1
+            for entry in removed { if let number = state.fonts[entry] { state.faces[number] = nil } }
+        }
+        return true
+    }
+
+    /// FMGetFontGeneration: the generation a font came in, the last time it
+    /// did; nil for a number that is no font's.
+    public func generation(of font: UInt32) -> UInt32? {
+        _ = catalog
+        return state.withLock { $0.active.contains(font) ? $0.arrived[font] : nil }
     }
 
     // MARK: Fonts
@@ -52,13 +117,13 @@ public final class InstalledFonts: Sendable {
     /// A font file's FMFont: from 1, 0 being no font.
     public func reference(_ entry: FontFinder.Entry) -> UInt32 {
         _ = catalog
-        return state.withLock { $0.fonts[entry] ?? 0 }
+        return state.withLock { state in state.fonts[entry].flatMap { state.active.contains($0) ? $0 : nil } ?? 0 }
     }
 
     /// The font file an FMFont is of; nil for a number that is none.
     public func entry(_ font: UInt32) -> FontFinder.Entry? {
-        let members = catalog.members
-        return font > 0 && font <= UInt32(members.count) ? members[Int(font) - 1].font : nil
+        _ = catalog
+        return state.withLock { $0.active.contains(font) ? $0.entries[font] : nil }
     }
 
     /// An FMFont's face, for its tables; nil for no font, or a file that
