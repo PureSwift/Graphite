@@ -32,6 +32,7 @@ public final class FontRegistry: Sendable {
         "Times": ["Times New Roman", "DejaVu Serif", "Liberation Serif"],
         "Helvetica": ["Arial", "DejaVu Sans", "Liberation Sans"],
         "Courier": ["Courier New", "DejaVu Sans Mono", "Liberation Mono"],
+        "Symbol": ["Standard Symbols PS", "Times New Roman", "DejaVu Serif", "Liberation Serif", "DejaVu Sans"],
     ]
 
     private struct State {
@@ -113,6 +114,7 @@ public final class FontRegistry: Sendable {
     }
 
     public func face(named name: String, style: TextStyle = []) -> any FontFace {
+        if name.lowercased() == "symbol" { return symbolFace(style: style) }
         for candidate in [name] + (Self.classicSubstitutes[name] ?? []) {
             let key = candidate.lowercased()
             let faces = state.withLock { $0.faces[key] }
@@ -127,6 +129,26 @@ public final class FontRegistry: Sendable {
                 state.withLock { $0.faces[key, default: [:]][[]] = face }
                 return face
             }
+        }
+        return SystemFont.shared
+    }
+
+    /// Symbol's face: one registered under its name as it is, else the host's
+    /// for it or a substitute, asked for Symbol's characters by its codes.
+    private func symbolFace(style: TextStyle) -> any FontFace {
+        let key = "symbol"
+        let faces = state.withLock { $0.faces[key] }
+        if let face = faces?[style] { return face }
+        func keep(_ found: any FontFace, _ style: TextStyle) -> any FontFace {
+            let face = SymbolFace(found)
+            state.withLock { $0.faces[key, default: [:]][style] = face }
+            return face
+        }
+        let drawn = style.intersection([.bold, .italic])
+        for candidate in ["Symbol"] + (Self.classicSubstitutes["Symbol"] ?? []) {
+            if !drawn.isEmpty, drawn == style, let found = lookUpStyle?(candidate, style) { return keep(found, style) }
+            if let face = faces?[[]] { return face }
+            if let found = lookUp?(candidate) { return keep(found, []) }
         }
         return SystemFont.shared
     }
