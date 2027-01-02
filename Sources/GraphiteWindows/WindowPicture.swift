@@ -26,4 +26,13 @@ public extension Window {
     func drawFrame(isActive: Bool, in port: Port) {
         definition.draw(structure: structureBounds, kind: kind, isCollapsed: isCollapsed, isActive: isActive, in: port, for: self)
     }
+
+    /// DrawGrowIcon: the grow box in the corner of a port that shows the
+    /// window's content, the window's own unless another is given. Nothing
+    /// is erased but the box.
+    func drawGrowBox(isActive: Bool, in port: Port? = nil) {
+        guard !isCollapsed else { return }
+        let port = port ?? self.port
+        definition.drawGrowBox(contentBounds: port.portRect, kind: kind, isActive: isActive, in: port, for: self)
+    }
 }
