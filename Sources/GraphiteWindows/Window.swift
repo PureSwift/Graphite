@@ -139,7 +139,7 @@ public final class Window {
         return definition.contentBounds(within: structureBounds, of: kind, isCollapsed: false, for: self)
     }
 
-    private var isCollapsed: Bool { uncollapsedStructure != nil }
+    var isCollapsed: Bool { uncollapsedStructure != nil }
 
     /// GetWindowBounds: the structure's, the content's, or the port's in
     /// global coordinates (which collapsing doesn't change). paramErr for

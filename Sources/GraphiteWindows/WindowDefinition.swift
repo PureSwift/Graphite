@@ -41,6 +41,11 @@ public protocol WindowDefinition: Sendable {
     /// the window's own, which the others keep.
     func standardBounds(of kind: WindowKind, contentSize: Point, on screen: Rect) -> Rect
 
+    /// kWindowMsgDraw: the frame around the content, in the structure's
+    /// coordinates, without the title's text. The content is left as it is
+    /// but for a grow box that sits in it.
+    func draw(structure: Rect, kind: WindowKind, isCollapsed: Bool, isActive: Bool, in port: Port)
+
     // The same messages for one window, which a window asks its definition
     // once it exists: a definition that answers each window its own way (a
     // program's own definition, called with the window it is asked about)
@@ -60,6 +65,8 @@ public protocol WindowDefinition: Sendable {
                  isCollapsed: Bool, isInStandardState: Bool, for window: Window) -> WindowDefPart
 
     func standardBounds(of kind: WindowKind, contentSize: Point, on screen: Rect, for window: Window) -> Rect
+
+    func draw(structure: Rect, kind: WindowKind, isCollapsed: Bool, isActive: Bool, in port: Port, for window: Window)
 }
 
 extension WindowDefinition {
@@ -87,6 +94,13 @@ extension WindowDefinition {
 
     public func standardBounds(of kind: WindowKind, contentSize: Point, on screen: Rect, for window: Window) -> Rect {
         standardBounds(of: kind, contentSize: contentSize, on: screen)
+    }
+
+    /// A definition that only gives a shape draws nothing.
+    public func draw(structure: Rect, kind: WindowKind, isCollapsed: Bool, isActive: Bool, in port: Port) {}
+
+    public func draw(structure: Rect, kind: WindowKind, isCollapsed: Bool, isActive: Bool, in port: Port, for window: Window) {
+        draw(structure: structure, kind: kind, isCollapsed: isCollapsed, isActive: isActive, in: port)
     }
 }
 
@@ -273,5 +287,31 @@ public struct StandardWindowDefinition: WindowDefinition {
         let top = screen.top + Int16(clamping: (screen.height - height) / 2)
         return Rect(top: top, left: left,
                     bottom: top + Int16(clamping: height), right: left + Int16(clamping: width))
+    }
+
+    public func draw(structure: Rect, kind: WindowKind, isCollapsed: Bool, isActive: Bool, in port: Port) {
+        drawPlainFrame(structure: structure, kind: kind, isCollapsed: isCollapsed, isActive: isActive, in: port)
+    }
+}
+
+extension WindowDefinition {
+
+    /// A plain frame for any sizes: one outline around the structure,
+    /// another around the content, and gray between.
+    func drawPlainFrame(structure: Rect, kind: WindowKind, isCollapsed: Bool, isActive: Bool, in port: Port) {
+        let content = contentBounds(within: structure, of: kind, isCollapsed: isCollapsed)
+        guard content != structure, !structure.isEmpty else { return }
+        func fill(_ area: Region, _ color: RGBColor) {
+            for piece in area.rectangles { port.paint(piece, color: color) }
+        }
+        let inside = Region(rect: content)
+        let gray: UInt16 = isActive ? 0xCCCC : 0xDDDD
+        fill(Region(rect: structure).subtracting(inside), .black)
+        let edge = content.isEmpty ? content : content.insetBy(dh: -1, dv: -1)
+        fill(Region(rect: structure.insetBy(dh: 1, dv: 1)).subtracting(Region(rect: edge)), RGBColor(red: gray, green: gray, blue: gray))
+        for code in [WindowRegion.closeBox, .zoomBox, .collapseBox] where isActive {
+            let box = region(code, of: structure, kind: kind, isCollapsed: isCollapsed)
+            fill(box.subtracting(box.insetBy(dh: 1, dv: 1)), .black)
+        }
     }
 }

@@ -150,4 +150,16 @@ public struct ClassicWindowDefinition: WindowDefinition {
         // As large as the screen allows.
         screen
     }
+
+    /// A document window's frame is the one captured; the other kinds',
+    /// whose looks weren't, are plain ones.
+    public func draw(structure: Rect, kind: WindowKind, isCollapsed: Bool, isActive: Bool, in port: Port) {
+        switch procID {
+        case 0 where !isCollapsed, 4 where !isCollapsed, 8 where !isCollapsed, 12 where !isCollapsed:
+            PlatinumDocumentFrame(isActive: isActive, hasCloseBox: kind.attributes.contains(.closeBox),
+                                  hasZoomBox: zooms).draw(structure: structure, in: port)
+        default:
+            drawPlainFrame(structure: structure, kind: kind, isCollapsed: isCollapsed, isActive: isActive, in: port)
+        }
+    }
 }
