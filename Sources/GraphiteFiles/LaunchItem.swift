@@ -67,6 +67,19 @@ public struct LaunchItem: Equatable, Sendable {
         return flags
     }
 
+    /// The kind of thing the item is, in English, as LSCopyKindStringForURL
+    /// tells it where no type is registered for the item's extension: an
+    /// application by its name, a link, a folder, and any other file a
+    /// document.
+    public var kindString: String {
+        if isApplication { return "Application" }
+        switch kind {
+        case .symbolicLink: return "Alias"
+        case .directory: return "Folder"
+        case .file: return "Document"
+        }
+    }
+
     /// The name to show: an application's without its extension, and a colon
     /// of the POSIX name as the slash it stands for.
     public var displayName: String {

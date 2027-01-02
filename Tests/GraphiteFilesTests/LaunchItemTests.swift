@@ -60,6 +60,23 @@ import GraphiteFiles
         #expect(item(".Hid.app", .directory).displayName == ".Hid")
     }
 
+    // What LSCopyKindStringForURL answers on macOS 27.0.1 for items whose
+    // extension no application there claims.
+    @Test func kinds() {
+        #expect(item("x.qqzz").kindString == "Document")
+        #expect(item("y.QqZz").kindString == "Document")
+        #expect(item("no extension").kindString == "Document")
+        #expect(item("trailing.").kindString == "Document")
+        #expect(item(".hidden").kindString == "Document")
+        #expect(item("Folder", .directory).kindString == "Folder")
+        #expect(item("Dir.txt", .directory).kindString == "Folder")
+        #expect(item("Some.framework", .directory).kindString == "Folder")
+        #expect(item(".dotdir", .directory).kindString == "Folder")
+        #expect(item("Thing.app", .directory).kindString == "Application")
+        #expect(item("file.app").kindString == "Application")
+        #expect(item("link-to-file", .symbolicLink).kindString == "Alias")
+    }
+
     @Test func aColonIsShownAsASlash() {
         #expect(item("a:b.txt").displayName == "a/b.txt")
         #expect(item("a:b.txt").pathExtension == "txt")
