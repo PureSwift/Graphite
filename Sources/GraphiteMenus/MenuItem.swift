@@ -290,6 +290,22 @@ public struct MenuItem: Hashable, Sendable {
     /// the attributes hold useVirtualKey.
     public var virtualKey: UInt16 = 0
 
+    /// The size the item's icon is drawn at, which the host knows once it has
+    /// the icon; nil for an item with none, or one of the usual size.
+    public var iconSize: Point?
+
+    /// The resource ID of the item's icon: its icon number and 256. Nil for
+    /// none, and for an item whose number is a script code ($1C).
+    public var iconID: Int16? { icon == 0 || key == 0x1C ? nil : 256 + Int16(icon) }
+
+    /// Whether the menu has an icon for the item.
+    public var hasIcon: Bool { !isSeparator && (iconID != nil || iconSize != nil) }
+
+    /// Whether the key is an equivalent of the item's, and not one of the
+    /// values that say what the item has: a submenu, a script, or a small
+    /// or reduced icon ($1B through $1E).
+    public var hasKeyEquivalent: Bool { key != 0 && !(0x1B...0x1E).contains(key) }
+
     /// DisableMenuItemIcon's answer for this item, false once disabled.
     public var isIconEnabled = true
 
