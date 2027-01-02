@@ -239,7 +239,11 @@ public extension Control {
         guard let button = themeButton else { return }
         let state = drawState
         // A disclosure button's value turns its arrow, and doesn't light it.
-        for fill in ThemeDrawing.button(button, state: state, isOn: isOn && kind != .disclosureButton) {
+        // A push button is the Platinum one, but while pressed, which wasn't measured.
+        let fills = kind == .button && state != .pressed
+            ? PlatinumPushButton(bounds: bounds, isActive: state == .active).fills
+            : ThemeDrawing.button(button, state: state, isOn: isOn && kind != .disclosureButton)
+        for fill in fills {
             let saved = port.foreColor
             port.foreColor = fill.color
             port.draw(fill.region, pattern: .black, mode: .patCopy)
