@@ -34,7 +34,7 @@ graphite_add_library(GraphiteMovieFile)
 target_link_libraries(GraphiteMovieFile PUBLIC GraphiteCore)
 
 graphite_add_library(GraphiteWindows)
-target_link_libraries(GraphiteWindows PUBLIC GraphiteCore Graphite2D)
+target_link_libraries(GraphiteWindows PUBLIC GraphiteCore Graphite2D GraphiteAppearance)
 
 graphite_add_library(GraphiteMenus)
 target_link_libraries(GraphiteMenus PUBLIC
