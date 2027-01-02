@@ -20,6 +20,8 @@ public final class SoundSystem: Sendable {
         var outputVolume: UInt32 = SoundSystem.fullVolume
         var beepVolume: UInt32 = SoundSystem.fullVolume
         var beepEnabled = true
+        /// The alert sound's channel, which is no program's.
+        var alert: SoundChannel?
     }
 
     /// 256 on each side: as mixed.
@@ -43,9 +45,10 @@ public final class SoundSystem: Sendable {
             defer {
                 state.mixer = mixer
                 state.channels = [:]
+                state.alert = nil
             }
             mixer.defaultOutputVolume = state.outputVolume
-            return (state.mixer, Array(state.channels.values))
+            return (state.mixer, Array(state.channels.values) + [state.alert].compactMap { $0 })
         }
         retire(former.0, former.1, except: mixer)
     }
@@ -62,8 +65,9 @@ public final class SoundSystem: Sendable {
             defer {
                 state.mixer = nil
                 state.channels = [:]
+                state.alert = nil
             }
-            return (state.mixer, Array(state.channels.values))
+            return (state.mixer, Array(state.channels.values) + [state.alert].compactMap { $0 })
         }
         retire(former.0, former.1, except: nil)
     }
@@ -101,6 +105,23 @@ public final class SoundSystem: Sendable {
     public var isSystemBeepEnabled: Bool {
         get { state.withLock { $0.beepEnabled } }
         set { state.withLock { $0.beepEnabled = newValue } }
+    }
+
+    /// The channel the alert sound plays on, made when it is first needed;
+    /// nil with no device.
+    func alertChannel() -> SoundChannel? {
+        let (kept, mixer) = state.withLock { ($0.alert, $0.mixer) }
+        if let kept { return kept }
+        guard let mixer, let made = try? mixer.newChannel() else { return nil }
+        let (shown, isUsed): (SoundChannel?, Bool) = state.withLock { state in
+            // The device went, or another call made one, in the meantime.
+            guard state.mixer === mixer else { return (nil, false) }
+            if let other = state.alert { return (other, false) }
+            state.alert = made
+            return (made, true)
+        }
+        if !isUsed { made.dispose(quietNow: true) }
+        return shown
     }
 
     // MARK: Channels
