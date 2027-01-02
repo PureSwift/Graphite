@@ -150,4 +150,31 @@ import GraphiteText
         #expect(draw(.bevelButton(bevel: 1)) { $0.isEnabled = false }.states == [.unavailable])
         #expect(draw(.icon(tracks: true)) { $0.hilitedPart = .icon }.states == [.pressed])
     }
+
+    /// Each segment or tab has its own, which goes with it.
+    @Test(arguments: [ControlKind.segmented, .tabs(direction: 0, isSmall: false), .tabs(direction: 2, isSmall: true)])
+    func partsHaveTheirOwn(_ kind: ControlKind) throws {
+        let seen = Seen(), control = Control(kind: kind, bounds: Rect(top: 0, left: 0, bottom: 90, right: 200))
+        control.segments.count = 2
+        if kind != .segmented { control.tabs = [Control.Tab(title: Array("A".utf8)), Control.Tab(title: [], isEnabled: false)] }
+        let empty = control.segmentContentWidth(2)
+        for part in 1 ... 2 {
+            control.partGraphics[part] = ControlGraphic(size: { _ in Point(v: 16, h: 16) }) { _, place, state in
+                seen.places.append(place)
+                seen.states.append(state)
+            }
+        }
+        control.draw(in: Port(pixels: PixelBuffer(bounds: Rect(top: 0, left: 0, bottom: 100, right: 200), format: .argb32)))
+        let rects = kind == .segmented ? control.segmentRects : control.tabRects
+        #expect(seen.places.count == 2)
+        for (place, rect) in zip(seen.places, rects) { #expect(place.width == 16 && place.intersection(rect) == place) }
+        if kind == .segmented {
+            #expect(empty == 0 && control.segmentContentWidth(2) == 16)
+            control.segments.count = 1
+        } else {
+            #expect(seen.states == [.active, .unavailable])
+            control.tabs.removeLast()
+        }
+        #expect(Array(control.partGraphics.keys) == [1])
+    }
 }
