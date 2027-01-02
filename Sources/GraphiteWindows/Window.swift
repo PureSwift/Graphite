@@ -45,6 +45,13 @@ public final class Window {
     /// is not.
     private var uncollapsedStructure: Rect?
 
+    /// What the bounds change for now, and what they were when it began.
+    var boundsReason: (reason: WindowBoundsChange.Reason, original: Rect)?
+
+    /// Whether the host is hearing of a change. One it makes then is made
+    /// without asking it again.
+    private var isReportingBounds = false
+
     /// Whether the window is shown. ShowWindow and HideWindow change it.
     public internal(set) var isVisible = false
 
@@ -287,10 +294,10 @@ public final class Window {
         if front { manager?.select(self) }
         if isInStandardState {
             guard !userState.isEmpty else { return }
-            try? setBounds(userState, region: .content)
+            changingBounds(for: .zoom) { try? setBounds(userState, region: .content) }
         } else {
             userState = contentBounds
-            try? setBounds(standardState, region: .content)
+            changingBounds(for: .zoom) { try? setBounds(standardState, region: .content) }
         }
     }
 
@@ -386,8 +393,31 @@ public final class Window {
     // MARK: Changes the Window Manager hears of
 
     /// Moves the window, sizes its buffer to its content if the content
-    /// grew or shrank, and tells the Window Manager.
+    /// grew or shrank, and tells the Window Manager. The host may choose other
+    /// bounds before, and is told of them after.
     internal func apply(structure: Rect) {
+        var structure = structure
+        let previous = uncollapsedContentBounds
+        var change = WindowBoundsChange(reason: boundsReason?.reason ?? .call, original: boundsReason?.original ?? previous, previous: previous,
+                                        current: definition.contentBounds(within: structure, of: kind, isCollapsed: false, for: self))
+        let isReported = !isReportingBounds && change.current != previous
+        if isReported, let ask = manager?.boundsWillChange {
+            isReportingBounds = true
+            defer { isReportingBounds = false }
+            if let wanted = ask(self, change), wanted != change.current {
+                change.current = wanted
+                structure = definition.structureBounds(around: wanted, of: kind, for: self)
+            }
+        }
+        place(structure: structure)
+        if isReported, change.current != previous, let tell = manager?.boundsDidChange {
+            isReportingBounds = true
+            defer { isReportingBounds = false }
+            tell(self, change)
+        }
+    }
+
+    private func place(structure: Rect) {
         let oldOrigin = uncollapsedContentBounds.topLeft
         let oldSize = Point(v: Int16(uncollapsedContentBounds.height), h: Int16(uncollapsedContentBounds.width))
         if isCollapsed {
