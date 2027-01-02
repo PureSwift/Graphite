@@ -48,7 +48,9 @@ public struct WindowDrag {
         if select { window.select() }
         guard let offset = offset(at: point), offset != .zero else { return }
         let structure = window.structureBounds
-        window.moveStructure(h: structure.left &+ offset.h, v: structure.top &+ offset.v)
+        window.changingBounds(for: .drag) {
+            window.moveStructure(h: structure.left &+ offset.h, v: structure.top &+ offset.v)
+        }
     }
 }
 
@@ -160,7 +162,8 @@ public struct WindowGrow {
     public func end(at point: Point) -> Bool {
         let size = size(at: point)
         guard size != startSize else { return false }
-        window.size(width: size.h, height: size.v)
-        return true
+        window.changingBounds(for: .resize) { window.size(width: size.h, height: size.v) }
+        let content = window.uncollapsedContentBounds
+        return content.height != Int(startSize.v) || content.width != Int(startSize.h)
     }
 }
