@@ -130,6 +130,38 @@ import GraphiteSound
         #expect(!system.isSystemBeepEnabled)
     }
 
+    @Test func theAlertSoundPlaysAtItsVolumeOnceForEachCall() throws {
+        func loudest(_ frames: [Float], side: Int) -> Float { stride(from: side, to: frames.count, by: 2).map { abs(frames[$0]) }.max() ?? 0 }
+        let system = SoundSystem()
+        system.playSystemAlert() // with no device
+        let mixer = SoundMixer(sampleRate: 22050), length = SampledSound.systemAlert.count
+        system.attach(mixer)
+        system.systemBeepVolume = 0x0000_0100
+        system.playSystemAlert()
+        system.playSystemAlert()
+        #expect(system.channelCount == 0)
+        // Both are heard, one after the other, on the left alone.
+        for _ in 0..<2 {
+            let frames = mixer.render(frames: length)
+            #expect(loudest(frames, side: 0) > 0.2 && loudest(frames, side: 1) < 0.001)
+        }
+        _ = mixer.render(frames: 4096)
+        #expect(loudest(mixer.render(frames: length), side: 0) == 0)
+        system.isSystemBeepEnabled = false
+        system.playSystemAlert()
+        #expect(loudest(mixer.render(frames: length), side: 0) == 0)
+        system.isSystemBeepEnabled = true
+        system.systemBeepVolume = 0
+        system.playSystemAlert()
+        #expect(loudest(mixer.render(frames: length), side: 0) == 0)
+        // Another device has its own.
+        let second = SoundMixer(sampleRate: 22050)
+        system.attach(second)
+        system.systemBeepVolume = SoundSystem.fullVolume
+        system.playSystemAlert()
+        #expect(mixer.channelCount == 0 && loudest(second.render(frames: length), side: 1) > 0.2)
+    }
+
     @Test func attachingAnotherMixerDisposesOfTheFirstsChannels() throws {
         let system = SoundSystem()
         system.attach(SoundMixer(sampleRate: 8000))
