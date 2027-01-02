@@ -98,3 +98,48 @@ import Testing
         #expect(differences.isEmpty, "\(picture.name): \(differences.count) pixels, \(differences.prefix(8))")
     }
 }
+
+@Suite struct WindowGrowBoxTests {
+
+    private let manager = WindowManager(quickDraw: QuickDraw(screens: [GraphicsDevice.screen(width: 640, height: 480)]))
+
+    /// A window of a definition with its content all black, and the corner
+    /// of it that isn't once its grow box is drawn.
+    private func drawn(_ definition: any WindowDefinition, _ attributes: WindowAttributes, clip: Rect? = nil) throws -> Rect {
+        let window = try manager.newWindow(windowClass: .document, attributes: attributes,
+                                           bounds: Rect(top: 100, left: 100, bottom: 160, right: 180), definition: definition)
+        window.show()
+        let content = window.port.portRect
+        window.pixels.fill(content, with: window.pixels.value(for: .black))
+        if let clip { window.port.clipRegion = Region(rect: clip) }
+        window.drawGrowBox(isActive: true)
+        var changed = Region()
+        for v in content.top ..< content.bottom {
+            for h in content.left ..< content.right where window.pixels.value(at: Point(v: v, h: h)) != window.pixels.value(for: .black) {
+                changed = changed.union(Region(rect: Rect(top: v, left: h, bottom: v + 1, right: h + 1)))
+            }
+        }
+        return changed.bounds
+    }
+
+    @Test func aClassicDocumentWindowHasItInItsCorner() throws {
+        let classic = try #require(ClassicWindowDefinition(procID: 0))
+        #expect(try drawn(classic, [.resizable]) == Rect(top: 46, left: 66, bottom: 60, right: 80))
+    }
+
+    @Test func itIsDrawnWhereThePortIsClippedTo() throws {
+        let classic = try #require(ClassicWindowDefinition(procID: 0))
+        #expect(try drawn(classic, [.resizable], clip: Rect(top: 50, left: 0, bottom: 60, right: 80))
+            == Rect(top: 50, left: 66, bottom: 60, right: 80))
+    }
+
+    @Test func aWindowThatDoesNotGrowHasNone() throws {
+        let classic = try #require(ClassicWindowDefinition(procID: 4))
+        #expect(try drawn(classic, []).isEmpty)
+    }
+
+    /// The theme's frame has the grow box itself.
+    @Test func theThemesWindowDrawsNothingInItsContent() throws {
+        #expect(try drawn(ThemeWindowDefinition(), [.resizable]).isEmpty)
+    }
+}
