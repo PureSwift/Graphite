@@ -67,6 +67,22 @@ public extension Menu {
     }
 }
 
+public extension Menu {
+
+    /// Where the menu opens as the submenu of an item of another: beside the
+    /// other, its top at the item's. It goes to the left where there is no
+    /// room on the right, and up as far as it must to stay on the screen.
+    func bounds(asSubmenuOf item: Int, of parent: Menu, at parentBounds: Rect, on screen: Rect,
+                measuring: (_ text: PascalString) -> Int16) -> Rect {
+        let size = size(measuring: measuring)
+        let row = parent.definition.itemRect(at: item, in: parentBounds, items: parent.items)
+        var left = parentBounds.right
+        if left &+ size.width > screen.right { left = max(screen.left, parentBounds.left &- size.width) }
+        let top = max(screen.top, min(row.top, screen.bottom &- size.height))
+        return Rect(top: top, left: left, bottom: top &+ size.height, right: left &+ size.width)
+    }
+}
+
 /// Where an item's icon goes and how, for the host to draw it.
 public struct MenuItemIconPlace: Equatable, Sendable {
 
@@ -135,7 +151,7 @@ public struct MenuPainter {
     }
 
     /// An open menu in its bounds: white inside a black frame one pixel
-    /// out, each item's mark, text and command key, separators as gray
+    /// out, each item's mark, text and command key or submenu's triangle, separators as gray
     /// lines, disabled items gray, and one item hilited. `icon` draws an
     /// item's icon, between its mark and its text.
     public func draw(_ menu: Menu, bounds: Rect, hilitedItem: Int?, in port: Port,
@@ -173,7 +189,14 @@ public struct MenuPainter {
                 }
                 port.move(to: Point(v: base, h: textLeft))
                 port.drawText(macRoman: item.text.bytes, fonts: fonts)
-                if item.hasKeyEquivalent, item.submenuID == 0 {
+                if item.hasSubmenu {
+                    // A triangle pointing right, in the key's place.
+                    let middle = row.top &+ Int16(row.height / 2)
+                    for column in Int16(0) ..< 5 {
+                        let left = row.right &- Self.margin &- 8 &+ column
+                        fill(Rect(top: middle &- 4 &+ column, left: left, bottom: middle &+ 5 &- column, right: left &+ 1), port.foreColor, in: port)
+                    }
+                } else if item.hasKeyEquivalent {
                     // The command key's sign is character 17 of the system font.
                     let keys: [UInt8] = [0x11, item.key]
                     let width = Int16(clamping: port.textWidth(macRoman: keys, fonts: fonts))
