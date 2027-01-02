@@ -35,8 +35,16 @@ public extension Control {
     private func naturalWidth(of segment: Segments.Segment, _ number: Int, in port: Port, fonts: FontRegistry) -> Int {
         let label = Self.bytes(of: segment.label)
         let words = label.isEmpty ? 0 : port.textWidth(macRoman: label, fonts: fonts)
-        guard let picture = segmentPictures[number] else { return words }
-        return Int(picture.frame.width) + (words == 0 ? 0 : words + Self.pictureGap)
+        let graphic = graphicWidth(number)
+        return graphic == 0 ? words : graphic + (words == 0 ? 0 : words + Self.pictureGap)
+    }
+
+    /// The width of a segment's picture or graphic, 0 for none.
+    private func graphicWidth(_ number: Int) -> Int {
+        if let picture = segmentPictures[number] { return Int(picture.frame.width) }
+        guard let graphic = partGraphics[number] else { return 0 }
+        // The height between a segment's frames, and any width.
+        return Int(graphic.size(Rect(top: 0, left: 0, bottom: Int16(Self.segmentHeight - 4), right: .max)).h)
     }
 
     /// A label as MacRoman; a character it hasn't is a question mark.
@@ -115,6 +123,13 @@ public extension Control {
                                                                  bottom: Int16(clamping: top + height), right: Int16(clamping: left + width)))
                     }
                     left += Int(picture.frame.width) + Self.pictureGap
+                } else if let graphic = partGraphics[number] {
+                    let width = graphicWidth(number)
+                    let size = graphic.size(Rect(top: room.top, left: 0, bottom: room.bottom, right: .max))
+                    let top = Int(room.top) + (Int(room.height) - Int(size.v)) / 2
+                    draw(graphic, at: Rect(top: Int16(clamping: top), left: Int16(clamping: left), bottom: Int16(clamping: top + Int(size.v)),
+                                           right: Int16(clamping: left + width)), within: room, state: shown, in: port)
+                    if width > 0 { left += width + Self.pictureGap }
                 }
                 // A label is drawn where it fits its segment.
                 guard words > 0, left + words <= Int(rect.right) else { return }
