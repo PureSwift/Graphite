@@ -250,7 +250,7 @@ private func filtered<Item>(_ items: [Item], _ filter: UnsafePointer<FMFilter>?,
 private func families(_ filter: UnsafePointer<FMFilter>?, _ refCon: UnsafeMutableRawPointer?) -> Iterations.Kind? {
     filtered(FontCalls.installed.catalog.families, filter) { filter in
         switch Int(filter.selector) {
-        case Int(kFMGenerationFilterSelector): return { _ in filter.filter.generationFilter == generation }
+        case Int(kFMGenerationFilterSelector): return { filter.filter.generationFilter == generation(ofFamily: $0) }
         case Int(kFMFontFamilyCallbackFilterSelector):
             guard let callback = filter.filter.fontFamilyCallbackFilter else { return nil }
             return { callback($0, refCon) == 0 }
@@ -359,8 +359,14 @@ public func FMGetNextFontFamilyInstance(_ ioIterator: UnsafeMutablePointer<FMFon
 
 // MARK: Families
 
-/// The fonts are read once: they have one generation.
-private let generation: UInt32 = 1
+/// The fonts have one generation until some are activated or deactivated.
+private var generation: UInt32 { FontCalls.installed.generation }
+
+/// A family's generation: the latest of its fonts', and 1 for a family with no font file.
+private func generation(ofFamily family: Int16) -> UInt32 {
+    let installed = FontCalls.installed
+    return installed.catalog.instances(of: family).compactMap { installed.generation(of: installed.reference($0.font)) }.max() ?? 1
+}
 
 @c @implementation
 public func FMGetGeneration() -> UInt32 { generation }
@@ -389,7 +395,7 @@ public func FMGetFontFamilyTextEncoding(_ iFontFamily: Int16, _ oTextEncoding: U
 @c @implementation
 public func FMGetFontFamilyGeneration(_ iFontFamily: Int16, _ oGeneration: UnsafeMutablePointer<UInt32>?) -> Int32 {
     guard FontCalls.installed.catalog.isFamily(iFontFamily) else { return FontManager.invalidFontFamily }
-    oGeneration?.pointee = generation
+    oGeneration?.pointee = generation(ofFamily: iFontFamily)
     return 0
 }
 
@@ -427,8 +433,8 @@ public func FMGetFontFamilyInstanceFromFont(_ iFont: UInt32, _ oFontFamily: Unsa
 
 @c @implementation
 public func FMGetFontGeneration(_ iFont: UInt32, _ oGeneration: UnsafeMutablePointer<UInt32>?) -> Int32 {
-    guard FontCalls.installed.entry(iFont) != nil else { return FontCalls.parameter }
-    oGeneration?.pointee = generation
+    guard let arrived = FontCalls.installed.generation(of: iFont) else { return FontCalls.parameter }
+    oGeneration?.pointee = arrived
     return 0
 }
 
@@ -486,4 +492,43 @@ public func FMGetFontFamilyFromATSFontFamilyRef(_ iFamily: UInt32) -> Int16 {
     guard iFamily > 0, iFamily <= 0x1_0000 else { return -1 }
     let family = Int16(bitPattern: UInt16(iFamily - 1))
     return FontCalls.installed.catalog.isFamily(family) ? family : -1
+}
+
+// MARK: Font files
+
+// The Font Manager's calls that take or give a font's file work with the
+// File Manager's records, which QuickDraw doesn't have: a library that has
+// both builds them on these three, which work with paths.
+
+/// The path of the file an FMFont's face is in, as a C string: paramErr for
+/// a number that is no font's or with no buffer, and
+/// kFMFontContainerAccessErr, with an empty string, for a buffer the path
+/// doesn't fit.
+@c @implementation
+public func GraphiteFontFilePath(_ font: UInt32, _ buffer: UnsafeMutablePointer<CChar>?, _ size: UInt) -> Int32 {
+    guard let buffer, size > 0 else { return FontCalls.parameter }
+    buffer.pointee = 0
+    guard let entry = FontCalls.installed.entry(font) else { return FontCalls.parameter }
+    let path = Array(entry.path.utf8)
+    guard path.count < Int(clamping: size) else { return FontManager.fontContainerAccess }
+    for (index, byte) in path.enumerated() { buffer[index] = CChar(bitPattern: byte) }
+    buffer[path.count] = 0
+    return 0
+}
+
+/// Activates the fonts of a file, or of the font files in a folder, for
+/// this process: kFMFontContainerAccessErr for a path that adds no font,
+/// those whose fonts are listed already among them.
+@c @implementation
+public func GraphiteFontsActivate(_ path: UnsafePointer<CChar>?) -> Int32 {
+    guard let path else { return FontCalls.parameter }
+    return FontCalls.installed.activate(path: String(cString: path)) ? 0 : FontManager.fontContainerAccess
+}
+
+/// Deactivates the fonts activated from a file or a folder:
+/// kFMFontContainerAccessErr for a path none was activated from.
+@c @implementation
+public func GraphiteFontsDeactivate(_ path: UnsafePointer<CChar>?) -> Int32 {
+    guard let path else { return FontCalls.parameter }
+    return FontCalls.installed.deactivate(path: String(cString: path)) ? 0 : FontManager.fontContainerAccess
 }
