@@ -85,6 +85,24 @@ import GraphiteWindows
         #expect(throws: MacError.self) { try made.setControlResource([0, 1], id: 129) }
     }
 
+    @Test func aControlItemCanHaveTheHostsDefinition() throws {
+        let made = try dialog([DialogItem(bounds: Rect(top: 10, left: 10, bottom: 30, right: 80), kind: .control, resourceID: 128)])
+        // Definition ID 3205, which no standard kind has.
+        let custom: [UInt8] = [0, 10, 0, 10, 0, 30, 0, 90, 0, 4, 1, 0, 0, 9, 0, 1, 12, 133, 0, 0, 0, 7, 2, 0x4F, 0x4B]
+        #expect(throws: MacError.self) { try made.setControlResource(custom, id: 128) }
+        #expect(made.control(of: 1) == nil)
+        try made.setControlResource(custom, id: 128, definition: StandardControlDefinition())
+        let control = try #require(made.control(of: 1))
+        #expect(control.kind == nil && control.title == "OK" && control.reference == 7)
+        #expect(control.value == 4 && control.minimum == 1 && control.maximum == 9 && control.isVisible)
+        #expect(control.bounds == Rect(top: 10, left: 10, bottom: 30, right: 90))
+        // It is kept when the items change.
+        var item = try #require(made.item(1))
+        item.isEnabled = false
+        made.setItem(1, to: item)
+        #expect(made.control(of: 1) === control && !control.isEnabled)
+    }
+
     @Test func movedItemsKeepTheirControls() throws {
         let made = try dialog([
             DialogItem(bounds: Rect(top: 10, left: 10, bottom: 30, right: 80), kind: .button, text: "OK"),
