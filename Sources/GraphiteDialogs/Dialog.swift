@@ -56,6 +56,8 @@ public final class Dialog {
 
     // Resource bytes are retained so rebuilding a list can recreate CNTL items.
     var controlResources: [Int16: [UInt8]] = [:]
+    /// The host's definitions for controls made from those, by the same IDs.
+    private var controlDefinitions: [Int16: any ControlDefinition] = [:]
     var trackingItem: Int?
     private var instantiatedResourceIDs: [Int: Int16] = [:]
 
@@ -131,7 +133,7 @@ public final class Dialog {
                 if previousResourceIDs[number] == item.resourceID {
                     control = previous[number]
                 } else if let bytes = controlResources[item.resourceID] {
-                    control = try? Control.make(bytes: bytes)
+                    control = try? Control.make(bytes: bytes, definition: controlDefinitions[item.resourceID])
                 } else {
                     control = nil
                 }
@@ -212,10 +214,13 @@ public final class Dialog {
     public internal(set) var itemListID: Int16 = 0
 
     /// Gives the dialog the bytes of the 'CNTL' resource of an ID, for its
-    /// control items that name it, when the host reads resources itself.
-    public func setControlResource(_ bytes: [UInt8], id: Int16) throws(MacError) {
-        _ = try Control.make(bytes: bytes)
+    /// control items that name it, when the host reads resources itself. A
+    /// control with a definition of the host's is given it here; controls
+    /// already made keep theirs.
+    public func setControlResource(_ bytes: [UInt8], id: Int16, definition: (any ControlDefinition)? = nil) throws(MacError) {
+        _ = try Control.make(bytes: bytes, definition: definition)
         controlResources[id] = bytes
+        controlDefinitions[id] = definition
         if window != nil { rebuildControls() }
     }
 
