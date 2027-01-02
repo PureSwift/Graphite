@@ -64,7 +64,7 @@ extension MenuDefinition {
 
 /// The standard menu definition, the classic's look: a bar 20 pixels tall,
 /// items 16, separators 6, and a column each for the icon, the mark and the key
-/// equivalent that the menu's items use, two pixels of margin around.
+/// equivalent or submenu's triangle that the menu's items use, two pixels of margin around.
 public struct StandardMenuDefinition: MenuDefinition {
 
     /// The height of a mark's, an icon's or a key's column.
@@ -104,7 +104,7 @@ public struct StandardMenuDefinition: MenuDefinition {
         }
         let text = items.map { measuring($0.text) }.max() ?? 0
         width += text
-        if items.contains(where: { $0.hasKeyEquivalent }) { width += Self.columnWidth }
+        if items.contains(where: { $0.hasKeyEquivalent || $0.hasSubmenu }) { width += Self.columnWidth }
         width += Self.margin
         return width
     }
