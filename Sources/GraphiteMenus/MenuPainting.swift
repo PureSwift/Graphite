@@ -81,6 +81,13 @@ public struct MenuItemIconPlace: Equatable, Sendable {
 
     /// Whether the item is hilited.
     public let isHilited: Bool
+
+    public init(item: Int, bounds: Rect, isEnabled: Bool, isHilited: Bool) {
+        self.item = item
+        self.bounds = bounds
+        self.isEnabled = isEnabled
+        self.isHilited = isHilited
+    }
 }
 
 /// Draws the menu bar and menus in the system font.
