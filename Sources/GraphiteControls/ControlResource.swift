@@ -16,8 +16,9 @@ public extension Control {
     /// no — paramErr for a control definition ID the standard kinds don't
     /// answer and the host hasn't brought a definition for; the bytes
     /// past the title are ignored, as the classic's GetNewControl ignored
-    /// them.
-    static func make(bytes: some ContiguousBytes) throws(MacError) -> Control {
+    /// them. With a definition of the host's, the control is that
+    /// definition's, whatever definition ID the resource has.
+    static func make(bytes: some ContiguousBytes, definition: (any ControlDefinition)? = nil) throws(MacError) -> Control {
         var reader = BigEndianReader(bytes)
         do {
             let bounds = try reader.readRect()
@@ -29,8 +30,14 @@ public extension Control {
             let definitionID = try reader.read(Int16.self)
             let reference = try reader.read(Int32.self)
             let title = try reader.readPascalString()
-            guard let kind = ControlKind(definitionID: definitionID) else { throw MacError.parameter }
-            let control = Control(kind: kind, bounds: bounds, title: title)
+            let control: Control
+            if let definition {
+                control = Control(bounds: bounds, definition: definition)
+                control.title = title
+            } else {
+                guard let kind = ControlKind(definitionID: definitionID) else { throw MacError.parameter }
+                control = Control(kind: kind, bounds: bounds, title: title)
+            }
             // The range first, then the setting in it: the value's own
             // pinning would hold it to the range it finds.
             control.maximum = Int32(maximum)
