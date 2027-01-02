@@ -1,7 +1,8 @@
 // Finding installed fonts by family name: the folders fonts are kept in, on
 // macOS and on Linux (XDG's too), read once for each file's family: with
 // FreeType, or without it the TrueType ones alone. Give `lookUp` to a
-// FontRegistry.
+// FontRegistry. A program's own font files are added to those, and taken
+// away again, as the Font Manager activates and deactivates fonts.
 
 #if canImport(Glibc)
 import Glibc
@@ -35,7 +36,15 @@ public final class FontFinder: Sendable {
         let fonts: [Entry]
         let families: [String: [Entry]]
     }
-    private let entries = Mutex<Catalog?>(nil)
+    private struct Contents: Sendable {
+        /// The fonts of the folders, once they are read.
+        var installed: [Entry]?
+        /// The fonts activated since, in the order they were.
+        var activated: [Entry] = []
+        /// Both, until either changes.
+        var catalog: Catalog?
+    }
+    private let contents = Mutex(Contents())
 
     /// Looks in the standard folders, and `extra` ones first.
     public init(extraFolders: [String] = []) {
@@ -55,16 +64,61 @@ public final class FontFinder: Sendable {
     // Index missing as well as installed family lookups. Classic font names
     // are often absent, so each measurement otherwise scans every face.
     private var catalog: Catalog {
-        entries.withLock { cached in
-            if let cached { return cached }
-            var found: [Entry] = []
-            // A folder may be inside another (Supplemental is in Fonts), so
-            // a file is read once, whichever folder reaches it first.
-            var seen = Set<String>()
-            for folder in folders { Self.scan(folder, depth: 0, into: &found, seen: &seen) }
+        contents.withLock { contents in
+            if let cached = contents.catalog { return cached }
+            let found = Self.installed(in: folders, &contents) + contents.activated
             let result = Catalog(fonts: found, families: Dictionary(grouping: found) { $0.family.lowercased() })
-            cached = result
+            contents.catalog = result
             return result
+        }
+    }
+
+    private static func installed(in folders: [String], _ contents: inout Contents) -> [Entry] {
+        if let known = contents.installed { return known }
+        var found: [Entry] = []
+        // A folder may be inside another (Supplemental is in Fonts), so
+        // a file is read once, whichever folder reaches it first.
+        var seen = Set<String>()
+        for folder in folders { scan(folder, depth: 0, into: &found, seen: &seen) }
+        contents.installed = found
+        return found
+    }
+
+    // MARK: A program's own fonts
+
+    /// FMActivateFonts: adds the faces of a font file, whatever its name
+    /// ends in, or of the font files in a folder and the folders in it.
+    /// Returns the faces added, after all the others: none for a path with
+    /// no font, or whose fonts are all listed already.
+    @discardableResult
+    public func activate(path: String) -> [Entry] {
+        contents.withLock { contents in
+            var seen = Set((Self.installed(in: folders, &contents) + contents.activated).map(\.path))
+            var added: [Entry] = []
+            if let directory = opendir(path) {
+                closedir(directory)
+                Self.scan(path, depth: 0, into: &added, seen: &seen)
+            } else if seen.insert(path).inserted {
+                Self.read(path, into: &added)
+            }
+            guard !added.isEmpty else { return [] }
+            contents.activated += added
+            contents.catalog = nil
+            return added
+        }
+    }
+
+    /// FMDeactivateFonts: takes away the activated faces of a file, or of
+    /// the files in a folder. Returns the faces taken away: none for a path
+    /// nothing was activated from, the fonts of the folders among them.
+    @discardableResult
+    public func deactivate(path: String) -> [Entry] {
+        contents.withLock { contents in
+            let removed = contents.activated.filter { $0.path == path || $0.path.hasPrefix(path + "/") }
+            guard !removed.isEmpty else { return [] }
+            contents.activated.removeAll { removed.contains($0) }
+            contents.catalog = nil
+            return removed
         }
     }
 
@@ -109,14 +163,19 @@ public final class FontFinder: Sendable {
                 scan(path, depth: depth + 1, into: &found, seen: &seen)
             } else if let dot = name.lastIndex(of: "."), extensions.contains(name[name.index(after: dot)...].lowercased()) {
                 guard seen.insert(path).inserted else { continue }
-                guard let first = try? InstalledFontFace(path: path) else { continue }
-                found.append(Entry(path: path, index: 0, family: first.familyName, style: first.styleName))
-                // A collection's other faces.
-                for index in 1 ..< first.faceCount {
-                    guard let next = try? InstalledFontFace(path: path, index: index) else { continue }
-                    found.append(Entry(path: path, index: index, family: next.familyName, style: next.styleName))
-                }
+                read(path, into: &found)
             }
+        }
+    }
+
+    /// The faces of one file; none for a file that isn't a font.
+    private static func read(_ path: String, into found: inout [Entry]) {
+        guard let first = try? InstalledFontFace(path: path) else { return }
+        found.append(Entry(path: path, index: 0, family: first.familyName, style: first.styleName))
+        // A collection's other faces.
+        for index in 1 ..< first.faceCount {
+            guard let next = try? InstalledFontFace(path: path, index: index) else { continue }
+            found.append(Entry(path: path, index: index, family: next.familyName, style: next.styleName))
         }
     }
 }
